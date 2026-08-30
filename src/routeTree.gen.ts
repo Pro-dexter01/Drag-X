@@ -10,33 +10,219 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CalibrateRouteImport } from './routes/calibrate'
+import { Route as PremiumRouteImport } from './routes/premium'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAccountRouteImport } from './routes/admin.account'
+import { Route as AdminCalibrationRouteImport } from './routes/admin.calibration'
+import { Route as AdminDevicesRouteImport } from './routes/admin.devices'
+import { Route as AdminFilesRouteImport } from './routes/admin.files'
+import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminMobileApiRouteImport } from './routes/admin.mobile-api'
+import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
+import { Route as AdminPremiumRouteImport } from './routes/admin.premium'
+import { Route as AdminRegisterRouteImport } from './routes/admin.register'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalibrateRoute = CalibrateRouteImport.update({
+  id: '/calibrate',
+  path: '/calibrate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PremiumRoute = PremiumRouteImport.update({
+  id: '/premium',
+  path: '/premium',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAccountRoute = AdminAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCalibrationRoute = AdminCalibrationRouteImport.update({
+  id: '/calibration',
+  path: '/calibration',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDevicesRoute = AdminDevicesRouteImport.update({
+  id: '/devices',
+  path: '/devices',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFilesRoute = AdminFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMobileApiRoute = AdminMobileApiRouteImport.update({
+  id: '/mobile-api',
+  path: '/mobile-api',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPremiumRoute = AdminPremiumRouteImport.update({
+  id: '/premium',
+  path: '/premium',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRegisterRoute = AdminRegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/calibrate': typeof CalibrateRoute
+  '/premium': typeof PremiumRoute
+  '/admin/account': typeof AdminAccountRoute
+  '/admin/calibration': typeof AdminCalibrationRoute
+  '/admin/devices': typeof AdminDevicesRoute
+  '/admin/files': typeof AdminFilesRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/mobile-api': typeof AdminMobileApiRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/premium': typeof AdminPremiumRoute
+  '/admin/register': typeof AdminRegisterRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/calibrate': typeof CalibrateRoute
+  '/premium': typeof PremiumRoute
+  '/admin/account': typeof AdminAccountRoute
+  '/admin/calibration': typeof AdminCalibrationRoute
+  '/admin/devices': typeof AdminDevicesRoute
+  '/admin/files': typeof AdminFilesRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/mobile-api': typeof AdminMobileApiRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/premium': typeof AdminPremiumRoute
+  '/admin/register': typeof AdminRegisterRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/calibrate': typeof CalibrateRoute
+  '/premium': typeof PremiumRoute
+  '/admin/account': typeof AdminAccountRoute
+  '/admin/calibration': typeof AdminCalibrationRoute
+  '/admin/devices': typeof AdminDevicesRoute
+  '/admin/files': typeof AdminFilesRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/mobile-api': typeof AdminMobileApiRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/premium': typeof AdminPremiumRoute
+  '/admin/register': typeof AdminRegisterRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/calibrate'
+    | '/premium'
+    | '/admin/account'
+    | '/admin/calibration'
+    | '/admin/devices'
+    | '/admin/files'
+    | '/admin/login'
+    | '/admin/mobile-api'
+    | '/admin/payments'
+    | '/admin/premium'
+    | '/admin/register'
+    | '/admin/settings'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/calibrate'
+    | '/premium'
+    | '/admin/account'
+    | '/admin/calibration'
+    | '/admin/devices'
+    | '/admin/files'
+    | '/admin/login'
+    | '/admin/mobile-api'
+    | '/admin/payments'
+    | '/admin/premium'
+    | '/admin/register'
+    | '/admin/settings'
+    | '/admin'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/calibrate'
+    | '/premium'
+    | '/admin/account'
+    | '/admin/calibration'
+    | '/admin/devices'
+    | '/admin/files'
+    | '/admin/login'
+    | '/admin/mobile-api'
+    | '/admin/payments'
+    | '/admin/premium'
+    | '/admin/register'
+    | '/admin/settings'
+    | '/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  CalibrateRoute: typeof CalibrateRoute
+  PremiumRoute: typeof PremiumRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +234,150 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calibrate': {
+      id: '/calibrate'
+      path: '/calibrate'
+      fullPath: '/calibrate'
+      preLoaderRoute: typeof CalibrateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/premium': {
+      id: '/premium'
+      path: '/premium'
+      fullPath: '/premium'
+      preLoaderRoute: typeof PremiumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/account': {
+      id: '/admin/account'
+      path: '/account'
+      fullPath: '/admin/account'
+      preLoaderRoute: typeof AdminAccountRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/calibration': {
+      id: '/admin/calibration'
+      path: '/calibration'
+      fullPath: '/admin/calibration'
+      preLoaderRoute: typeof AdminCalibrationRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/devices': {
+      id: '/admin/devices'
+      path: '/devices'
+      fullPath: '/admin/devices'
+      preLoaderRoute: typeof AdminDevicesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/files': {
+      id: '/admin/files'
+      path: '/files'
+      fullPath: '/admin/files'
+      preLoaderRoute: typeof AdminFilesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/mobile-api': {
+      id: '/admin/mobile-api'
+      path: '/mobile-api'
+      fullPath: '/admin/mobile-api'
+      preLoaderRoute: typeof AdminMobileApiRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/premium': {
+      id: '/admin/premium'
+      path: '/premium'
+      fullPath: '/admin/premium'
+      preLoaderRoute: typeof AdminPremiumRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/register': {
+      id: '/admin/register'
+      path: '/register'
+      fullPath: '/admin/register'
+      preLoaderRoute: typeof AdminRegisterRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
+interface AdminRouteChildren {
+  AdminAccountRoute: typeof AdminAccountRoute
+  AdminCalibrationRoute: typeof AdminCalibrationRoute
+  AdminDevicesRoute: typeof AdminDevicesRoute
+  AdminFilesRoute: typeof AdminFilesRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminMobileApiRoute: typeof AdminMobileApiRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminPremiumRoute: typeof AdminPremiumRoute
+  AdminRegisterRoute: typeof AdminRegisterRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAccountRoute: AdminAccountRoute,
+  AdminCalibrationRoute: AdminCalibrationRoute,
+  AdminDevicesRoute: AdminDevicesRoute,
+  AdminFilesRoute: AdminFilesRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminMobileApiRoute: AdminMobileApiRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminPremiumRoute: AdminPremiumRoute,
+  AdminRegisterRoute: AdminRegisterRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
+  AuthRoute: AuthRoute,
+  CalibrateRoute: CalibrateRoute,
+  PremiumRoute: PremiumRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

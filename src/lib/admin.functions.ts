@@ -1,0 +1,479 @@
+import { createServerFn } from "@tanstack/react-start";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  adminRegisterSchema,
+  appSettingsSchema,
+  calibrateSchema,
+  mobileApiSchema,
+  paymentSettingsSchema,
+  planSchema,
+  uploadSchema,
+} from "./schemas";
+
+/** Public: is there any admin account yet? Used to gate first-admin bootstrap. */
+export const adminBootstrapStatus = createServerFn({ method: "GET" }).handler(async () => {
+  const { getAdminClient } = await import("./dragx.server");
+  const db = await getAdminClient();
+  const { count } = await db
+    .from("user_roles")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "admin");
+  return { adminExists: (count ?? 0) > 0 };
+});
+
+/** Grants the ADMIN role to the caller when no admin exists yet (first-run bootstrap). */
+export const claimAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => adminRegisterSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { getAdminClient, logAudit, rateLimit } = await import("./dragx.server");
+    await rateLimit("claim-admin", context.userId, 5, 600);
+    const db = await getAdminClient();
+    const { count } = await db
+      .from("user_roles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "admin");
+    if ((count ?? 0) > 0) {
+      const { data: mine } = await db
+        .from("user_roles")
+        .select("id")
+        .eq("user_id", context.userId)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (!mine) throw new Error("Admin registration is closed. Ask an existing admin to grant you access.");
+      return { ok: true, alreadyAdmin: true };
+    }
+    await db.from("user_roles").insert({ user_id: context.userId, role: "admin" });
+    await db.from("profiles").update({ display_name: data.displayName }).eq("id", context.userId);
+    await logAudit(context.userId, "ADMIN_ACCOUNT_CREATED", context.userId, { displayName: data.displayName });
+    return { ok: true, alreadyAdmin: false };
+  });
+
+export const adminMe = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data } = await db
+      .from("profiles")
+      .select("id, display_name, email, created_at, updated_at, last_login, status")
+      .eq("id", context.userId)
+      .maybeSingle();
+    await db.from("profiles").update({ last_login: new Date().toISOString() }).eq("id", context.userId);
+    return { profile: data, role: "ADMIN" as const };
+  });
+
+export const adminOverview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const now = new Date();
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+    const soon = new Date(now.getTime() + 24 * 3600 * 1000).toISOString();
+    const nowIso = now.toISOString();
+
+    const c = async (table: string, build: (q: any) => any) => {
+      const { count } = await build(db.from(table).select("id", { count: "exact", head: true }));
+      return count ?? 0;
+    };
+
+    const [totalCal, todayCal, activePremium, expiringSoon, expiredPremium, unknownDevices, feedbackCount, pendingPurchases] =
+      await Promise.all([
+        c("calibrations", (q) => q),
+        c("calibrations", (q) => q.gte("created_at", startOfDay)),
+        c("entitlements", (q) => q.eq("status", "ACTIVE").gt("expires_at", nowIso)),
+        c("entitlements", (q) => q.eq("status", "ACTIVE").gt("expires_at", nowIso).lt("expires_at", soon)),
+        c("entitlements", (q) => q.lt("expires_at", nowIso)),
+        c("calibrations", (q) => q.eq("data_source", "ESTIMATED")),
+        c("feedback", (q) => q),
+        c("purchases", (q) => q.eq("status", "PENDING")),
+      ]);
+
+    const { data: devices } = await db.from("devices").select("normalized_key");
+    const { data: lookups } = await db.from("device_lookups").select("success, source").limit(1000);
+    const apiLookups = (lookups ?? []).filter((l) => l.source === "API");
+    const apiSuccess = apiLookups.filter((l) => l.success).length;
+
+    return {
+      totalCalibrations: totalCal,
+      todayCalibrations: todayCal,
+      uniqueDevices: devices?.length ?? 0,
+      activePremium,
+      expiringSoon,
+      expiredPremium,
+      unknownDevices,
+      feedbackCount,
+      pendingPurchases,
+      apiRequests: apiLookups.length,
+      apiSuccessRate: apiLookups.length ? Math.round((apiSuccess / apiLookups.length) * 100) : null,
+      apiFailureRate: apiLookups.length ? Math.round(((apiLookups.length - apiSuccess) / apiLookups.length) * 100) : null,
+    };
+  });
+
+/* -------------------- payments -------------------- */
+
+export const adminGetPaymentSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data } = await db.from("payment_settings").select("*").eq("id", true).single();
+    return data;
+  });
+
+export const adminSavePaymentSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => paymentSettingsSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { error } = await db
+      .from("payment_settings")
+      .update({ ...data, updated_at: new Date().toISOString() })
+      .eq("id", true);
+    if (error) throw new Error("Could not save payment settings.");
+    await logAudit(context.userId, "PAYMENT_SETTINGS_UPDATED", "payment_settings", {
+      currency: data.currency,
+      daily: data.daily_price,
+      weekly: data.weekly_price,
+      monthly: data.monthly_price,
+    });
+    return { ok: true };
+  });
+
+/* -------------------- premium -------------------- */
+
+export const adminPremiumRecords = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const [{ data: purchases }, { data: entitlements }, { data: profiles }] = await Promise.all([
+      db.from("purchases").select("*").order("created_at", { ascending: false }).limit(200),
+      db.from("entitlements").select("*").order("expires_at", { ascending: false }).limit(200),
+      db.from("profiles").select("id, email, display_name"),
+    ]);
+    const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+    return {
+      purchases: (purchases ?? []).map((p) => ({ ...p, user: byId.get(p.user_id as string) ?? null })),
+      entitlements: (entitlements ?? []).map((e) => ({ ...e, user: byId.get(e.user_id as string) ?? null })),
+      serverTime: new Date().toISOString(),
+    };
+  });
+
+export const adminActivatePremium = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const i = input as { purchaseId: string };
+    if (typeof i?.purchaseId !== "string") throw new Error("purchaseId is required");
+    return { purchaseId: i.purchaseId };
+  })
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit, PLAN_DURATION_MS } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data: purchase } = await db.from("purchases").select("*").eq("id", data.purchaseId).maybeSingle();
+    if (!purchase) throw new Error("Purchase not found.");
+    if (purchase.status === "CONFIRMED") throw new Error("This purchase is already confirmed.");
+
+    const now = new Date();
+    const { data: existing } = await db
+      .from("entitlements")
+      .select("expires_at")
+      .eq("user_id", purchase.user_id)
+      .eq("status", "ACTIVE")
+      .gt("expires_at", now.toISOString())
+      .order("expires_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const from = existing ? new Date(existing.expires_at as string) : now;
+    const expires = new Date(from.getTime() + PLAN_DURATION_MS[purchase.plan as string]!);
+
+    await db
+      .from("purchases")
+      .update({ status: "CONFIRMED", confirmed_at: now.toISOString(), confirmed_by: context.userId })
+      .eq("id", purchase.id);
+    const { error } = await db.from("entitlements").insert({
+      user_id: purchase.user_id,
+      purchase_id: purchase.id,
+      plan: purchase.plan,
+      activated_at: now.toISOString(),
+      expires_at: expires.toISOString(),
+      activated_by: context.userId,
+      status: "ACTIVE",
+    });
+    if (error) throw new Error("Could not activate premium.");
+    await logAudit(context.userId, "PREMIUM_ACTIVATED", purchase.user_id as string, {
+      plan: purchase.plan,
+      purchaseId: purchase.id,
+      expiresAt: expires.toISOString(),
+    });
+    return { ok: true, expiresAt: expires.toISOString() };
+  });
+
+export const adminUpdateEntitlement = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const i = input as { entitlementId: string; action: "REVOKE" | "EXTEND"; plan?: string };
+    if (typeof i?.entitlementId !== "string") throw new Error("entitlementId is required");
+    if (i.action !== "REVOKE" && i.action !== "EXTEND") throw new Error("Invalid action");
+    return { entitlementId: i.entitlementId, action: i.action, plan: i.plan ? planSchema.parse(i.plan) : "DAILY" };
+  })
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit, PLAN_DURATION_MS } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data: ent } = await db.from("entitlements").select("*").eq("id", data.entitlementId).maybeSingle();
+    if (!ent) throw new Error("Entitlement not found.");
+
+    if (data.action === "REVOKE") {
+      await db.from("entitlements").update({ status: "REVOKED" }).eq("id", ent.id);
+      await logAudit(context.userId, "PREMIUM_REVOKED", ent.user_id as string, { entitlementId: ent.id });
+      return { ok: true };
+    }
+    const base = new Date(ent.expires_at as string);
+    const from = base.getTime() > Date.now() ? base : new Date();
+    const expires = new Date(from.getTime() + PLAN_DURATION_MS[data.plan]!);
+    await db
+      .from("entitlements")
+      .update({ expires_at: expires.toISOString(), status: "ACTIVE" })
+      .eq("id", ent.id);
+    await logAudit(context.userId, "PREMIUM_EXTENDED", ent.user_id as string, {
+      entitlementId: ent.id,
+      plan: data.plan,
+      expiresAt: expires.toISOString(),
+    });
+    return { ok: true, expiresAt: expires.toISOString() };
+  });
+
+/* -------------------- mobile api -------------------- */
+
+export const adminGetMobileApi = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data } = await db.from("mobile_api_config").select("*").eq("id", true).single();
+    const key = data?.api_key as string | null;
+    return {
+      api_url: (data?.api_url as string | null) ?? "",
+      auth_header: (data?.auth_header as string) ?? "x-rapidapi-key",
+      key_set: Boolean(key),
+      key_preview: key ? `${"•".repeat(Math.max(0, Math.min(key.length, 12)))}${key.slice(-4)}` : null,
+      status: (data?.status as string) ?? "NOT_CONFIGURED",
+      last_success_at: data?.last_success_at ?? null,
+      last_error: data?.last_error ?? null,
+      last_error_at: data?.last_error_at ?? null,
+      last_response_ms: data?.last_response_ms ?? null,
+    };
+  });
+
+export const adminSaveMobileApi = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => mobileApiSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const patch: Record<string, unknown> = {
+      api_url: data.api_url || null,
+      auth_header: data.auth_header,
+      updated_at: new Date().toISOString(),
+      status: data.api_url ? "CONFIGURED" : "NOT_CONFIGURED",
+    };
+    if (data.api_key) patch["api_key"] = data.api_key;
+    const { error } = await db.from("mobile_api_config").update(patch).eq("id", true);
+    if (error) throw new Error("Could not save the device API configuration.");
+    await logAudit(context.userId, "MOBILE_API_SETTINGS_UPDATED", "mobile_api_config", { api_url: data.api_url });
+    return { ok: true };
+  });
+
+export const adminTestMobileApi = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const q = (input as { query?: string })?.query;
+    return { query: typeof q === "string" && q.trim() ? q.trim().slice(0, 60) : "Samsung Galaxy S23" };
+  })
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, callMobileApi, normalizeApiPayload, normalizeDeviceKey, rateLimit } =
+      await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    await rateLimit("api-test", context.userId, 15, 300);
+    const res = await callMobileApi(data.query);
+    const db = await getAdminClient();
+    await db
+      .from("mobile_api_config")
+      .update(
+        res.ok
+          ? { status: "CONNECTED", last_success_at: new Date().toISOString(), last_response_ms: res.ms, last_error: null }
+          : { status: "ERROR", last_error: res.error, last_error_at: new Date().toISOString(), last_response_ms: res.ms },
+      )
+      .eq("id", true);
+    await db.from("device_lookups").insert({
+      normalized_key: normalizeDeviceKey(data.query),
+      success: res.ok,
+      source: "API",
+      error: res.error,
+      response_ms: res.ms,
+    });
+    return {
+      ok: res.ok,
+      httpStatus: res.status,
+      ms: res.ms,
+      error: res.error,
+      normalized: res.ok ? normalizeApiPayload(res.body, normalizeDeviceKey(data.query)) : null,
+      sample: res.ok ? JSON.stringify(res.body).slice(0, 1200) : null,
+    };
+  });
+
+/* -------------------- devices & files -------------------- */
+
+export const adminDevices = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => ({ search: String((input as { search?: string })?.search ?? "").slice(0, 60) }))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, normalizeDeviceKey } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    let q = db.from("devices").select("*").order("calibration_count", { ascending: false }).limit(100);
+    if (data.search.trim()) q = q.ilike("normalized_key", `%${normalizeDeviceKey(data.search)}%`);
+    const [{ data: devices }, { data: lookups }] = await Promise.all([
+      q,
+      db.from("device_lookups").select("*").order("created_at", { ascending: false }).limit(50),
+    ]);
+    return { devices: devices ?? [], lookups: lookups ?? [] };
+  });
+
+export const adminUploadDeviceFile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => uploadSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server");
+    const { parseDeviceFile } = await import("./parse-upload.server");
+    await assertAdmin(context.supabase, context.userId);
+
+    let parsed;
+    try {
+      parsed = parseDeviceFile(data.filename, data.content);
+    } catch (e) {
+      throw new Error(`PROCESSING FAILED — ${e instanceof Error ? e.message : "Unsupported file."}`);
+    }
+    const db = await getAdminClient();
+    const rows = parsed.map((d) => ({
+      normalized_key: d.normalized_key,
+      brand: d.brand,
+      model: d.model,
+      specs: d.specs,
+      source: "UPLOAD" as const,
+      fetched_at: new Date().toISOString(),
+    }));
+    const { error } = await db.from("devices").upsert(rows, { onConflict: "normalized_key" });
+    if (error) throw new Error(`PROCESSING FAILED — could not store parsed devices: ${error.message}`);
+    await logAudit(context.userId, "DEVICE_FILE_UPLOADED", data.filename, { devices: rows.length });
+    return {
+      ok: true,
+      imported: rows.length,
+      sample: rows.slice(0, 5).map((r) => ({ key: r.normalized_key, brand: r.brand, model: r.model })),
+    };
+  });
+
+/* -------------------- admin calibration test -------------------- */
+
+export const adminTestCalibration = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => calibrateSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, resolveDevice } = await import("./dragx.server");
+    const { calibrate } = await import("./engine");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data: app } = await db.from("app_settings").select("engine_version").eq("id", true).maybeSingle();
+    const resolved = await resolveDevice(data.device);
+    const result = calibrate({
+      deviceLabel: data.device.toUpperCase(),
+      profileData: resolved.profile,
+      playStyle: data.playStyle,
+      dataSource: resolved.source,
+      refinement: data.refinement,
+      engineVersion: (app?.engine_version as string) ?? "v1.0",
+    });
+    const { data: row } = await db
+      .from("calibrations")
+      .insert({
+        user_id: context.userId,
+        device_query: data.device,
+        normalized_key: resolved.key,
+        device_id: resolved.deviceId,
+        play_style: result.play_style,
+        profile: result.profile,
+        performance_class: result.performance_class,
+        confidence: result.confidence,
+        confidence_score: result.confidence_score,
+        data_source: result.data_source,
+        engine_version: result.engine_version,
+        result: result as unknown as Record<string, unknown>,
+      })
+      .select("id")
+      .single();
+    return { calibrationId: (row?.id as string) ?? null, result, apiNotice: resolved.apiError };
+  });
+
+/* -------------------- settings, feedback, audit -------------------- */
+
+export const adminGetSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data } = await db.from("app_settings").select("*").eq("id", true).single();
+    return data;
+  });
+
+export const adminSaveSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => appSettingsSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { error } = await db
+      .from("app_settings")
+      .update({ ...data, updated_at: new Date().toISOString() })
+      .eq("id", true);
+    if (error) throw new Error("Could not save settings.");
+    await logAudit(context.userId, "CALIBRATION_CONFIG_CHANGED", "app_settings", { engine: data.engine_version });
+    return { ok: true };
+  });
+
+export const adminActivity = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const [{ data: logs }, { data: feedback }, { data: calibrations }, { data: profiles }] = await Promise.all([
+      db.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(60),
+      db.from("feedback").select("*").order("created_at", { ascending: false }).limit(60),
+      db
+        .from("calibrations")
+        .select("id, device_query, performance_class, profile, play_style, confidence, data_source, engine_version, created_at")
+        .order("created_at", { ascending: false })
+        .limit(60),
+      db.from("profiles").select("id, display_name, email"),
+    ]);
+    const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+    return {
+      logs: (logs ?? []).map((l) => ({ ...l, admin: byId.get(l.admin_id as string) ?? null })),
+      feedback: feedback ?? [],
+      calibrations: calibrations ?? [],
+    };
+  });
