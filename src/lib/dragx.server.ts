@@ -1,0 +1,367 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import {
+  EMPTY_PROFILE,
+  type DataSource,
+  type DeviceProfile,
+} from "./engine";
+
+export type Admin = { supabaseAdmin: SupabaseClient };
+
+export async function getAdminClient() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as unknown as SupabaseClient;
+}
+
+/** Verifies (server-side) that the caller holds the ADMIN role. Throws otherwise. */
+export async function assertAdmin(supabase: SupabaseClient, userId: string) {
+  const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+  if (error || !data) throw new Error("Forbidden");
+  return true;
+}
+
+export async function isAdmin(supabase: SupabaseClient, userId: string) {
+  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+  return data === true;
+}
+
+export async function logAudit(
+  adminId: string,
+  action: string,
+  target?: string | null,
+  metadata: Record<string, unknown> = {},
+) {
+  const db = await getAdminClient();
+  await db.from("audit_logs").insert({ admin_id: adminId, action, target: target ?? null, metadata });
+}
+
+/** Simple database-backed sliding window rate limiter. */
+export async function rateLimit(bucket: string, identifier: string, max: number, windowSec: number) {
+  const db = await getAdminClient();
+  const since = new Date(Date.now() - windowSec * 1000).toISOString();
+  const { count } = await db
+    .from("rate_limits")
+    .select("id", { count: "exact", head: true })
+    .eq("bucket", bucket)
+    .eq("identifier", identifier)
+    .gt("created_at", since);
+  if ((count ?? 0) >= max) {
+    throw new Error("Too many requests. Please wait a moment and try again.");
+  }
+  await db.from("rate_limits").insert({ bucket, identifier });
+}
+
+export function normalizeDeviceKey(raw: string) {
+  return raw
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9+ ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const BRANDS = [
+  "samsung", "apple", "iphone", "xiaomi", "redmi", "poco", "oppo", "vivo", "realme", "infinix",
+  "tecno", "itel", "huawei", "honor", "oneplus", "nokia", "motorola", "google", "pixel", "asus",
+  "lenovo", "sony", "zte", "nothing",
+];
+
+export function splitBrandModel(key: string): { brand: string | null; model: string } {
+  const parts = key.split(" ");
+  const first = parts[0] ?? "";
+  if (BRANDS.includes(first)) {
+    return { brand: first.toUpperCase(), model: parts.slice(1).join(" ").toUpperCase() || first.toUpperCase() };
+  }
+  return { brand: null, model: key.toUpperCase() };
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile device API                                                    */
+/* ------------------------------------------------------------------ */
+
+export type MobileApiConfig = {
+  api_url: string | null;
+  api_key: string | null;
+  auth_header: string;
+  status: string;
+};
+
+export async function getMobileApiConfig(): Promise<MobileApiConfig> {
+  const db = await getAdminClient();
+  const { data } = await db
+    .from("mobile_api_config")
+    .select("api_url, api_key, auth_header, status")
+    .eq("id", true)
+    .maybeSingle();
+  return (
+    (data as MobileApiConfig | null) ?? {
+      api_url: null,
+      api_key: null,
+      auth_header: "x-rapidapi-key",
+      status: "NOT_CONFIGURED",
+    }
+  );
+}
+
+export function buildApiUrl(template: string, query: string) {
+  if (template.includes("{query}")) return template.replace("{query}", encodeURIComponent(query));
+  const sep = template.includes("?") ? "&" : "?";
+  return `${template}${sep}query=${encodeURIComponent(query)}`;
+}
+
+/** Performs the real HTTP request to the admin-configured device API. */
+export async function callMobileApi(query: string): Promise<{
+  ok: boolean;
+  status: number | null;
+  ms: number;
+  body: unknown;
+  error: string | null;
+}> {
+  const cfg = await getMobileApiConfig();
+  if (!cfg.api_url) {
+    return { ok: false, status: null, ms: 0, body: null, error: "Mobile device API is not configured." };
+  }
+  const headers: Record<string, string> = { accept: "application/json" };
+  if (cfg.api_key) {
+    const h = (cfg.auth_header || "x-rapidapi-key").toLowerCase();
+    headers[h] = h === "authorization" ? `Bearer ${cfg.api_key}` : cfg.api_key;
+    try {
+      headers["x-rapidapi-host"] = new URL(cfg.api_url).host;
+    } catch {
+      /* invalid URL is reported below */
+    }
+  }
+  const started = Date.now();
+  try {
+    const res = await fetch(buildApiUrl(cfg.api_url, query), {
+      headers,
+      signal: AbortSignal.timeout(12_000),
+    });
+    const ms = Date.now() - started;
+    const text = await res.text();
+    let body: unknown = text;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      /* keep raw text */
+    }
+    if (!res.ok) {
+      return { ok: false, status: res.status, ms, body, error: `Device API responded with HTTP ${res.status}` };
+    }
+    return { ok: true, status: res.status, ms, body, error: null };
+  } catch (e) {
+    return {
+      ok: false,
+      status: null,
+      ms: Date.now() - started,
+      body: null,
+      error: e instanceof Error ? e.message : "Device API request failed",
+    };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Normalization layer                                                  */
+/* ------------------------------------------------------------------ */
+
+function deepFind(obj: unknown, matcher: (key: string) => boolean, depth = 0): unknown {
+  if (depth > 6 || obj == null || typeof obj !== "object") return undefined;
+  if (Array.isArray(obj)) {
+    for (const item of obj) {
+      const found = deepFind(item, matcher, depth + 1);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  }
+  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+    if (matcher(k.toLowerCase()) && (typeof v === "string" || typeof v === "number")) return v;
+  }
+  for (const v of Object.values(obj as Record<string, unknown>)) {
+    const found = deepFind(v, matcher, depth + 1);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+const num = (v: unknown): number | null => {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string") {
+    const m = v.match(/(\d+(\.\d+)?)/);
+    if (m) return parseFloat(m[1]!);
+  }
+  return null;
+};
+const str = (v: unknown): string | null =>
+  typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" ? String(v) : null;
+
+/** Maps an arbitrary device-API payload onto the internal DeviceProfile shape. */
+export function normalizeApiPayload(payload: unknown, fallbackKey: string): DeviceProfile {
+  const { brand, model } = splitBrandModel(fallbackKey);
+  const ramRaw = deepFind(payload, (k) => k.includes("ram") || k === "memory" || k.includes("internal_memory"));
+  let ram = num(ramRaw);
+  if (ram !== null && ram > 64) ram = Math.round(ram / 1024); // MB -> GB
+  const refresh = num(deepFind(payload, (k) => k.includes("refresh")));
+  const touch = num(deepFind(payload, (k) => k.includes("touch_sampling") || k.includes("sampling")));
+  const year = num(deepFind(payload, (k) => k.includes("release") || k === "year" || k.includes("announced")));
+  return {
+    brand: str(deepFind(payload, (k) => k === "brand" || k === "manufacturer")) ?? brand,
+    model: str(deepFind(payload, (k) => k === "model" || k === "device_name" || k === "name")) ?? model,
+    ram_gb: ram,
+    chipset: str(deepFind(payload, (k) => k.includes("chipset") || k.includes("soc") || k.includes("platform"))),
+    cpu: str(deepFind(payload, (k) => k === "cpu" || k.includes("processor"))),
+    gpu: str(deepFind(payload, (k) => k === "gpu" || k.includes("graphics"))),
+    resolution: str(deepFind(payload, (k) => k.includes("resolution"))),
+    refresh_hz: refresh !== null && refresh >= 30 && refresh <= 240 ? Math.round(refresh) : null,
+    os: str(deepFind(payload, (k) => k === "os" || k.includes("operating"))),
+    touch_sampling_hz: touch !== null && touch >= 60 && touch <= 1000 ? Math.round(touch) : null,
+    year: year !== null && year > 2000 && year < 2100 ? Math.round(year) : null,
+  };
+}
+
+export function normalizeStoredSpecs(specs: Record<string, unknown>, fallbackKey: string): DeviceProfile {
+  const merged = normalizeApiPayload(specs, fallbackKey);
+  return { ...EMPTY_PROFILE, ...merged };
+}
+
+/* ------------------------------------------------------------------ */
+/* Device resolution: cache -> uploaded/verified -> API -> estimate     */
+/* ------------------------------------------------------------------ */
+
+const CACHE_FRESH_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+
+export async function resolveDevice(rawQuery: string): Promise<{
+  key: string;
+  profile: DeviceProfile;
+  source: DataSource;
+  deviceId: string | null;
+  apiError: string | null;
+  fromCache: boolean;
+}> {
+  const db = await getAdminClient();
+  const key = normalizeDeviceKey(rawQuery);
+  const { brand, model } = splitBrandModel(key);
+
+  const { data: stored } = await db
+    .from("devices")
+    .select("id, normalized_key, brand, model, specs, source, fetched_at")
+    .eq("normalized_key", key)
+    .maybeSingle();
+
+  // Uploaded / verified data always wins; API results are used while fresh.
+  if (stored) {
+    const fresh = Date.now() - new Date(stored.fetched_at as string).getTime() < CACHE_FRESH_MS;
+    const source = stored.source as DataSource;
+    if (source === "UPLOAD" || source === "VERIFIED" || (source === "API" && fresh)) {
+      return {
+        key,
+        profile: normalizeStoredSpecs((stored.specs ?? {}) as Record<string, unknown>, key),
+        source,
+        deviceId: stored.id as string,
+        apiError: null,
+        fromCache: true,
+      };
+    }
+  }
+
+  const cfg = await getMobileApiConfig();
+  if (cfg.api_url) {
+    const res = await callMobileApi(rawQuery);
+    await db.from("device_lookups").insert({
+      normalized_key: key,
+      success: res.ok,
+      source: "API",
+      error: res.error,
+      response_ms: res.ms,
+    });
+    await db
+      .from("mobile_api_config")
+      .update(
+        res.ok
+          ? { status: "CONNECTED", last_success_at: new Date().toISOString(), last_response_ms: res.ms, last_error: null }
+          : { status: "ERROR", last_error: res.error, last_error_at: new Date().toISOString(), last_response_ms: res.ms },
+      )
+      .eq("id", true);
+
+    if (res.ok && res.body) {
+      const profile = normalizeApiPayload(res.body, key);
+      const hasSignal = profile.chipset || profile.ram_gb || profile.refresh_hz || profile.cpu;
+      if (hasSignal) {
+        const { data: up } = await db
+          .from("devices")
+          .upsert(
+            {
+              normalized_key: key,
+              brand: profile.brand,
+              model: profile.model,
+              specs: profile as unknown as Record<string, unknown>,
+              source: "API",
+              fetched_at: new Date().toISOString(),
+            },
+            { onConflict: "normalized_key" },
+          )
+          .select("id")
+          .maybeSingle();
+        return { key, profile, source: "API", deviceId: (up?.id as string) ?? null, apiError: null, fromCache: false };
+      }
+    }
+    // Stale cached API data is better than nothing, but is reported as cached.
+    if (stored) {
+      return {
+        key,
+        profile: normalizeStoredSpecs((stored.specs ?? {}) as Record<string, unknown>, key),
+        source: stored.source as DataSource,
+        deviceId: stored.id as string,
+        apiError: res.error,
+        fromCache: true,
+      };
+    }
+    return {
+      key,
+      profile: { ...EMPTY_PROFILE, brand, model },
+      source: "ESTIMATED",
+      deviceId: null,
+      apiError: res.error ?? "Device not found in the configured device API",
+      fromCache: false,
+    };
+  }
+
+  await db.from("device_lookups").insert({
+    normalized_key: key,
+    success: false,
+    source: "ESTIMATED",
+    error: "Mobile device API not configured",
+  });
+
+  return {
+    key,
+    profile: { ...EMPTY_PROFILE, brand, model },
+    source: "ESTIMATED",
+    deviceId: null,
+    apiError: "Mobile device API is not configured — calibration is estimated.",
+    fromCache: false,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Entitlement                                                          */
+/* ------------------------------------------------------------------ */
+
+export const PLAN_DURATION_MS: Record<string, number> = {
+  DAILY: 24 * 60 * 60 * 1000,
+  WEEKLY: 7 * 24 * 60 * 60 * 1000,
+  MONTHLY: 30 * 24 * 60 * 60 * 1000,
+};
+
+export async function activeEntitlement(userId: string) {
+  const db = await getAdminClient();
+  const { data } = await db
+    .from("entitlements")
+    .select("id, plan, activated_at, expires_at, status")
+    .eq("user_id", userId)
+    .eq("status", "ACTIVE")
+    .gt("expires_at", new Date().toISOString())
+    .order("expires_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data ?? null;
+}
