@@ -54,3 +54,24 @@ export const PLANS = [
 export function formatPrice(p: PublicPricing, field: "daily_price" | "weekly_price" | "monthly_price") {
   return `${p.currency_symbol}${Number(p[field]).toLocaleString()}`;
 }
+
+export type PublicSocialLink = {
+  id: string;
+  platform: string;
+  label: string | null;
+  url: string;
+  action_text: string | null;
+};
+
+export const socialLinksQuery = queryOptions({
+  queryKey: ["social-links"],
+  queryFn: async (): Promise<PublicSocialLink[]> => {
+    const { data } = await supabase
+      .from("social_links")
+      .select("id, platform, label, url, action_text")
+      .eq("active", true)
+      .order("sort_order", { ascending: true });
+    return (data ?? []) as PublicSocialLink[];
+  },
+  staleTime: 30_000,
+});

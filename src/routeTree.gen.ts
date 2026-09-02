@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CalibrateRouteImport } from './routes/calibrate'
 import { Route as PremiumRouteImport } from './routes/premium'
+import { Route as SocialAccessRouteImport } from './routes/social-access'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAccountRouteImport } from './routes/admin.account'
 import { Route as AdminCalibrationRouteImport } from './routes/admin.calibration'
@@ -43,6 +44,11 @@ const CalibrateRoute = CalibrateRouteImport.update({
 const PremiumRoute = PremiumRouteImport.update({
   id: '/premium',
   path: '/premium',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SocialAccessRoute = SocialAccessRouteImport.update({
+  id: '/social-access',
+  path: '/social-access',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/calibrate': typeof CalibrateRoute
   '/premium': typeof PremiumRoute
+  '/social-access': typeof SocialAccessRoute
   '/admin/account': typeof AdminAccountRoute
   '/admin/calibration': typeof AdminCalibrationRoute
   '/admin/devices': typeof AdminDevicesRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calibrate': typeof CalibrateRoute
   '/premium': typeof PremiumRoute
+  '/social-access': typeof SocialAccessRoute
   '/admin/account': typeof AdminAccountRoute
   '/admin/calibration': typeof AdminCalibrationRoute
   '/admin/devices': typeof AdminDevicesRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/calibrate': typeof CalibrateRoute
   '/premium': typeof PremiumRoute
+  '/social-access': typeof SocialAccessRoute
   '/admin/account': typeof AdminAccountRoute
   '/admin/calibration': typeof AdminCalibrationRoute
   '/admin/devices': typeof AdminDevicesRoute
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/calibrate'
     | '/premium'
+    | '/social-access'
     | '/admin/account'
     | '/admin/calibration'
     | '/admin/devices'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/'
     | '/calibrate'
     | '/premium'
+    | '/social-access'
     | '/admin/account'
     | '/admin/calibration'
     | '/admin/devices'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/calibrate'
     | '/premium'
+    | '/social-access'
     | '/admin/account'
     | '/admin/calibration'
     | '/admin/devices'
@@ -210,6 +222,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   CalibrateRoute: typeof CalibrateRoute
   PremiumRoute: typeof PremiumRoute
+  SocialAccessRoute: typeof SocialAccessRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -240,6 +253,13 @@ declare module '@tanstack/react-router' {
       path: '/premium'
       fullPath: '/premium'
       preLoaderRoute: typeof PremiumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/social-access': {
+      id: '/social-access'
+      path: '/social-access'
+      fullPath: '/social-access'
+      preLoaderRoute: typeof SocialAccessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -357,6 +377,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   CalibrateRoute: CalibrateRoute,
   PremiumRoute: PremiumRoute,
+  SocialAccessRoute: SocialAccessRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
