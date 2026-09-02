@@ -37,6 +37,8 @@ export const paymentSettingsSchema = z.object({
     .regex(/^[0-9+]*$/, "Digits only, optionally starting with +"),
   payment_instructions: z.string().trim().max(2000),
   purchase_message: z.string().trim().max(1000),
+  bank_details: z.string().trim().max(2000).default(""),
+  payment_links: z.string().trim().max(2000).default(""),
 });
 
 export const appSettingsSchema = z.object({
@@ -60,4 +62,79 @@ export const adminRegisterSchema = z.object({
 export const uploadSchema = z.object({
   filename: z.string().trim().min(3).max(200),
   content: z.string().max(4_000_000),
+});
+
+/* ---------------- DRAG X v2: access keys, social links ---------------- */
+
+export const accessKeyCodeSchema = z
+  .string()
+  .trim()
+  .min(4, "Enter your access key")
+  .max(64)
+  .transform((v) => v.toUpperCase());
+
+export const testOutcomeSchema = z.enum(["TOO SLOW", "OVERSHOOTS", "PERFECT", "INCONSISTENT"]);
+export const testWeaponSchema = z.enum(["M1887", "M1014", "UMP", "DESERT EAGLE"]);
+
+export const weaponTestSchema = z.object({
+  weapon: testWeaponSchema,
+  outcome: testOutcomeSchema,
+});
+
+export const calibrateV2Schema = z.object({
+  key: accessKeyCodeSchema,
+  device: z.string().trim().min(2, "Enter your phone model").max(60),
+  playStyle: playStyleSchema.default("BALANCED"),
+  fingers: z.number().int().min(1).max(6).default(4),
+  fps: z.string().trim().max(24).nullable().default(null),
+  aimPrecision: z.string().trim().max(24).nullable().default(null),
+  smallestWidth: z.number().int().min(200).max(1200).nullable().default(null),
+  tests: z.array(weaponTestSchema).max(4).default([]),
+  refinement: z.number().int().min(-3).max(3).default(0),
+});
+
+export const keyFeedbackSchema = z.object({
+  key: accessKeyCodeSchema,
+  calibrationId: z.string().uuid(),
+  aim: z.enum(["TOO LOW", "GOOD", "TOO HIGH"]).nullable().default(null),
+  headshot: z.enum(["WORSE", "SAME", "BETTER"]).nullable().default(null),
+  comment: z.string().trim().max(500).nullable().default(null),
+});
+
+export const accessKeyCreateSchema = z.object({
+  code: z.string().trim().max(64).optional(),
+  plan: z.enum(["DAILY", "WEEKLY", "MONTHLY", "CUSTOM"]).default("DAILY"),
+  durationHours: z.number().int().min(1).max(24 * 365).default(24),
+  maxUses: z.number().int().min(1).max(10000).default(1),
+  note: z.string().trim().max(200).nullable().default(null),
+  quantity: z.number().int().min(1).max(50).default(1),
+});
+
+export const accessKeyUpdateSchema = z.object({
+  id: z.string().uuid(),
+  action: z.enum(["CANCEL", "REACTIVATE", "DELETE", "EXTEND"]),
+  extendHours: z.number().int().min(1).max(24 * 365).optional(),
+});
+
+export const SOCIAL_PLATFORMS = [
+  "WHATSAPP",
+  "TELEGRAM",
+  "YOUTUBE",
+  "TIKTOK",
+  "INSTAGRAM",
+  "FACEBOOK",
+  "X",
+  "DISCORD",
+  "WEBSITE",
+  "OTHER",
+] as const;
+
+export const socialLinkSchema = z.object({
+  id: z.string().uuid().optional(),
+  platform: z.enum(SOCIAL_PLATFORMS),
+  label: z.string().trim().max(60).nullable().default(null),
+  url: z.string().trim().url("Enter a valid link").max(500),
+  action_text: z.string().trim().max(40).nullable().default(null),
+  active: z.boolean().default(true),
+  sort_order: z.number().int().min(0).max(999).default(0),
 });
