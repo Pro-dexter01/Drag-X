@@ -1,14 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { MatrixRain } from "@/components/MatrixRain";
 import { Logo, NeonButton, Panel } from "@/components/dx";
-import { supabase } from "@/integrations/supabase/client";
+import { LanguageMenu, useI18n } from "@/lib/i18n";
 import { PLANS, formatPrice, publicConfigQuery } from "@/lib/public-config";
-import { startPurchase } from "@/lib/user.functions";
 
 export const Route = createFileRoute("/premium")({
   head: () => ({
@@ -16,7 +13,8 @@ export const Route = createFileRoute("/premium")({
       { title: "Premium Plans — DRAG X Sensitivity Calibration" },
       {
         name: "description",
-        content: "Daily, weekly and monthly DRAG X premium access. Purchase on WhatsApp; access is activated after the admin confirms payment.",
+        content:
+          "Daily, weekly and monthly DRAG X premium access. Pay on WhatsApp and receive an access key that unlocks the calibration engine.",
       },
       { property: "og:title", content: "DRAG X Premium Plans" },
       { property: "og:description", content: "Unlock the DRAG X device calibration engine with premium access." },
@@ -28,31 +26,16 @@ export const Route = createFileRoute("/premium")({
 
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
-  const buy = useServerFn(startPurchase);
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState<string | null>(null);
+  const { t } = useI18n();
 
-  async function onBuy(plan: "DAILY" | "WEEKLY" | "MONTHLY") {
-    setBusy(plan);
-    try {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session.session) {
-        toast.info("Sign in first so your premium access can be linked to your account.");
-        navigate({ to: "/auth" });
-        return;
-      }
-      const res = await buy({ data: { plan } });
-      if (!res.whatsappUrl) {
-        toast.error("The admin has not configured a WhatsApp purchase destination yet.");
-        return;
-      }
-      window.open(res.whatsappUrl, "_blank", "noopener,noreferrer");
-      toast.success("Purchase request recorded. Premium activates once the admin confirms your payment.");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not start the purchase.");
-    } finally {
-      setBusy(null);
+  function contact(plan: string, price: string) {
+    const number = data?.pricing.whatsapp_number ?? "";
+    if (!number) {
+      toast.error("The admin has not published a purchase contact yet. Please try again later.");
+      return;
     }
+    const message = `DRAG X — I want the ${plan} premium plan (${price}). Please send my access key after payment.`;
+    window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -60,58 +43,79 @@ function PremiumPage() {
       <MatrixRain />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <Logo />
-        <Link to="/calibrate" className="display text-xs tracking-widest text-primary uppercase">
-          Calibrator
-        </Link>
+        <LanguageMenu />
       </header>
 
       <main className="mx-auto max-w-5xl px-4 pb-20">
-        <h1 className="display text-center text-3xl tracking-widest neon-text sm:text-4xl">PREMIUM ACCESS</h1>
-        <p className="mt-3 text-center text-sm text-muted-foreground">
-          DRAG X is a premium calibration platform. Access is granted by the admin after payment is confirmed.
-        </p>
-
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
-          {PLANS.map((plan) => (
-            <Panel key={plan.id} className="flex flex-col text-center">
-              <p className="display text-sm tracking-[0.3em] text-primary">{plan.label}</p>
-              <p className="display mt-3 text-3xl">{data ? formatPrice(data.pricing, plan.field) : isLoading ? "…" : "—"}</p>
-              <p className="mt-1 text-xs tracking-widest text-muted-foreground">{plan.duration}</p>
-              <ul className="mt-4 flex-1 space-y-1 text-left text-xs text-muted-foreground">
-                <li>✓ Full device calibration engine</li>
-                <li>✓ Hardware-aware sensitivity profiles</li>
-                <li>✓ FPS + aim precision recommendation</li>
-                <li>✓ Refinement from your own feedback</li>
-              </ul>
-              <NeonButton className="mt-5 w-full" disabled={busy !== null} onClick={() => onBuy(plan.id)}>
-                {busy === plan.id ? "Opening…" : "Buy Now"}
-              </NeonButton>
-            </Panel>
-          ))}
+        <div className="flex justify-end">
+          <Link to="/social-access">
+            <NeonButton variant="outline" className="text-xs">
+              {t("cta.bypass")}
+            </NeonButton>
+          </Link>
         </div>
 
-        {data?.pricing.payment_instructions ? (
-          <Panel className="mt-8">
-            <h2 className="display text-sm tracking-widest">PAYMENT INSTRUCTIONS</h2>
-            <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{data.pricing.payment_instructions}</p>
-          </Panel>
-        ) : null}
+        <h1 className="display mt-4 text-center text-3xl tracking-widest neon-text sm:text-4xl">{t("premium.title")}</h1>
+        <p className="mt-3 text-center text-sm text-muted-foreground">{t("premium.subtitle")}</p>
 
-        {data && !data.pricing.whatsapp_configured ? (
-          <Panel className="mt-8">
-            <p className="text-sm text-destructive">
-              The purchase destination has not been configured by the admin yet, so Buy Now cannot open a chat.
-            </p>
-          </Panel>
-        ) : null}
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          {PLANS.map((plan) => {
+            const price = data ? formatPrice(data.pricing, plan.field) : isLoading ? "…" : "—";
+            return (
+              <Panel key={plan.id} className="flex flex-col text-center">
+                <p className="display text-sm tracking-[0.3em] text-primary">{plan.label}</p>
+                <p className="display mt-3 text-3xl">{price}</p>
+                <p className="mt-1 text-xs tracking-widest text-muted-foreground">{plan.duration}</p>
+                <ul className="mt-4 flex-1 space-y-1 text-left text-xs text-muted-foreground">
+                  <li>✓ Full device calibration engine</li>
+                  <li>✓ Hardware-aware sensitivity profiles</li>
+                  <li>✓ Calibration testing and refinement</li>
+                  <li>✓ Access locks automatically when the plan ends</li>
+                </ul>
+                <NeonButton className="mt-5 w-full" onClick={() => contact(plan.label, price)}>
+                  {t("premium.buy")}
+                </NeonButton>
+              </Panel>
+            );
+          })}
+        </div>
 
-        <Panel className="mt-8">
-          <p className="text-xs text-muted-foreground">
-            Clicking Buy Now records a pending purchase request and opens WhatsApp. It does not activate premium and it is
-            not a payment confirmation. Premium starts only when the admin confirms your payment, and expiry is calculated
-            on the backend.
-          </p>
-        </Panel>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {data?.pricing.payment_instructions ? (
+            <Panel>
+              <h2 className="display text-sm tracking-widest">{t("premium.instructions")}</h2>
+              <p className="mt-3 text-sm whitespace-pre-line text-muted-foreground">{data.pricing.payment_instructions}</p>
+            </Panel>
+          ) : null}
+          {data?.pricing.bank_details ? (
+            <Panel>
+              <h2 className="display text-sm tracking-widest">{t("premium.bank")}</h2>
+              <p className="mt-3 text-sm whitespace-pre-line text-muted-foreground">{data.pricing.bank_details}</p>
+            </Panel>
+          ) : null}
+          {data?.pricing.payment_links ? (
+            <Panel className="sm:col-span-2">
+              <h2 className="display text-sm tracking-widest">{t("premium.links")}</h2>
+              <p className="mt-3 text-sm break-words whitespace-pre-line text-muted-foreground">
+                {data.pricing.payment_links}
+              </p>
+            </Panel>
+          ) : null}
+        </div>
+
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link to="/access-key">
+            <NeonButton variant="outline">{t("cta.haveKey")}</NeonButton>
+          </Link>
+          <Link to="/calibrate">
+            <NeonButton variant="ghost">{t("cta.calibrate")}</NeonButton>
+          </Link>
+        </div>
+
+        <p className="mt-8 text-center text-xs text-muted-foreground">
+          DRAG X provides device-optimized calibration and hardware-aware sensitivity. It does not guarantee headshots,
+          one-taps or FPS increases, and it does not modify the game.
+        </p>
       </main>
     </div>
   );
