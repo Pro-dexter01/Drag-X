@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-type Props = { variant?: "green" | "red" };
+type Props = { variant?: "orange" | "deep" };
 
 const CHARS = "01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ<>[]{}/\\|=+*#$%&ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
@@ -9,7 +9,7 @@ const CHARS = "01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅ
  * position, speed, length, density, opacity, delay and characters.
  * Canvas based, DPR-aware and throttled on low-end devices.
  */
-export function MatrixRain({ variant = "green" }: Props) {
+export function MatrixRain({ variant = "orange" }: Props) {
   const ref = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -25,7 +25,11 @@ export function MatrixRain({ variant = "green" }: Props) {
     const fontSize = lowEnd ? 13 : 15;
     const targetFps = reduce ? 12 : lowEnd ? 26 : 44;
 
-    const hue = variant === "red" ? { head: "#ff5a4d", body: "#c1121f", dim: "#5c0d13" } : { head: "#c8ffd4", body: "#22ff77", dim: "#0b4d21" };
+    // DRAG X brand rain: bright orange head, medium orange body, dark orange trail.
+    const hue =
+      variant === "deep"
+        ? { head: "#FFB35C", body: "#D95F00", dim: "#4a2200" }
+        : { head: "#FF9500", body: "#FF7A00", dim: "#5a2c00" };
 
     type Stream = { x: number; y: number; speed: number; len: number; alpha: number; chars: string[] };
     let streams: Stream[] = [];
@@ -95,10 +99,13 @@ export function MatrixRain({ variant = "green" }: Props) {
           const fade = 1 - i / s.len;
           ctx.globalAlpha = Math.min(1, fade * s.alpha);
           ctx.fillStyle = i === 0 ? hue.head : fade > 0.55 ? hue.body : hue.dim;
+          ctx.shadowColor = i === 0 ? hue.head : "transparent";
+          ctx.shadowBlur = i === 0 ? 10 : 0;
           ctx.fillText(s.chars[i]!, s.x, y);
         }
       }
       ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
     };
 
     raf = requestAnimationFrame(draw);

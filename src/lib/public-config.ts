@@ -9,6 +9,9 @@ export type PublicPricing = {
   weekly_price: number;
   monthly_price: number;
   payment_instructions: string;
+  bank_details: string;
+  payment_links: string;
+  whatsapp_number: string;
   whatsapp_configured: boolean;
 };
 
@@ -20,7 +23,9 @@ export const publicConfigQuery = queryOptions({
     const [{ data: pay }, { data: app }] = await Promise.all([
       supabase
         .from("payment_settings")
-        .select("currency, currency_symbol, daily_price, weekly_price, monthly_price, payment_instructions, whatsapp_number")
+        .select(
+          "currency, currency_symbol, daily_price, weekly_price, monthly_price, payment_instructions, bank_details, payment_links, whatsapp_number",
+        )
         .eq("id", true)
         .single(),
       supabase.from("app_settings").select("site_name, tagline, maintenance_mode").eq("id", true).single(),
@@ -33,6 +38,9 @@ export const publicConfigQuery = queryOptions({
         weekly_price: Number(pay?.weekly_price ?? 0),
         monthly_price: Number(pay?.monthly_price ?? 0),
         payment_instructions: pay?.payment_instructions ?? "",
+        bank_details: pay?.bank_details ?? "",
+        payment_links: pay?.payment_links ?? "",
+        whatsapp_number: String(pay?.whatsapp_number ?? "").replace(/\D/g, ""),
         whatsapp_configured: String(pay?.whatsapp_number ?? "").replace(/\D/g, "").length > 5,
       },
       app: {
@@ -54,3 +62,24 @@ export const PLANS = [
 export function formatPrice(p: PublicPricing, field: "daily_price" | "weekly_price" | "monthly_price") {
   return `${p.currency_symbol}${Number(p[field]).toLocaleString()}`;
 }
+
+export type PublicSocialLink = {
+  id: string;
+  platform: string;
+  label: string | null;
+  url: string;
+  action_text: string | null;
+};
+
+export const socialLinksQuery = queryOptions({
+  queryKey: ["social-links"],
+  queryFn: async (): Promise<PublicSocialLink[]> => {
+    const { data } = await supabase
+      .from("social_links")
+      .select("id, platform, label, url, action_text")
+      .eq("active", true)
+      .order("sort_order", { ascending: true });
+    return (data ?? []) as PublicSocialLink[];
+  },
+  staleTime: 30_000,
+});

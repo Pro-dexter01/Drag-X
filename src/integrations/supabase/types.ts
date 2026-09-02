@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      access_keys: {
+        Row: {
+          activated_at: string | null
+          code: string
+          created_at: string
+          created_by: string | null
+          duration_hours: number
+          expires_at: string | null
+          id: string
+          max_uses: number
+          note: string | null
+          plan: string
+          status: string
+          updated_at: string
+          uses: number
+        }
+        Insert: {
+          activated_at?: string | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          duration_hours?: number
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          note?: string | null
+          plan?: string
+          status?: string
+          updated_at?: string
+          uses?: number
+        }
+        Update: {
+          activated_at?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          duration_hours?: number
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          note?: string | null
+          plan?: string
+          status?: string
+          updated_at?: string
+          uses?: number
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           engine_version: string
@@ -73,12 +121,14 @@ export type Database = {
       }
       calibrations: {
         Row: {
+          access_key_id: string | null
           confidence: string
           confidence_score: number
           created_at: string
           data_source: string
           device_id: string | null
           device_query: string
+          drs: number | null
           engine_version: string
           id: string
           normalized_key: string
@@ -89,12 +139,14 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          access_key_id?: string | null
           confidence: string
           confidence_score: number
           created_at?: string
           data_source: string
           device_id?: string | null
           device_query: string
+          drs?: number | null
           engine_version: string
           id?: string
           normalized_key: string
@@ -105,12 +157,14 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          access_key_id?: string | null
           confidence?: string
           confidence_score?: number
           created_at?: string
           data_source?: string
           device_id?: string | null
           device_query?: string
+          drs?: number | null
           engine_version?: string
           id?: string
           normalized_key?: string
@@ -157,6 +211,39 @@ export type Database = {
           response_ms?: number | null
           source?: string
           success?: boolean
+        }
+        Relationships: []
+      }
+      device_patterns: {
+        Row: {
+          created_at: string
+          drs: number | null
+          id: string
+          normalized_key: string
+          play_style: string
+          samples: number
+          sensitivity: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          drs?: number | null
+          id?: string
+          normalized_key: string
+          play_style: string
+          samples?: number
+          sensitivity?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          drs?: number | null
+          id?: string
+          normalized_key?: string
+          play_style?: string
+          samples?: number
+          sensitivity?: Json
+          updated_at?: string
         }
         Relationships: []
       }
@@ -242,6 +329,7 @@ export type Database = {
       }
       feedback: {
         Row: {
+          access_key_id: string | null
           aim_feel: string | null
           calibration_id: string | null
           comment: string | null
@@ -251,6 +339,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          access_key_id?: string | null
           aim_feel?: string | null
           calibration_id?: string | null
           comment?: string | null
@@ -260,6 +349,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          access_key_id?: string | null
           aim_feel?: string | null
           calibration_id?: string | null
           comment?: string | null
@@ -319,36 +409,42 @@ export type Database = {
       }
       payment_settings: {
         Row: {
+          bank_details: string
           currency: string
           currency_symbol: string
           daily_price: number
           id: boolean
           monthly_price: number
           payment_instructions: string
+          payment_links: string
           purchase_message: string
           updated_at: string
           weekly_price: number
           whatsapp_number: string
         }
         Insert: {
+          bank_details?: string
           currency?: string
           currency_symbol?: string
           daily_price?: number
           id?: boolean
           monthly_price?: number
           payment_instructions?: string
+          payment_links?: string
           purchase_message?: string
           updated_at?: string
           weekly_price?: number
           whatsapp_number?: string
         }
         Update: {
+          bank_details?: string
           currency?: string
           currency_symbol?: string
           daily_price?: number
           id?: boolean
           monthly_price?: number
           payment_instructions?: string
+          payment_links?: string
           purchase_message?: string
           updated_at?: string
           weekly_price?: number
@@ -449,6 +545,42 @@ export type Database = {
         }
         Relationships: []
       }
+      social_links: {
+        Row: {
+          action_text: string | null
+          active: boolean
+          created_at: string
+          id: string
+          label: string | null
+          platform: string
+          sort_order: number
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          action_text?: string | null
+          active?: boolean
+          created_at?: string
+          id?: string
+          label?: string | null
+          platform: string
+          sort_order?: number
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          action_text?: string | null
+          active?: boolean
+          created_at?: string
+          id?: string
+          label?: string | null
+          platform?: string
+          sort_order?: number
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -501,12 +633,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -530,11 +662,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -555,11 +687,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -580,11 +712,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -597,11 +729,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

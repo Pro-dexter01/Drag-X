@@ -1,15 +1,15 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { CalibrationMachine } from "@/components/CalibrationMachine";
 import { MatrixRain } from "@/components/MatrixRain";
 import { Badge, Countdown, Field, Logo, NeonButton, Panel, inputClass } from "@/components/dx";
-import { supabase } from "@/integrations/supabase/client";
+import { clearStoredAccessKey, getStoredAccessKey } from "@/lib/access-client";
+import { checkAccessKey, runCalibration, submitCalibrationFeedback } from "@/lib/access.functions";
 import { PLAY_STYLES, type CalibrationResult, type PlayStyle } from "@/lib/engine";
-import { getAccess, runCalibration, submitFeedback } from "@/lib/user.functions";
+import { LanguageMenu, useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/calibrate")({
   ssr: false,
@@ -18,24 +18,31 @@ export const Route = createFileRoute("/calibrate")({
       { title: "Device Calibration — DRAG X Premium" },
       {
         name: "description",
-        content: "Run the DRAG X premium calibration engine on your phone model and get a hardware-aware Free Fire sensitivity configuration.",
+        content:
+          "Run the DRAG X V2 device response engine on your phone and get a hardware-aware Free Fire sensitivity configuration.",
       },
       { property: "og:title", content: "DRAG X Device Calibration" },
-      { property: "og:description", content: "Hardware-aware sensitivity generated from your device profile." },
+      { property: "og:description", content: "Hardware-aware sensitivity generated from your device response score." },
     ],
   }),
   component: CalibratePage,
 });
 
 function CalibratePage() {
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-  const access = useServerFn(getAccess);
+  const { t } = useI18n();
+  const check = useServerFn(checkAccessKey);
   const calibrate = useServerFn(runCalibration);
-  const feedback = useServerFn(submitFeedback);
+  const feedback = useServerFn(submitCalibrationFeedback);
+
+  const [accessKey, setAccessKey] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  const [plan, setPlan] = useState<string | null>(null);
+  const [lockMessage, setLockMessage] = useState<string | null>(null);
 
   const [device, setDevice] = useState("");
   const [style, setStyle] = useState<PlayStyle>("BALANCED");
+  const [fingers, setFingers] = useState(4);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
   const [result, setResult] = useState<CalibrationResult | null>(null);
@@ -47,39 +54,68 @@ function CalibratePage() {
   const [headshot, setHeadshot] = useState<"WORSE" | "SAME" | "BETTER" | null>(null);
   const [comment, setComment] = useState("");
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) navigate({ to: "/auth", replace: true });
-    });
-  }, [navigate]);
+  const verify = useCallback(async () => {
+    const stored = getStoredAccessKey();
+    setAccessKey(stored);
+    if (!stored) {
+      setChecking(false);
+      return;
+    }
+    try {
+      const res = await check({ data: { key: stored } });
+      if (res.active) {
+        setExpiresAt(res.expiresAt ? new Date(res.expiresAt).getTime() : null);
+        setPlan(res.plan);
+        setLockMessage(null);
+      } else {
+        setLockMessage(res.message);
+        setExpiresAt(null);
+        clearStoredAccessKey();
+        setAccessKey(null);
+      }
+    } catch {
+      setLockMessage("We could not verify your access right now. Check your connection and try again.");
+    } finally {
+      setChecking(false);
+    }
+  }, [check]);
 
-  const accessQuery = useQuery({
-    queryKey: ["access"],
-    queryFn: () => access({}),
-    refetchInterval: 60_000,
-    retry: false,
-  });
+  useEffect(() => {
+    void verify();
+  }, [verify]);
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
-  const a = accessQuery.data;
-  const expiresAt = a?.premium.expiresAt ? new Date(a.premium.expiresAt).getTime() : null;
-  const premiumActive = Boolean(a?.isAdmin || (a?.premium.active && expiresAt && expiresAt > now));
+  // Client-side expiry only mirrors the server: every calibration re-checks the key.
+  const premiumActive = Boolean(accessKey && expiresAt && expiresAt > now);
 
   async function run(step: number) {
     if (!device.trim()) {
       toast.error("Enter your phone model first.");
       return;
     }
+    if (!accessKey) return;
     setRunning(true);
     setDone(false);
     setResult(null);
     const started = Date.now();
     try {
-      const res = await calibrate({ data: { device: device.trim(), playStyle: style, refinement: step } });
+      const res = await calibrate({
+        data: {
+          key: accessKey,
+          device: device.trim(),
+          playStyle: style,
+          fingers,
+          fps: null,
+          aimPrecision: null,
+          smallestWidth: null,
+          tests: [],
+          refinement: step,
+        },
+      });
       const elapsed = Date.now() - started;
       if (elapsed < 3600) await new Promise((r) => setTimeout(r, 3600 - elapsed));
       setDone(true);
@@ -90,23 +126,20 @@ function CalibratePage() {
       setAim(null);
       setHeadshot(null);
       setComment("");
+      if (res.expiresAt) setExpiresAt(new Date(res.expiresAt).getTime());
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Calibration failed";
-      if (msg.includes("PREMIUM_REQUIRED")) {
-        toast.error("Premium access is required.");
-        qc.invalidateQueries({ queryKey: ["access"] });
-      } else {
-        toast.error(msg);
-      }
+      toast.error(msg);
+      if (/expired|cancelled|not found/i.test(msg)) await verify();
     } finally {
       setRunning(false);
     }
   }
 
   async function sendFeedback() {
-    if (!calibrationId) return;
+    if (!calibrationId || !accessKey) return;
     try {
-      await feedback({ data: { calibrationId, aim, headshot, comment: comment.trim() || null } });
+      await feedback({ data: { key: accessKey, calibrationId, aim, headshot, comment: comment.trim() || null } });
       toast.success("Feedback stored. Thank you.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save feedback");
@@ -127,15 +160,16 @@ function CalibratePage() {
     if (!result) return;
     const s = result.sensitivity;
     const text = [
-      `DRAG X — ${result.device}`,
-      `Profile: ${result.profile} | Play style: ${result.play_style} | Engine ${result.engine_version}`,
+      `DRAG X CALIBRATION RESULT — ${result.device}`,
+      `DRS: ${result.drs}/100 | Tier: ${result.response_tier} | Profile shape: ${result.profile_shape}`,
+      `Confidence: ${result.confidence_score}% | Engine ${result.engine_version}`,
       `General: ${s.general}`,
       `Red Dot: ${s.red_dot}`,
       `2X Scope: ${s.scope_2x}`,
       `4X Scope: ${s.scope_4x}`,
       `Sniper Scope: ${s.sniper}`,
       `Free Look: ${s.free_look}`,
-      `FPS: ${result.fps_recommendation.recommended}`,
+      `Recommended game environment: ${result.fps_recommendation.recommended}`,
     ].join("\n");
     navigator.clipboard.writeText(text).then(
       () => toast.success("Settings copied."),
@@ -145,64 +179,52 @@ function CalibratePage() {
 
   return (
     <div className="relative min-h-screen">
-      <MatrixRain variant="green" />
+      <MatrixRain />
       <header className="mx-auto flex max-w-4xl items-center justify-between px-4 py-5">
         <Logo />
-        <div className="flex items-center gap-3">
-          <Link to="/premium" className="display text-xs tracking-widest text-primary uppercase">
-            Plans
-          </Link>
-          <button
-            className="display text-xs tracking-widest text-muted-foreground uppercase hover:text-primary"
-            onClick={async () => {
-              await qc.cancelQueries();
-              qc.clear();
-              await supabase.auth.signOut();
-              navigate({ to: "/auth", replace: true });
-            }}
-          >
-            Sign out
-          </button>
-        </div>
+        <LanguageMenu />
       </header>
 
       <main className="mx-auto max-w-4xl px-4 pb-20">
-        {accessQuery.isLoading ? (
+        {checking ? (
           <Panel>
             <p className="font-mono text-sm text-muted-foreground">VERIFYING ACCESS…</p>
           </Panel>
         ) : !premiumActive ? (
-          <Panel className="text-center">
-            <h1 className="display text-2xl tracking-widest neon-text">
-              {a?.premium.expiresAt ? "PREMIUM ACCESS EXPIRED" : "PREMIUM ACCESS REQUIRED"}
-            </h1>
-            <p className="mt-3 text-sm text-muted-foreground">
-              {a?.premium.expiresAt
-                ? "Your Premium access has ended. The calibration engine is locked until you renew."
-                : "The DRAG X calibration engine is available to premium members only."}
-            </p>
-            <Link to="/premium" className="mt-6 inline-block">
-              <NeonButton>{a?.premium.expiresAt ? "Renew Premium" : "Get Premium"}</NeonButton>
-            </Link>
-          </Panel>
+          <>
+            <div className="flex justify-end">
+              <Link to="/social-access">
+                <NeonButton variant="outline" className="text-xs">
+                  {t("cta.bypass")}
+                </NeonButton>
+              </Link>
+            </div>
+            <Panel className="mt-4 text-center">
+              <h1 className="display text-2xl tracking-widest neon-text">
+                {lockMessage ? t("locked.expired") : t("locked.title")}
+              </h1>
+              <p className="mt-3 text-sm text-muted-foreground">{lockMessage ?? t("locked.body")}</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Link to="/premium">
+                  <NeonButton>{t("cta.premium")}</NeonButton>
+                </Link>
+                <Link to="/access-key">
+                  <NeonButton variant="outline">{t("cta.haveKey")}</NeonButton>
+                </Link>
+              </div>
+            </Panel>
+          </>
         ) : (
           <>
             <Panel className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-xs tracking-widest text-muted-foreground uppercase">
-                  {a?.isAdmin ? "Admin access" : "Premium access"}
-                </p>
+                <p className="text-xs tracking-widest text-muted-foreground uppercase">Premium access</p>
                 <p className="display mt-1 text-xl">
-                  {a?.isAdmin ? (
-                    <span className="neon-text">UNLIMITED (ADMIN)</span>
-                  ) : (
-                    <>
-                      <Countdown ms={(expiresAt ?? 0) - now} /> <span className="text-xs tracking-widest">REMAINING</span>
-                    </>
-                  )}
+                  <Countdown ms={(expiresAt ?? 0) - now} />{" "}
+                  <span className="text-xs tracking-widest">{t("calibrate.remaining")}</span>
                 </p>
               </div>
-              {a?.premium.plan ? <Badge>{a.premium.plan} PLAN</Badge> : null}
+              {plan ? <Badge>{plan} PLAN</Badge> : null}
             </Panel>
 
             {running ? (
@@ -227,9 +249,9 @@ function CalibratePage() {
               />
             ) : (
               <Panel>
-                <h1 className="display text-xl tracking-widest neon-text">DEVICE CALIBRATION</h1>
+                <h1 className="display text-xl tracking-widest neon-text">{t("calibrate.title")}</h1>
                 <div className="mt-5 space-y-4">
-                  <Field label="Enter your phone model">
+                  <Field label={t("calibrate.device")}>
                     <input
                       className={inputClass}
                       placeholder="OPPO A6"
@@ -238,7 +260,7 @@ function CalibratePage() {
                       onChange={(e) => setDevice(e.target.value)}
                     />
                   </Field>
-                  <Field label="Play style">
+                  <Field label={t("calibrate.style")}>
                     <div className="flex flex-wrap gap-2">
                       {PLAY_STYLES.map((s) => (
                         <button
@@ -256,8 +278,26 @@ function CalibratePage() {
                       ))}
                     </div>
                   </Field>
+                  <Field label={t("calibrate.fingers")}>
+                    <div className="flex flex-wrap gap-2">
+                      {[2, 3, 4, 5].map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => setFingers(f)}
+                          className={
+                            f === fingers
+                              ? "neon-border rounded px-3 py-1.5 text-xs tracking-widest text-primary"
+                              : "rounded border border-border px-3 py-1.5 text-xs tracking-widest text-muted-foreground hover:text-primary"
+                          }
+                        >
+                          {f === 5 ? "5+ FINGERS" : `${f} FINGERS`}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
                   <NeonButton className="w-full" onClick={() => run(0)}>
-                    Calibrate
+                    {t("calibrate.run")}
                   </NeonButton>
                 </div>
               </Panel>
@@ -268,6 +308,7 @@ function CalibratePage() {
     </div>
   );
 }
+
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (

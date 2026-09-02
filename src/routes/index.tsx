@@ -4,6 +4,7 @@ import { Cpu, Gauge, ShieldCheck, Target } from "lucide-react";
 
 import { MatrixRain } from "@/components/MatrixRain";
 import { Logo, NeonButton, Panel } from "@/components/dx";
+import { LanguageMenu } from "@/lib/i18n";
 import { PLANS, formatPrice, publicConfigQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/")({
@@ -32,19 +33,11 @@ function Landing() {
 
   return (
     <div className="relative min-h-screen">
-      <MatrixRain variant="green" />
+      <MatrixRain />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <Logo />
         <nav className="flex items-center gap-2">
-          <Link to="/premium" className="display text-xs tracking-widest text-primary uppercase">
-            Premium
-          </Link>
-          <Link
-            to="/admin/login"
-            className="display rounded-md border border-border px-3 py-2 text-[11px] tracking-widest text-muted-foreground uppercase hover:text-primary"
-          >
-            Admin Login
-          </Link>
+          <LanguageMenu />
         </nav>
       </header>
 
