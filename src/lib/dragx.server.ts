@@ -365,3 +365,85 @@ export async function activeEntitlement(userId: string) {
     .maybeSingle();
   return data ?? null;
 }
+
+/* ------------------------------------------------------------------ */
+/* Access keys (subscription without user accounts)                     */
+/* ------------------------------------------------------------------ */
+
+export type AccessKeyRow = {
+  id: string;
+  code: string;
+  plan: string;
+  duration_hours: number;
+  status: string;
+  max_uses: number;
+  uses: number;
+  activated_at: string | null;
+  expires_at: string | null;
+};
+
+export type AccessState =
+  | { ok: true; key: AccessKeyRow; expiresAt: string; plan: string }
+  | { ok: false; reason: "NOT_FOUND" | "CANCELLED" | "EXPIRED" | "USED_UP" };
+
+/** Server-side validation: the key must exist, be active, and not be expired. */
+export async function validateAccessKey(code: string, activate: boolean): Promise<AccessState> {
+  const db = await getAdminClient();
+  const normalized = code.trim().toUpperCase();
+  const { data } = await db
+    .from("access_keys")
+    .select("id, code, plan, duration_hours, status, max_uses, uses, activated_at, expires_at")
+    .eq("code", normalized)
+    .maybeSingle();
+  const key = data as AccessKeyRow | null;
+  if (!key) return { ok: false, reason: "NOT_FOUND" };
+  if (key.status !== "ACTIVE") return { ok: false, reason: "CANCELLED" };
+
+  const now = new Date();
+
+  if (!key.activated_at) {
+    if (!activate) return { ok: false, reason: "NOT_FOUND" };
+    if (key.uses >= key.max_uses) return { ok: false, reason: "USED_UP" };
+    const expires = new Date(now.getTime() + key.duration_hours * 3600 * 1000);
+    await db
+      .from("access_keys")
+      .update({
+        activated_at: now.toISOString(),
+        expires_at: expires.toISOString(),
+        uses: key.uses + 1,
+        updated_at: now.toISOString(),
+      })
+      .eq("id", key.id);
+    return { ok: true, key, expiresAt: expires.toISOString(), plan: key.plan };
+  }
+
+  const expiresAt = key.expires_at ? new Date(key.expires_at) : null;
+  // Subscription lock: expiry is always evaluated against current server time.
+  if (!expiresAt || expiresAt.getTime() <= now.getTime()) {
+    if (key.status === "ACTIVE") {
+      await db.from("access_keys").update({ status: "EXPIRED", updated_at: now.toISOString() }).eq("id", key.id);
+    }
+    return { ok: false, reason: "EXPIRED" };
+  }
+  return { ok: true, key, expiresAt: expiresAt.toISOString(), plan: key.plan };
+}
+
+export function accessKeyMessage(reason: "NOT_FOUND" | "CANCELLED" | "EXPIRED" | "USED_UP") {
+  switch (reason) {
+    case "NOT_FOUND":
+      return "This access key was not found. Check it and try again.";
+    case "CANCELLED":
+      return "This access key has been cancelled.";
+    case "USED_UP":
+      return "This access key has already been used the maximum number of times.";
+    case "EXPIRED":
+      return "This access key has expired. Purchase a new plan to unlock premium again.";
+  }
+}
+
+export function generateKeyCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const block = () =>
+    Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
+  return `DX-${block()}-${block()}-${block()}`;
+}
