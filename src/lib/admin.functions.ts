@@ -2,12 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  accessKeyCreateSchema,
+  accessKeyUpdateSchema,
   adminRegisterSchema,
   appSettingsSchema,
   calibrateSchema,
   mobileApiSchema,
   paymentSettingsSchema,
   planSchema,
+  socialLinkSchema,
   uploadSchema,
 } from "./schemas";
 
@@ -476,4 +479,121 @@ export const adminActivity = createServerFn({ method: "GET" })
       feedback: feedback ?? [],
       calibrations: calibrations ?? [],
     };
+  });
+
+/* -------------------- access keys -------------------- */
+
+export const adminAccessKeys = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data } = await db.from("access_keys").select("*").order("created_at", { ascending: false }).limit(300);
+    return { keys: data ?? [], serverTime: new Date().toISOString() };
+  });
+
+export const adminCreateAccessKeys = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => accessKeyCreateSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, generateKeyCode, logAudit } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const rows = Array.from({ length: data.quantity }, (_, i) => ({
+      code: (data.code && data.quantity === 1 ? data.code : generateKeyCode()).toUpperCase(),
+      plan: data.plan,
+      duration_hours: data.durationHours,
+      max_uses: data.maxUses,
+      note: data.note,
+      created_by: context.userId,
+      _i: i,
+    })).map(({ _i, ...r }) => r);
+    const { data: inserted, error } = await db.from("access_keys").insert(rows).select("code");
+    if (error) throw new Error("Could not create the access keys. The code may already exist.");
+    await logAudit(context.userId, "ACCESS_KEYS_CREATED", null, { count: rows.length, plan: data.plan });
+    return { codes: (inserted ?? []).map((r) => r.code as string) };
+  });
+
+export const adminUpdateAccessKey = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => accessKeyUpdateSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const now = new Date();
+    if (data.action === "DELETE") {
+      await db.from("access_keys").delete().eq("id", data.id);
+    } else if (data.action === "CANCEL") {
+      await db.from("access_keys").update({ status: "CANCELLED", updated_at: now.toISOString() }).eq("id", data.id);
+    } else if (data.action === "REACTIVATE") {
+      await db.from("access_keys").update({ status: "ACTIVE", updated_at: now.toISOString() }).eq("id", data.id);
+    } else {
+      const { data: key } = await db.from("access_keys").select("expires_at").eq("id", data.id).maybeSingle();
+      const from = key?.expires_at ? new Date(key.expires_at as string) : now;
+      const base = from.getTime() > now.getTime() ? from : now;
+      await db
+        .from("access_keys")
+        .update({
+          status: "ACTIVE",
+          expires_at: new Date(base.getTime() + (data.extendHours ?? 24) * 3600 * 1000).toISOString(),
+          updated_at: now.toISOString(),
+        })
+        .eq("id", data.id);
+    }
+    await logAudit(context.userId, `ACCESS_KEY_${data.action}`, data.id, {});
+    return { ok: true };
+  });
+
+/* -------------------- social links -------------------- */
+
+export const adminSocialLinks = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data } = await db.from("social_links").select("*").order("sort_order", { ascending: true });
+    return data ?? [];
+  });
+
+export const adminSaveSocialLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => socialLinkSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const payload = {
+      platform: data.platform,
+      label: data.label,
+      url: data.url,
+      action_text: data.action_text,
+      active: data.active,
+      sort_order: data.sort_order,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = data.id
+      ? await db.from("social_links").update(payload).eq("id", data.id)
+      : await db.from("social_links").insert(payload);
+    if (error) throw new Error("Could not save the social media link.");
+    await logAudit(context.userId, "SOCIAL_LINK_SAVED", data.id ?? null, { platform: data.platform });
+    return { ok: true };
+  });
+
+export const adminDeleteSocialLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const i = input as { id: string };
+    if (typeof i?.id !== "string") throw new Error("id is required");
+    return { id: i.id };
+  })
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    await db.from("social_links").delete().eq("id", data.id);
+    await logAudit(context.userId, "SOCIAL_LINK_DELETED", data.id, {});
+    return { ok: true };
   });
