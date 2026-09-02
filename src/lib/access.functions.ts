@@ -43,8 +43,7 @@ export const runCalibration = createServerFn({ method: "POST" })
     const { validateAccessKey, accessKeyMessage, rateLimit, resolveDevice, getAdminClient } = await import(
       "./dragx.server"
     );
-    const { calibrate, type Sensitivity } = await import("./engine");
-    void calibrate;
+    const { calibrate } = await import("./engine");
 
     const state = await validateAccessKey(data.key, false);
     if (!state.ok) throw new Error(accessKeyMessage(state.reason));
@@ -61,9 +60,7 @@ export const runCalibration = createServerFn({ method: "POST" })
       .eq("play_style", data.playStyle)
       .maybeSingle();
     const learnedPattern =
-      pattern && Number(pattern.samples ?? 0) >= 3
-        ? ((pattern.sensitivity ?? null) as unknown as typeof Sensitivity | null)
-        : null;
+      pattern && Number(pattern.samples ?? 0) >= 3 ? (pattern.sensitivity as never) : null;
 
     const result = calibrate({
       deviceLabel: data.device.toUpperCase(),
