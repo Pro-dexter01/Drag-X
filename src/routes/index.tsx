@@ -32,7 +32,7 @@ function Landing() {
 
   return (
     <div className="relative min-h-screen">
-      <MatrixRain variant="green" />
+      <MatrixRain />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <Logo />
         <nav className="flex items-center gap-2">

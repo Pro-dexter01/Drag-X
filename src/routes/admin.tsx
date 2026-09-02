@@ -17,7 +17,7 @@ export const Route = createFileRoute("/admin")({
 function AdminLayout() {
   return (
     <div className="theme-admin relative min-h-screen bg-background text-foreground">
-      <MatrixRain variant="red" />
+      <MatrixRain variant="deep" />
       <Outlet />
     </div>
   );

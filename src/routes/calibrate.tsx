@@ -145,7 +145,7 @@ function CalibratePage() {
 
   return (
     <div className="relative min-h-screen">
-      <MatrixRain variant="green" />
+      <MatrixRain />
       <header className="mx-auto flex max-w-4xl items-center justify-between px-4 py-5">
         <Logo />
         <div className="flex items-center gap-3">

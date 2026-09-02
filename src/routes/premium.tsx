@@ -57,7 +57,7 @@ function PremiumPage() {
 
   return (
     <div className="relative min-h-screen">
-      <MatrixRain variant="green" />
+      <MatrixRain />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <Logo />
         <Link to="/calibrate" className="display text-xs tracking-widest text-primary uppercase">
