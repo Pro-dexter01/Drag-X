@@ -145,7 +145,7 @@ function AccessKeysPage() {
         <Panel>
           <h2 className="display text-sm tracking-widest">ISSUED KEYS</h2>
           <div className="mt-4 space-y-3">
-            {(q.data ?? []).map((k: any) => {
+            {(q.data?.keys ?? []).map((k: any) => {
               const expired = k.expires_at ? new Date(k.expires_at).getTime() < Date.now() : false;
               return (
                 <div key={k.id} className="flex flex-wrap items-center gap-3 rounded border border-border p-3">
@@ -186,7 +186,7 @@ function AccessKeysPage() {
                 </div>
               );
             })}
-            {q.data && q.data.length === 0 ? <p className="text-sm text-muted-foreground">No access keys yet.</p> : null}
+            {q.data && q.data.keys.length === 0 ? <p className="text-sm text-muted-foreground">No access keys yet.</p> : null}
           </div>
         </Panel>
       </div>
