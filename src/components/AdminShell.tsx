@@ -15,8 +15,11 @@ const NAV = [
   { to: "/admin/mobile-api", label: "MOBILE API" },
   { to: "/admin/premium", label: "PREMIUM" },
   { to: "/admin/payments", label: "PAYMENTS" },
+  { to: "/admin/access-keys", label: "ACCESS KEYS" },
+  { to: "/admin/music", label: "BACKGROUND MUSIC" },
   { to: "/admin/files", label: "FILES" },
   { to: "/admin/settings", label: "SETTINGS" },
+
   { to: "/admin/account", label: "ADMIN ACCOUNT" },
 ] as const;
 
