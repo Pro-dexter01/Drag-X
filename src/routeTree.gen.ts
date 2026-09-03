@@ -22,6 +22,7 @@ import { Route as AdminDevicesRouteImport } from './routes/admin.devices'
 import { Route as AdminFilesRouteImport } from './routes/admin.files'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMobileApiRouteImport } from './routes/admin.mobile-api'
+import { Route as AdminMusicRouteImport } from './routes/admin.music'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminPremiumRouteImport } from './routes/admin.premium'
 import { Route as AdminRegisterRouteImport } from './routes/admin.register'
@@ -92,6 +93,11 @@ const AdminMobileApiRoute = AdminMobileApiRouteImport.update({
   path: '/mobile-api',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminMusicRoute = AdminMusicRouteImport.update({
+  id: '/music',
+  path: '/music',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/admin/files': typeof AdminFilesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mobile-api': typeof AdminMobileApiRoute
+  '/admin/music': typeof AdminMusicRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/premium': typeof AdminPremiumRoute
   '/admin/register': typeof AdminRegisterRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/admin/files': typeof AdminFilesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mobile-api': typeof AdminMobileApiRoute
+  '/admin/music': typeof AdminMusicRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/premium': typeof AdminPremiumRoute
   '/admin/register': typeof AdminRegisterRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/admin/files': typeof AdminFilesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mobile-api': typeof AdminMobileApiRoute
+  '/admin/music': typeof AdminMusicRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/premium': typeof AdminPremiumRoute
   '/admin/register': typeof AdminRegisterRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/admin/files'
     | '/admin/login'
     | '/admin/mobile-api'
+    | '/admin/music'
     | '/admin/payments'
     | '/admin/premium'
     | '/admin/register'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/admin/files'
     | '/admin/login'
     | '/admin/mobile-api'
+    | '/admin/music'
     | '/admin/payments'
     | '/admin/premium'
     | '/admin/register'
@@ -222,6 +233,7 @@ export interface FileRouteTypes {
     | '/admin/files'
     | '/admin/login'
     | '/admin/mobile-api'
+    | '/admin/music'
     | '/admin/payments'
     | '/admin/premium'
     | '/admin/register'
@@ -331,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMobileApiRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/music': {
+      id: '/admin/music'
+      path: '/music'
+      fullPath: '/admin/music'
+      preLoaderRoute: typeof AdminMusicRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/payments': {
       id: '/admin/payments'
       path: '/payments'
@@ -369,6 +388,7 @@ interface AdminRouteChildren {
   AdminFilesRoute: typeof AdminFilesRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminMobileApiRoute: typeof AdminMobileApiRoute
+  AdminMusicRoute: typeof AdminMusicRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminPremiumRoute: typeof AdminPremiumRoute
   AdminRegisterRoute: typeof AdminRegisterRoute
@@ -383,6 +403,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminFilesRoute: AdminFilesRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminMobileApiRoute: AdminMobileApiRoute,
+  AdminMusicRoute: AdminMusicRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminPremiumRoute: AdminPremiumRoute,
   AdminRegisterRoute: AdminRegisterRoute,
