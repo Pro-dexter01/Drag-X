@@ -1,17 +1,25 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import logo from "@/assets/dragx-logo.png";
 import { cn } from "@/lib/utils";
 
+/** Pure CSS wordmark — black + orange only, no image asset, no green. */
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link to="/" className={cn("inline-flex items-center gap-2", className)}>
-      <img src={logo} alt="DRAG X" className="h-9 w-auto object-contain" />
-      <span className="sr-only">DRAG X</span>
+    <Link
+      to="/"
+      className={cn(
+        "display inline-flex items-center gap-2 text-xl tracking-[0.28em] uppercase select-none",
+        className,
+      )}
+      aria-label="DRAG X"
+    >
+      <span className="text-foreground [text-shadow:0_0_10px_rgba(255,122,0,0.35)]">DRAG</span>
+      <span className="neon-text rounded-sm border border-primary/60 px-1.5 leading-none neon-glow">X</span>
     </Link>
   );
 }
+
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("panel p-4 sm:p-6", className)}>{children}</div>;

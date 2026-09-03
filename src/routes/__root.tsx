@@ -10,6 +10,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { I18nProvider } from "@/lib/i18n";
+import { AudioProvider } from "@/lib/audio";
+
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
@@ -141,10 +143,13 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <I18nProvider>
-        <Outlet />
+        <AudioProvider>
+          <Outlet />
+        </AudioProvider>
       </I18nProvider>
       <Toaster position="top-center" />
     </QueryClientProvider>
   );
+
 
 }

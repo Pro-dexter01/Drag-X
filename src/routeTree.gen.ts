@@ -16,12 +16,14 @@ import { Route as CalibrateRouteImport } from './routes/calibrate'
 import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as SocialAccessRouteImport } from './routes/social-access'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAccessKeysRouteImport } from './routes/admin.access-keys'
 import { Route as AdminAccountRouteImport } from './routes/admin.account'
 import { Route as AdminCalibrationRouteImport } from './routes/admin.calibration'
 import { Route as AdminDevicesRouteImport } from './routes/admin.devices'
 import { Route as AdminFilesRouteImport } from './routes/admin.files'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMobileApiRouteImport } from './routes/admin.mobile-api'
+import { Route as AdminMusicRouteImport } from './routes/admin.music'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminPremiumRouteImport } from './routes/admin.premium'
 import { Route as AdminRegisterRouteImport } from './routes/admin.register'
@@ -62,6 +64,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAccessKeysRoute = AdminAccessKeysRouteImport.update({
+  id: '/access-keys',
+  path: '/access-keys',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAccountRoute = AdminAccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -92,6 +99,11 @@ const AdminMobileApiRoute = AdminMobileApiRouteImport.update({
   path: '/mobile-api',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminMusicRoute = AdminMusicRouteImport.update({
+  id: '/music',
+  path: '/music',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
@@ -120,12 +132,14 @@ export interface FileRoutesByFullPath {
   '/calibrate': typeof CalibrateRoute
   '/premium': typeof PremiumRoute
   '/social-access': typeof SocialAccessRoute
+  '/admin/access-keys': typeof AdminAccessKeysRoute
   '/admin/account': typeof AdminAccountRoute
   '/admin/calibration': typeof AdminCalibrationRoute
   '/admin/devices': typeof AdminDevicesRoute
   '/admin/files': typeof AdminFilesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mobile-api': typeof AdminMobileApiRoute
+  '/admin/music': typeof AdminMusicRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/premium': typeof AdminPremiumRoute
   '/admin/register': typeof AdminRegisterRoute
@@ -138,12 +152,14 @@ export interface FileRoutesByTo {
   '/calibrate': typeof CalibrateRoute
   '/premium': typeof PremiumRoute
   '/social-access': typeof SocialAccessRoute
+  '/admin/access-keys': typeof AdminAccessKeysRoute
   '/admin/account': typeof AdminAccountRoute
   '/admin/calibration': typeof AdminCalibrationRoute
   '/admin/devices': typeof AdminDevicesRoute
   '/admin/files': typeof AdminFilesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mobile-api': typeof AdminMobileApiRoute
+  '/admin/music': typeof AdminMusicRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/premium': typeof AdminPremiumRoute
   '/admin/register': typeof AdminRegisterRoute
@@ -158,12 +174,14 @@ export interface FileRoutesById {
   '/calibrate': typeof CalibrateRoute
   '/premium': typeof PremiumRoute
   '/social-access': typeof SocialAccessRoute
+  '/admin/access-keys': typeof AdminAccessKeysRoute
   '/admin/account': typeof AdminAccountRoute
   '/admin/calibration': typeof AdminCalibrationRoute
   '/admin/devices': typeof AdminDevicesRoute
   '/admin/files': typeof AdminFilesRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mobile-api': typeof AdminMobileApiRoute
+  '/admin/music': typeof AdminMusicRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/premium': typeof AdminPremiumRoute
   '/admin/register': typeof AdminRegisterRoute
@@ -179,12 +197,14 @@ export interface FileRouteTypes {
     | '/calibrate'
     | '/premium'
     | '/social-access'
+    | '/admin/access-keys'
     | '/admin/account'
     | '/admin/calibration'
     | '/admin/devices'
     | '/admin/files'
     | '/admin/login'
     | '/admin/mobile-api'
+    | '/admin/music'
     | '/admin/payments'
     | '/admin/premium'
     | '/admin/register'
@@ -197,12 +217,14 @@ export interface FileRouteTypes {
     | '/calibrate'
     | '/premium'
     | '/social-access'
+    | '/admin/access-keys'
     | '/admin/account'
     | '/admin/calibration'
     | '/admin/devices'
     | '/admin/files'
     | '/admin/login'
     | '/admin/mobile-api'
+    | '/admin/music'
     | '/admin/payments'
     | '/admin/premium'
     | '/admin/register'
@@ -216,12 +238,14 @@ export interface FileRouteTypes {
     | '/calibrate'
     | '/premium'
     | '/social-access'
+    | '/admin/access-keys'
     | '/admin/account'
     | '/admin/calibration'
     | '/admin/devices'
     | '/admin/files'
     | '/admin/login'
     | '/admin/mobile-api'
+    | '/admin/music'
     | '/admin/payments'
     | '/admin/premium'
     | '/admin/register'
@@ -289,6 +313,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/access-keys': {
+      id: '/admin/access-keys'
+      path: '/access-keys'
+      fullPath: '/admin/access-keys'
+      preLoaderRoute: typeof AdminAccessKeysRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/account': {
       id: '/admin/account'
       path: '/account'
@@ -331,6 +362,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMobileApiRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/music': {
+      id: '/admin/music'
+      path: '/music'
+      fullPath: '/admin/music'
+      preLoaderRoute: typeof AdminMusicRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/payments': {
       id: '/admin/payments'
       path: '/payments'
@@ -363,12 +401,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminAccessKeysRoute: typeof AdminAccessKeysRoute
   AdminAccountRoute: typeof AdminAccountRoute
   AdminCalibrationRoute: typeof AdminCalibrationRoute
   AdminDevicesRoute: typeof AdminDevicesRoute
   AdminFilesRoute: typeof AdminFilesRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminMobileApiRoute: typeof AdminMobileApiRoute
+  AdminMusicRoute: typeof AdminMusicRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminPremiumRoute: typeof AdminPremiumRoute
   AdminRegisterRoute: typeof AdminRegisterRoute
@@ -377,12 +417,14 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAccessKeysRoute: AdminAccessKeysRoute,
   AdminAccountRoute: AdminAccountRoute,
   AdminCalibrationRoute: AdminCalibrationRoute,
   AdminDevicesRoute: AdminDevicesRoute,
   AdminFilesRoute: AdminFilesRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminMobileApiRoute: AdminMobileApiRoute,
+  AdminMusicRoute: AdminMusicRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminPremiumRoute: AdminPremiumRoute,
   AdminRegisterRoute: AdminRegisterRoute,
