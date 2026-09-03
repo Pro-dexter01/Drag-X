@@ -119,6 +119,42 @@ export type Database = {
         }
         Relationships: []
       }
+      background_music: {
+        Row: {
+          file_name: string
+          file_type: string
+          file_url: string
+          id: string
+          is_active: boolean
+          storage_path: string | null
+          updated_at: string
+          uploaded_at: string
+          volume: number
+        }
+        Insert: {
+          file_name: string
+          file_type?: string
+          file_url: string
+          id?: string
+          is_active?: boolean
+          storage_path?: string | null
+          updated_at?: string
+          uploaded_at?: string
+          volume?: number
+        }
+        Update: {
+          file_name?: string
+          file_type?: string
+          file_url?: string
+          id?: string
+          is_active?: boolean
+          storage_path?: string | null
+          updated_at?: string
+          uploaded_at?: string
+          volume?: number
+        }
+        Relationships: []
+      }
       calibrations: {
         Row: {
           access_key_id: string | null
