@@ -2,20 +2,23 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import logoAsset from "@/assets/drag-x-official-logo.png.asset.json";
 
-/** Pure CSS wordmark — black + orange only, no image asset, no green. */
 export function Logo({ className }: { className?: string }) {
   return (
     <Link
       to="/"
       className={cn(
-        "display inline-flex items-center gap-2 text-xl tracking-[0.28em] uppercase select-none",
+        "inline-flex h-12 w-36 items-center select-none sm:h-14 sm:w-44",
         className,
       )}
       aria-label="DRAG X"
     >
-      <span className="text-foreground [text-shadow:0_0_10px_rgba(255,122,0,0.35)]">DRAG</span>
-      <span className="neon-text rounded-sm border border-primary/60 px-1.5 leading-none neon-glow">X</span>
+      <img
+        src={logoAsset.url}
+        alt="DRAG X"
+        className="h-full w-full object-contain object-left drop-shadow-[0_0_10px_var(--color-neon)]"
+      />
     </Link>
   );
 }

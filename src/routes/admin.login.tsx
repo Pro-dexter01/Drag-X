@@ -24,12 +24,16 @@ function AdminLogin() {
     setBusy(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) throw new Error("Invalid credentials.");
+      if (error) throw error;
       await me({});
       navigate({ to: "/admin", replace: true });
-    } catch {
+    } catch (error) {
+      console.error("Admin sign-in failed", error);
       await supabase.auth.signOut();
-      toast.error("Invalid credentials.");
+      const message = error instanceof Error && /invalid login credentials/i.test(error.message)
+        ? "Incorrect email or password."
+        : "Unable to sign in. Please check your credentials.";
+      toast.error(message);
     } finally {
       setBusy(false);
     }

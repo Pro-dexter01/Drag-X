@@ -64,7 +64,11 @@ function AdminRegister() {
       toast.success("Admin account created.");
       navigate({ to: "/admin", replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Registration failed.");
+      console.error("Admin registration failed", err);
+      const message = err instanceof Error && /already registered|already been registered|user already/i.test(err.message)
+        ? "An account with this email already exists."
+        : "Unable to create the admin account. Please try again.";
+      toast.error(message);
     } finally {
       setBusy(false);
     }
