@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { MatrixRain } from "@/components/MatrixRain";
 import { Logo, NeonButton, Panel } from "@/components/dx";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { PLATFORM_ACTION } from "@/lib/access-client";
 import { LanguageMenu, useI18n } from "@/lib/i18n";
 import { socialLinksQuery } from "@/lib/public-config";
@@ -23,19 +24,6 @@ export const Route = createFileRoute("/social-access")({
   }),
   component: SocialAccessPage,
 });
-
-const LOGO: Record<string, string> = {
-  WHATSAPP: "🟢",
-  TELEGRAM: "✈️",
-  YOUTUBE: "▶️",
-  TIKTOK: "🎵",
-  INSTAGRAM: "📸",
-  FACEBOOK: "📘",
-  X: "✖️",
-  DISCORD: "🎮",
-  WEBSITE: "🌐",
-  OTHER: "🔗",
-};
 
 function SocialAccessPage() {
   const navigate = useNavigate();
@@ -78,6 +66,7 @@ function SocialAccessPage() {
               />
             </div>
             <p className="mt-4 font-mono text-sm text-muted-foreground">{String(seconds).padStart(2, "0")}s</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t("social.wait")}</p>
           </Panel>
         ) : (
           <>
@@ -85,12 +74,10 @@ function SocialAccessPage() {
             <p className="mt-3 text-center text-sm text-muted-foreground">{t("social.body")}</p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {isLoading ? <Panel><p className="font-mono text-sm text-muted-foreground">LOADING…</p></Panel> : null}
+              {isLoading ? <Panel><p className="font-mono text-sm text-muted-foreground">{t("loading")}</p></Panel> : null}
               {(data ?? []).map((link) => (
                 <Panel key={link.id} className="flex flex-col items-center text-center">
-                  <span className="text-6xl leading-none" aria-hidden="true">
-                    {LOGO[link.platform] ?? "🔗"}
-                  </span>
+                  <PlatformLogo platform={link.platform} className="h-20 w-20 text-primary drop-shadow-[0_0_14px_var(--color-neon)]" />
                   <p className="display mt-4 text-lg tracking-widest neon-text">{link.label ?? link.platform}</p>
                   <NeonButton className="mt-4 w-full" onClick={() => open(link.url)}>
                     {link.action_text || PLATFORM_ACTION[link.platform] || "OPEN LINK"}
@@ -100,7 +87,7 @@ function SocialAccessPage() {
               {!isLoading && (data ?? []).length === 0 ? (
                 <Panel className="sm:col-span-2 text-center">
                   <p className="text-sm text-muted-foreground">
-                    No social channels have been published yet. Please check back shortly.
+                    {t("social.none")}
                   </p>
                 </Panel>
               ) : null}
