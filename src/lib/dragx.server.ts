@@ -79,10 +79,23 @@ export function splitBrandModel(key: string): { brand: string | null; model: str
 /* Mobile device API                                                    */
 /* ------------------------------------------------------------------ */
 
+export const MOBILEAPI_DEFAULT_URL = "https://api.mobileapi.dev/devices/search/?name={device}";
+
+export type MobileApiAuthMethod = "TOKEN_HEADER" | "BEARER_HEADER" | "QUERY_PARAM";
+
+export const MOBILE_API_AUTH_METHODS: MobileApiAuthMethod[] = ["TOKEN_HEADER", "BEARER_HEADER", "QUERY_PARAM"];
+
+export const MOBILE_API_AUTH_LABELS: Record<MobileApiAuthMethod, string> = {
+  TOKEN_HEADER: "Authorization: Token <key>",
+  BEARER_HEADER: "Authorization: Bearer <key>",
+  QUERY_PARAM: "Query parameter ?key=<key>",
+};
+
 export type MobileApiConfig = {
   api_url: string | null;
   api_key: string | null;
   auth_header: string;
+  auth_method: MobileApiAuthMethod;
   status: string;
 };
 
@@ -90,26 +103,163 @@ export async function getMobileApiConfig(): Promise<MobileApiConfig> {
   const db = await getAdminClient();
   const { data } = await db
     .from("mobile_api_config")
-    .select("api_url, api_key, auth_header, status")
+    .select("api_url, api_key, auth_header, auth_method, status")
     .eq("id", true)
     .maybeSingle();
-  return (
-    (data as MobileApiConfig | null) ?? {
-      api_url: null,
-      api_key: null,
-      auth_header: "x-rapidapi-key",
-      status: "NOT_CONFIGURED",
-    }
-  );
+  const row = data as (Partial<MobileApiConfig> & Record<string, unknown>) | null;
+  return {
+    api_url: (row?.api_url as string | null) ?? MOBILEAPI_DEFAULT_URL,
+    api_key: (row?.api_key as string | null) ?? null,
+    auth_header: (row?.auth_header as string) || "Authorization",
+    auth_method: (MOBILE_API_AUTH_METHODS.includes(row?.auth_method as MobileApiAuthMethod)
+      ? row?.auth_method
+      : "TOKEN_HEADER") as MobileApiAuthMethod,
+    status: (row?.status as string) ?? "NOT_CONFIGURED",
+  };
 }
 
+/** Builds the device-search URL. Supports {device} / {query} placeholders and falls back to ?name=. */
 export function buildApiUrl(template: string, query: string) {
-  if (template.includes("{query}")) return template.replace("{query}", encodeURIComponent(query));
+  const encoded = encodeURIComponent(query);
+  if (template.includes("{device}")) return template.replace("{device}", encoded);
+  if (template.includes("{query}")) return template.replace("{query}", encoded);
   const sep = template.includes("?") ? "&" : "?";
-  return `${template}${sep}query=${encodeURIComponent(query)}`;
+  return `${template}${sep}name=${encoded}`;
 }
 
-/** Performs the real HTTP request to the admin-configured device API. */
+/** Strips any credential-looking query values so URLs are safe to display/log. */
+export function redactUrl(url: string) {
+  return url.replace(/([?&](?:key|api_key|apikey|token|access_token)=)[^&]*/gi, "$1***");
+}
+
+export function describeHttpStatus(status: number | null): string | null {
+  if (status === null) return null;
+  if (status === 400) return "INVALID REQUEST PARAMETERS";
+  if (status === 401) return "INVALID OR MISSING API KEY";
+  if (status === 403)
+    return "API KEY AUTHENTICATED BUT DOES NOT HAVE PERMISSION FOR THIS ENDPOINT — check account status, plan permissions, key permissions, endpoint access, account activation and remaining API credits.";
+  if (status === 404) return "ENDPOINT NOT FOUND";
+  if (status === 429) return "RATE LIMIT EXCEEDED";
+  if (status >= 500) return "PROVIDER SERVER ERROR";
+  if (status >= 200 && status < 300) return null;
+  return `UNEXPECTED HTTP ${status}`;
+}
+
+/** Extracts a human message from a MobileAPI.dev error payload, never echoing the key. */
+export function extractApiMessage(body: unknown, apiKey: string | null): string | null {
+  let raw: string;
+  if (typeof body === "string") raw = body;
+  else if (body && typeof body === "object") {
+    const o = body as Record<string, unknown>;
+    const candidate = o["detail"] ?? o["message"] ?? o["error"] ?? o["errors"] ?? o["details"];
+    raw = candidate === undefined ? JSON.stringify(body) : typeof candidate === "string" ? candidate : JSON.stringify(candidate);
+  } else return null;
+  raw = raw.slice(0, 800).trim();
+  if (apiKey && apiKey.length > 3) raw = raw.split(apiKey).join("***");
+  return raw || null;
+}
+
+export type MobileApiAttempt = {
+  authMethod: MobileApiAuthMethod;
+  authLabel: string;
+  endpoint: string;
+  ok: boolean;
+  status: number | null;
+  ms: number;
+  diagnostic: string | null;
+  apiMessage: string | null;
+  body: unknown;
+  error: string | null;
+};
+
+/** Single dedicated MobileAPI.dev request with an explicit auth method. */
+export async function requestMobileApi(
+  cfg: MobileApiConfig,
+  query: string,
+  authMethod: MobileApiAuthMethod,
+): Promise<MobileApiAttempt> {
+  const base = cfg.api_url || MOBILEAPI_DEFAULT_URL;
+  let url = buildApiUrl(base, query);
+  const headers: Record<string, string> = { accept: "application/json" };
+  const key = cfg.api_key;
+
+  if (key) {
+    if (authMethod === "TOKEN_HEADER") headers["Authorization"] = `Token ${key}`;
+    else if (authMethod === "BEARER_HEADER") headers["Authorization"] = `Bearer ${key}`;
+    else url += `${url.includes("?") ? "&" : "?"}key=${encodeURIComponent(key)}`;
+  }
+
+  const endpoint = redactUrl(url);
+  const started = Date.now();
+  try {
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
+    const ms = Date.now() - started;
+    const text = await res.text();
+    let body: unknown = text;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      /* keep raw text */
+    }
+    const apiMessage = extractApiMessage(body, key);
+    const diagnostic = describeHttpStatus(res.status);
+    return {
+      authMethod,
+      authLabel: MOBILE_API_AUTH_LABELS[authMethod],
+      endpoint,
+      ok: res.ok,
+      status: res.status,
+      ms,
+      diagnostic,
+      apiMessage,
+      body: res.ok ? body : typeof body === "string" ? body.slice(0, 1200) : body,
+      error: res.ok ? null : `HTTP ${res.status}${diagnostic ? ` — ${diagnostic}` : ""}`,
+    };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Device API request failed";
+    return {
+      authMethod,
+      authLabel: MOBILE_API_AUTH_LABELS[authMethod],
+      endpoint,
+      ok: false,
+      status: null,
+      ms: Date.now() - started,
+      diagnostic: "NETWORK OR TIMEOUT ERROR",
+      apiMessage: null,
+      body: null,
+      error: message,
+    };
+  }
+}
+
+/** Runs all three documented MobileAPI.dev authentication methods and reports each result. */
+export async function diagnoseMobileApi(query: string): Promise<{
+  configured: boolean;
+  keySet: boolean;
+  endpointTemplate: string;
+  configuredMethod: MobileApiAuthMethod;
+  attempts: MobileApiAttempt[];
+  success: MobileApiAttempt | null;
+}> {
+  const cfg = await getMobileApiConfig();
+  const attempts: MobileApiAttempt[] = [];
+  const ordered = [cfg.auth_method, ...MOBILE_API_AUTH_METHODS.filter((m) => m !== cfg.auth_method)];
+  for (const method of ordered) {
+    const attempt = await requestMobileApi(cfg, query, method);
+    attempts.push(attempt);
+    if (attempt.ok) break;
+  }
+  return {
+    configured: Boolean(cfg.api_url),
+    keySet: Boolean(cfg.api_key),
+    endpointTemplate: redactUrl(cfg.api_url || MOBILEAPI_DEFAULT_URL),
+    configuredMethod: cfg.auth_method,
+    attempts,
+    success: attempts.find((a) => a.ok) ?? null,
+  };
+}
+
+/** Performs the real device lookup using the admin-selected authentication method. */
 export async function callMobileApi(query: string): Promise<{
   ok: boolean;
   status: number | null;
@@ -119,45 +269,16 @@ export async function callMobileApi(query: string): Promise<{
 }> {
   const cfg = await getMobileApiConfig();
   if (!cfg.api_url) {
-    return { ok: false, status: null, ms: 0, body: null, error: "Mobile device API is not configured." };
+    return { ok: false, status: null, ms: 0, body: null, error: "Device API is not configured." };
   }
-  const headers: Record<string, string> = { accept: "application/json" };
-  if (cfg.api_key) {
-    const h = (cfg.auth_header || "x-rapidapi-key").toLowerCase();
-    headers[h] = h === "authorization" ? `Bearer ${cfg.api_key}` : cfg.api_key;
-    try {
-      headers["x-rapidapi-host"] = new URL(cfg.api_url).host;
-    } catch {
-      /* invalid URL is reported below */
-    }
-  }
-  const started = Date.now();
-  try {
-    const res = await fetch(buildApiUrl(cfg.api_url, query), {
-      headers,
-      signal: AbortSignal.timeout(12_000),
-    });
-    const ms = Date.now() - started;
-    const text = await res.text();
-    let body: unknown = text;
-    try {
-      body = JSON.parse(text);
-    } catch {
-      /* keep raw text */
-    }
-    if (!res.ok) {
-      return { ok: false, status: res.status, ms, body, error: `Device API responded with HTTP ${res.status}` };
-    }
-    return { ok: true, status: res.status, ms, body, error: null };
-  } catch (e) {
-    return {
-      ok: false,
-      status: null,
-      ms: Date.now() - started,
-      body: null,
-      error: e instanceof Error ? e.message : "Device API request failed",
-    };
-  }
+  const attempt = await requestMobileApi(cfg, query, cfg.auth_method);
+  return {
+    ok: attempt.ok,
+    status: attempt.status,
+    ms: attempt.ms,
+    body: attempt.body,
+    error: attempt.ok ? null : `${attempt.error}${attempt.apiMessage ? ` — ${attempt.apiMessage}` : ""}`,
+  };
 }
 
 /* ------------------------------------------------------------------ */
