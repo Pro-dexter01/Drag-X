@@ -220,7 +220,12 @@ export async function requestMobileApi(
       /* keep raw text */
     }
     const apiMessage = extractApiMessage(body, key);
-    const diagnostic = describeHttpStatus(res.status);
+    const apiCode = extractApiCode(body);
+    // A known provider error code gives a more actionable message than the HTTP status.
+    const diagnostic =
+      !res.ok && apiCode !== null && MOBILEAPI_ERROR_CODES[apiCode]
+        ? MOBILEAPI_ERROR_CODES[apiCode]!
+        : describeHttpStatus(res.status);
     return {
       authMethod,
       authLabel: MOBILE_API_AUTH_LABELS[authMethod],
