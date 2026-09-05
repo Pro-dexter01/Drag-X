@@ -261,14 +261,15 @@ export const adminUpdateEntitlement = createServerFn({ method: "POST" })
 export const adminGetMobileApi = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    const { assertAdmin, getAdminClient, MOBILEAPI_DEFAULT_URL } = await import("./dragx.server");
     await assertAdmin(context.supabase, context.userId);
     const db = await getAdminClient();
     const { data } = await db.from("mobile_api_config").select("*").eq("id", true).single();
     const key = data?.api_key as string | null;
     return {
-      api_url: (data?.api_url as string | null) ?? "",
-      auth_header: (data?.auth_header as string) ?? "x-rapidapi-key",
+      api_url: (data?.api_url as string | null) || MOBILEAPI_DEFAULT_URL,
+      auth_header: (data?.auth_header as string) || "Authorization",
+      auth_method: (data?.auth_method as string) || "TOKEN_HEADER",
       key_set: Boolean(key),
       key_preview: key ? `${"•".repeat(Math.max(0, Math.min(key.length, 12)))}${key.slice(-4)}` : null,
       status: (data?.status as string) ?? "NOT_CONFIGURED",
@@ -276,6 +277,9 @@ export const adminGetMobileApi = createServerFn({ method: "GET" })
       last_error: data?.last_error ?? null,
       last_error_at: data?.last_error_at ?? null,
       last_response_ms: data?.last_response_ms ?? null,
+      last_http_status: data?.last_http_status ?? null,
+      last_auth_method: data?.last_auth_method ?? null,
+      last_response_body: data?.last_response_body ?? null,
     };
   });
 
@@ -288,14 +292,18 @@ export const adminSaveMobileApi = createServerFn({ method: "POST" })
     const db = await getAdminClient();
     const patch: Record<string, unknown> = {
       api_url: data.api_url || null,
-      auth_header: data.auth_header,
+      auth_header: data.auth_method === "QUERY_PARAM" ? "none" : "Authorization",
+      auth_method: data.auth_method,
       updated_at: new Date().toISOString(),
       status: data.api_url ? "CONFIGURED" : "NOT_CONFIGURED",
     };
     if (data.api_key) patch["api_key"] = data.api_key;
     const { error } = await db.from("mobile_api_config").update(patch).eq("id", true);
     if (error) throw new Error("Could not save the device API configuration.");
-    await logAudit(context.userId, "MOBILE_API_SETTINGS_UPDATED", "mobile_api_config", { api_url: data.api_url });
+    await logAudit(context.userId, "MOBILE_API_SETTINGS_UPDATED", "mobile_api_config", {
+      api_url: data.api_url,
+      auth_method: data.auth_method,
+    });
     return { ok: true };
   });
 
@@ -306,34 +314,80 @@ export const adminTestMobileApi = createServerFn({ method: "POST" })
     return { query: typeof q === "string" && q.trim() ? q.trim().slice(0, 60) : "Samsung Galaxy S23" };
   })
   .handler(async ({ data, context }) => {
-    const { assertAdmin, getAdminClient, callMobileApi, normalizeApiPayload, normalizeDeviceKey, rateLimit } =
+    const { assertAdmin, getAdminClient, diagnoseMobileApi, normalizeApiPayload, normalizeDeviceKey, rateLimit } =
       await import("./dragx.server");
     await assertAdmin(context.supabase, context.userId);
     await rateLimit("api-test", context.userId, 15, 300);
-    const res = await callMobileApi(data.query);
+
+    const diag = await diagnoseMobileApi(data.query);
+    const success = diag.success;
+    const last = diag.attempts[diag.attempts.length - 1] ?? null;
+    const reported = success ?? last;
     const db = await getAdminClient();
+    const now = new Date().toISOString();
+
+    // A connection is only CONNECTED on a real HTTP 200 from the provider.
     await db
       .from("mobile_api_config")
       .update(
-        res.ok
-          ? { status: "CONNECTED", last_success_at: new Date().toISOString(), last_response_ms: res.ms, last_error: null }
-          : { status: "ERROR", last_error: res.error, last_error_at: new Date().toISOString(), last_response_ms: res.ms },
+        success
+          ? {
+              status: "CONNECTED",
+              last_success_at: now,
+              last_response_ms: success.ms,
+              last_error: null,
+              last_http_status: success.status,
+              last_auth_method: success.authMethod,
+              last_response_body: null,
+            }
+          : {
+              status: "ERROR",
+              last_error: reported ? `${reported.error ?? "Request failed"}${reported.apiMessage ? ` — ${reported.apiMessage}` : ""}` : "Request failed",
+              last_error_at: now,
+              last_response_ms: reported?.ms ?? null,
+              last_http_status: reported?.status ?? null,
+              last_auth_method: reported?.authMethod ?? null,
+              last_response_body: reported ? JSON.stringify(reported.body).slice(0, 2000) : null,
+            },
       )
       .eq("id", true);
+
     await db.from("device_lookups").insert({
       normalized_key: normalizeDeviceKey(data.query),
-      success: res.ok,
+      success: Boolean(success),
       source: "API",
-      error: res.error,
-      response_ms: res.ms,
+      error: success ? null : (reported?.error ?? "Request failed"),
+      response_ms: reported?.ms ?? 0,
     });
+
+    console.error("[MobileAPI diagnostics]", JSON.stringify(diag.attempts.map((a) => ({
+      method: a.authMethod, endpoint: a.endpoint, status: a.status, ms: a.ms, apiMessage: a.apiMessage,
+    }))));
+
     return {
-      ok: res.ok,
-      httpStatus: res.status,
-      ms: res.ms,
-      error: res.error,
-      normalized: res.ok ? normalizeApiPayload(res.body, normalizeDeviceKey(data.query)) : null,
-      sample: res.ok ? JSON.stringify(res.body).slice(0, 1200) : null,
+      ok: Boolean(success),
+      query: data.query,
+      endpointTemplate: diag.endpointTemplate,
+      configured: diag.configured,
+      keySet: diag.keySet,
+      configuredMethod: diag.configuredMethod,
+      httpStatus: reported?.status ?? null,
+      ms: reported?.ms ?? 0,
+      error: success ? null : (reported?.error ?? "Request failed"),
+      attempts: diag.attempts.map((a) => ({
+        authMethod: a.authMethod,
+        authLabel: a.authLabel,
+        endpoint: a.endpoint,
+        status: a.status,
+        ok: a.ok,
+        ms: a.ms,
+        diagnostic: a.diagnostic,
+        apiMessage: a.apiMessage,
+        bodyPreview: typeof a.body === "string" ? a.body.slice(0, 1200) : JSON.stringify(a.body ?? null).slice(0, 1200),
+        error: a.error,
+      })),
+      normalized: success ? normalizeApiPayload(success.body, normalizeDeviceKey(data.query)) : null,
+      sample: success ? JSON.stringify(success.body).slice(0, 1200) : null,
     };
   });
 

@@ -409,11 +409,16 @@ export type Database = {
           api_key: string | null
           api_url: string | null
           auth_header: string
+          auth_method: string
           id: boolean
+          last_auth_method: string | null
           last_error: string | null
           last_error_at: string | null
+          last_http_status: number | null
+          last_response_body: string | null
           last_response_ms: number | null
           last_success_at: string | null
+          provider: string
           status: string
           updated_at: string
         }
@@ -421,11 +426,16 @@ export type Database = {
           api_key?: string | null
           api_url?: string | null
           auth_header?: string
+          auth_method?: string
           id?: boolean
+          last_auth_method?: string | null
           last_error?: string | null
           last_error_at?: string | null
+          last_http_status?: number | null
+          last_response_body?: string | null
           last_response_ms?: number | null
           last_success_at?: string | null
+          provider?: string
           status?: string
           updated_at?: string
         }
@@ -433,11 +443,16 @@ export type Database = {
           api_key?: string | null
           api_url?: string | null
           auth_header?: string
+          auth_method?: string
           id?: boolean
+          last_auth_method?: string | null
           last_error?: string | null
           last_error_at?: string | null
+          last_http_status?: number | null
+          last_response_body?: string | null
           last_response_ms?: number | null
           last_success_at?: string | null
+          provider?: string
           status?: string
           updated_at?: string
         }

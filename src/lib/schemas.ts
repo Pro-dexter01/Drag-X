@@ -52,7 +52,8 @@ export const appSettingsSchema = z.object({
 export const mobileApiSchema = z.object({
   api_url: z.string().trim().max(500),
   api_key: z.string().trim().max(300).nullable().default(null),
-  auth_header: z.string().trim().min(1).max(60),
+  auth_header: z.string().trim().min(1).max(60).default("Authorization"),
+  auth_method: z.enum(["TOKEN_HEADER", "BEARER_HEADER", "QUERY_PARAM"]).default("TOKEN_HEADER"),
 });
 
 export const adminRegisterSchema = z.object({
