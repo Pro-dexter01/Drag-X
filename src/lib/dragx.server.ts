@@ -145,6 +145,24 @@ export function describeHttpStatus(status: number | null): string | null {
   return `UNEXPECTED HTTP ${status}`;
 }
 
+/** Maps MobileAPI.dev numeric error codes to actionable explanations. */
+const MOBILEAPI_ERROR_CODES: Record<number, string> = {
+  1106: "YOUR API KEY IS VALID, BUT YOUR MOBILEAPI.DEV PLAN DOES NOT INCLUDE THE DEVICE DATABASE ENDPOINT — activate/upgrade a plan that grants /devices/search access, then run the connection test again.",
+};
+
+/** Extracts a MobileAPI.dev error code from an error payload, if present. */
+export function extractApiCode(body: unknown): number | null {
+  if (!body || typeof body !== "object") return null;
+  const o = body as Record<string, unknown>;
+  const code = o["code"] ?? o["error_code"] ?? o["errorCode"];
+  if (typeof code === "number" && Number.isFinite(code)) return code;
+  if (typeof code === "string") {
+    const n = parseInt(code, 10);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+
 /** Extracts a human message from a MobileAPI.dev error payload, never echoing the key. */
 export function extractApiMessage(body: unknown, apiKey: string | null): string | null {
   let raw: string;
