@@ -62,8 +62,9 @@ export const adminRegisterSchema = z.object({
 
 export const uploadSchema = z.object({
   filename: z.string().trim().min(3).max(200),
-  content: z.string().max(4_000_000),
+  content: z.string().min(1, "The file is empty.").max(8_000_000, "File is too large — split it into smaller files."),
 });
+
 
 /* ---------------- DRAG X v2: access keys, social links ---------------- */
 

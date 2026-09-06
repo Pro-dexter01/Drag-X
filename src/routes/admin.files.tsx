@@ -13,7 +13,7 @@ export const Route = createFileRoute("/admin/files")({
   component: FilesPage,
 });
 
-const MAX_BYTES = 3_000_000;
+const MAX_BYTES = 6_000_000;
 
 function FilesPage() {
   const qc = useQueryClient();
@@ -25,21 +25,35 @@ function FilesPage() {
   const m = useMutation({
     mutationFn: (v: { filename: string; content: string }) => upload({ data: v }),
     onSuccess: (r) => {
-      toast.success(`PROCESSING COMPLETE — ${r.imported} device records imported.`);
+      if (!r.ok) {
+        toast.error(`PROCESSING FAILED — ${r.error}`);
+        return;
+      }
+      const extra = [
+        r.duplicates ? `${r.duplicates} duplicate(s) merged` : null,
+        r.skipped ? `${r.skipped} invalid row(s) skipped` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      toast.success(`PROCESSING COMPLETE — ${r.imported} device records imported.${extra ? ` ${extra}.` : ""}`);
       qc.invalidateQueries({ queryKey: ["admin-devices"] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "PROCESSING FAILED"),
+    onError: (e) => {
+      console.error("[device-upload]", e);
+      toast.error(e instanceof Error && e.message ? e.message : "PROCESSING FAILED — the server could not process this file.");
+    },
   });
 
   async function handleFile(file: File) {
     if (file.size > MAX_BYTES) {
-      toast.error("PROCESSING FAILED — file is larger than 3 MB.");
+      toast.error("PROCESSING FAILED — file is larger than 6 MB. Split it into smaller files.");
       return;
     }
     const content = await file.text();
     setFilename(file.name);
     m.mutate({ filename: file.name, content });
   }
+
 
   return (
     <AdminShell title="DEVICE DATA UPLOAD">
@@ -86,7 +100,15 @@ function FilesPage() {
 
         {m.data ? (
           <div className="mt-5 rounded border border-border p-3">
-            <p className="text-sm text-primary">PROCESSING COMPLETE — {m.data.imported} records imported</p>
+            {m.data.ok ? (
+              <p className="text-sm text-primary">
+                PROCESSING COMPLETE — {m.data.imported} records imported
+                {m.data.duplicates ? ` · ${m.data.duplicates} duplicate(s) merged` : ""}
+                {m.data.skipped ? ` · ${m.data.skipped} invalid row(s) skipped` : ""}
+              </p>
+            ) : (
+              <p className="text-sm text-destructive">PROCESSING FAILED — {m.data.error}</p>
+            )}
             <ul className="mt-2 space-y-1 font-mono text-[11px] text-muted-foreground">
               {m.data.sample.map((s) => (
                 <li key={s.key}>
@@ -96,6 +118,7 @@ function FilesPage() {
             </ul>
           </div>
         ) : null}
+
 
         <div className="mt-5 flex gap-3">
           <NeonButton variant="outline" onClick={() => inputRef.current?.click()} disabled={m.isPending}>
