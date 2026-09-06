@@ -13,7 +13,7 @@ export const Route = createFileRoute("/admin/files")({
   component: FilesPage,
 });
 
-const MAX_BYTES = 3_000_000;
+const MAX_BYTES = 6_000_000;
 
 function FilesPage() {
   const qc = useQueryClient();
@@ -25,21 +25,35 @@ function FilesPage() {
   const m = useMutation({
     mutationFn: (v: { filename: string; content: string }) => upload({ data: v }),
     onSuccess: (r) => {
-      toast.success(`PROCESSING COMPLETE — ${r.imported} device records imported.`);
+      if (!r.ok) {
+        toast.error(`PROCESSING FAILED — ${r.error}`);
+        return;
+      }
+      const extra = [
+        r.duplicates ? `${r.duplicates} duplicate(s) merged` : null,
+        r.skipped ? `${r.skipped} invalid row(s) skipped` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      toast.success(`PROCESSING COMPLETE — ${r.imported} device records imported.${extra ? ` ${extra}.` : ""}`);
       qc.invalidateQueries({ queryKey: ["admin-devices"] });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "PROCESSING FAILED"),
+    onError: (e) => {
+      console.error("[device-upload]", e);
+      toast.error(e instanceof Error && e.message ? e.message : "PROCESSING FAILED — the server could not process this file.");
+    },
   });
 
   async function handleFile(file: File) {
     if (file.size > MAX_BYTES) {
-      toast.error("PROCESSING FAILED — file is larger than 3 MB.");
+      toast.error("PROCESSING FAILED — file is larger than 6 MB. Split it into smaller files.");
       return;
     }
     const content = await file.text();
     setFilename(file.name);
     m.mutate({ filename: file.name, content });
   }
+
 
   return (
     <AdminShell title="DEVICE DATA UPLOAD">
