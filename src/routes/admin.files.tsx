@@ -100,7 +100,15 @@ function FilesPage() {
 
         {m.data ? (
           <div className="mt-5 rounded border border-border p-3">
-            <p className="text-sm text-primary">PROCESSING COMPLETE — {m.data.imported} records imported</p>
+            {m.data.ok ? (
+              <p className="text-sm text-primary">
+                PROCESSING COMPLETE — {m.data.imported} records imported
+                {m.data.duplicates ? ` · ${m.data.duplicates} duplicate(s) merged` : ""}
+                {m.data.skipped ? ` · ${m.data.skipped} invalid row(s) skipped` : ""}
+              </p>
+            ) : (
+              <p className="text-sm text-destructive">PROCESSING FAILED — {m.data.error}</p>
+            )}
             <ul className="mt-2 space-y-1 font-mono text-[11px] text-muted-foreground">
               {m.data.sample.map((s) => (
                 <li key={s.key}>
@@ -110,6 +118,7 @@ function FilesPage() {
             </ul>
           </div>
         ) : null}
+
 
         <div className="mt-5 flex gap-3">
           <NeonButton variant="outline" onClick={() => inputRef.current?.click()} disabled={m.isPending}>
