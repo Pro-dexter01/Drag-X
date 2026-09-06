@@ -254,7 +254,7 @@ function CalibratePage() {
                   <Field label={t("calibrate.device")}>
                     <input
                       className={inputClass}
-                      placeholder="OPPO A6"
+                      placeholder="INFINIX GT 20 PRO"
                       value={device}
                       maxLength={60}
                       onChange={(e) => setDevice(e.target.value)}
