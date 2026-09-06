@@ -26,7 +26,7 @@ function DevicesPage() {
     <AdminShell title="DEVICE DATABASE">
       <Panel>
         <Field label="Search devices">
-          <input className={inputClass} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="oppo a6" />
+          <input className={inputClass} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="infinix gt 20 pro" />
         </Field>
       </Panel>
 
