@@ -417,30 +417,65 @@ export const adminUploadDeviceFile = createServerFn({ method: "POST" })
     const { parseDeviceFile } = await import("./parse-upload.server");
     await assertAdmin(context.supabase, context.userId);
 
+    const empty = { ok: false as const, imported: 0, skipped: 0, duplicates: 0, sample: [] as { key: string; brand: string | null; model: string | null }[] };
+
     let parsed;
     try {
       parsed = parseDeviceFile(data.filename, data.content);
     } catch (e) {
-      throw new Error(`PROCESSING FAILED — ${e instanceof Error ? e.message : "Unsupported file."}`);
+      return { ...empty, error: e instanceof Error ? e.message : "Unsupported file." };
     }
-    const db = await getAdminClient();
-    const rows = parsed.map((d) => ({
+
+    const skipped = parsed.invalid;
+    // Same key twice in one batch breaks a single upsert; keep the last occurrence.
+    const byKey = new Map<string, (typeof parsed.devices)[number]>();
+    for (const d of parsed.devices) byKey.set(d.normalized_key, d);
+    const duplicates = parsed.devices.length - byKey.size;
+
+    const now = new Date().toISOString();
+    const rows = [...byKey.values()].map((d) => ({
       normalized_key: d.normalized_key,
       brand: d.brand,
       model: d.model,
       specs: d.specs,
       source: "UPLOAD" as const,
-      fetched_at: new Date().toISOString(),
+      fetched_at: now,
     }));
-    const { error } = await db.from("devices").upsert(rows, { onConflict: "normalized_key" });
-    if (error) throw new Error(`PROCESSING FAILED — could not store parsed devices: ${error.message}`);
-    await logAudit(context.userId, "DEVICE_FILE_UPLOADED", data.filename, { devices: rows.length });
+
+    if (rows.length === 0) {
+      return { ...empty, skipped, error: "No valid device rows found in this file." };
+    }
+
+    const db = await getAdminClient();
+    const CHUNK = 250;
+    let imported = 0;
+    for (let i = 0; i < rows.length; i += CHUNK) {
+      const chunk = rows.slice(i, i + CHUNK);
+      const { error } = await db.from("devices").upsert(chunk, { onConflict: "normalized_key" });
+      if (error) {
+        console.error("[device-upload] upsert failed", error);
+        return {
+          ...empty,
+          imported,
+          skipped,
+          duplicates,
+          error: `Saved ${imported} record(s), then the database rejected row ${i + 1}: ${error.message}${error.hint ? ` (${error.hint})` : ""}`,
+        };
+      }
+      imported += chunk.length;
+    }
+
+    await logAudit(context.userId, "DEVICE_FILE_UPLOADED", data.filename, { devices: imported, skipped, duplicates });
     return {
-      ok: true,
-      imported: rows.length,
+      ok: true as const,
+      imported,
+      skipped,
+      duplicates,
+      error: null as string | null,
       sample: rows.slice(0, 5).map((r) => ({ key: r.normalized_key, brand: r.brand, model: r.model })),
     };
   });
+
 
 /* -------------------- admin calibration test -------------------- */
 
