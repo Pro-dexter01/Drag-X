@@ -340,26 +340,57 @@ const str = (v: unknown): string | null =>
 
 /** Maps an arbitrary device-API payload onto the internal DeviceProfile shape. */
 export function normalizeApiPayload(payload: unknown, fallbackKey: string): DeviceProfile {
+  const selected = selectBestDevicePayload(payload, fallbackKey);
   const { brand, model } = splitBrandModel(fallbackKey);
-  const ramRaw = deepFind(payload, (k) => k.includes("ram") || k === "memory" || k.includes("internal_memory"));
+  const ramRaw = deepFind(selected, (k) => k.includes("ram") || k === "memory" || k.includes("internal_memory"));
   let ram = num(ramRaw);
   if (ram !== null && ram > 64) ram = Math.round(ram / 1024); // MB -> GB
-  const refresh = num(deepFind(payload, (k) => k.includes("refresh")));
-  const touch = num(deepFind(payload, (k) => k.includes("touch_sampling") || k.includes("sampling")));
-  const year = num(deepFind(payload, (k) => k.includes("release") || k === "year" || k.includes("announced")));
+  const refresh = num(deepFind(selected, (k) => k.includes("refresh")));
+  const touch = num(deepFind(selected, (k) => k.includes("touch_sampling") || k.includes("sampling")));
+  const year = num(deepFind(selected, (k) => k.includes("release") || k === "year" || k.includes("announced")));
   return {
-    brand: str(deepFind(payload, (k) => k === "brand" || k === "manufacturer")) ?? brand,
-    model: str(deepFind(payload, (k) => k === "model" || k === "device_name" || k === "name")) ?? model,
+    brand: str(deepFind(selected, (k) => k === "brand" || k === "manufacturer")) ?? brand,
+    model: str(deepFind(selected, (k) => k === "model" || k === "device_name" || k === "name")) ?? model,
     ram_gb: ram,
-    chipset: str(deepFind(payload, (k) => k.includes("chipset") || k.includes("soc") || k.includes("platform"))),
-    cpu: str(deepFind(payload, (k) => k === "cpu" || k.includes("processor"))),
-    gpu: str(deepFind(payload, (k) => k === "gpu" || k.includes("graphics"))),
-    resolution: str(deepFind(payload, (k) => k.includes("resolution"))),
+    chipset: str(deepFind(selected, (k) => k.includes("chipset") || k.includes("soc") || k.includes("platform"))),
+    cpu: str(deepFind(selected, (k) => k === "cpu" || k.includes("processor"))),
+    gpu: str(deepFind(selected, (k) => k === "gpu" || k.includes("graphics"))),
+    resolution: str(deepFind(selected, (k) => k.includes("resolution"))),
     refresh_hz: refresh !== null && refresh >= 30 && refresh <= 240 ? Math.round(refresh) : null,
-    os: str(deepFind(payload, (k) => k === "os" || k.includes("operating"))),
+    os: str(deepFind(selected, (k) => k === "os" || k.includes("operating"))),
     touch_sampling_hz: touch !== null && touch >= 60 && touch <= 1000 ? Math.round(touch) : null,
     year: year !== null && year > 2000 && year < 2100 ? Math.round(year) : null,
   };
+}
+
+function collectDeviceCandidates(value: unknown, depth = 0): Record<string, unknown>[] {
+  if (depth > 5 || value === null || typeof value !== "object") return [];
+  if (Array.isArray(value)) return value.flatMap((item) => collectDeviceCandidates(item, depth + 1));
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).map((key) => key.toLowerCase());
+  const looksLikeDevice = keys.some((key) =>
+    ["name", "model", "device_name", "brand", "manufacturer", "chipset", "cpu", "gpu"].includes(key),
+  );
+  return [
+    ...(looksLikeDevice ? [record] : []),
+    ...Object.values(record).flatMap((item) => collectDeviceCandidates(item, depth + 1)),
+  ];
+}
+
+/** Selects one coherent record from search responses that contain many devices. */
+export function selectBestDevicePayload(payload: unknown, query: string): unknown {
+  const candidates = collectDeviceCandidates(payload);
+  if (candidates.length === 0) return payload;
+  const terms = normalizeDeviceKey(query).split(" ").filter(Boolean);
+  const score = (candidate: Record<string, unknown>) => {
+    const identity = normalizeDeviceKey(
+      [candidate["brand"], candidate["manufacturer"], candidate["model"], candidate["device_name"], candidate["name"]]
+        .filter((value) => typeof value === "string" || typeof value === "number")
+        .join(" "),
+    );
+    return terms.reduce((total, term) => total + (identity.split(" ").includes(term) ? 3 : identity.includes(term) ? 1 : 0), 0);
+  };
+  return candidates.reduce((best, candidate) => (score(candidate) > score(best) ? candidate : best));
 }
 
 export function normalizeStoredSpecs(specs: Record<string, unknown>, fallbackKey: string): DeviceProfile {

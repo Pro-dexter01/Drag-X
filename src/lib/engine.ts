@@ -19,6 +19,7 @@ export const PLAY_STYLES: PlayStyle[] = [
 export type SensProfile = "RANK" | "PVP" | "DRAG HEADSHOT";
 export type PerformanceClass = "ENTRY" | "LOW" | "MID" | "HIGH" | "FLAGSHIP";
 export type DataSource = "API" | "UPLOAD" | "VERIFIED" | "ESTIMATED";
+export type DevicePlatform = "ANDROID" | "IPHONE";
 
 export type ResponseTier =
   | "LOW_RESPONSE"
@@ -73,6 +74,7 @@ export type Sensitivity = {
 };
 
 export type Environment = {
+  platform: DevicePlatform;
   fps: string | null;
   aim_precision: string | null;
   smallest_width: number | null;
@@ -107,7 +109,8 @@ export type CalibrationResult = {
     note: string;
   };
   aim_precision: string;
-  dpi_hint: string;
+  suggested_dpi: number | null;
+  dpi_hint: string | null;
   confidence: "HIGH" | "MEDIUM" | "LOW";
   confidence_score: number;
   data_source: DataSource;
@@ -115,6 +118,7 @@ export type CalibrationResult = {
   reasons: string[];
   engine_version: string;
   refinement: number;
+  cached: boolean;
 };
 
 const clampNum = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
@@ -397,8 +401,10 @@ export function profileForStyle(style: PlayStyle): SensProfile {
 export type CalibrateInput = {
   deviceLabel: string;
   profileData: DeviceProfile;
+  platform: DevicePlatform;
   playStyle: PlayStyle;
   dataSource: DataSource;
+  cached?: boolean;
   fingers?: number;
   fps?: string | null;
   aimPrecision?: string | null;
@@ -411,7 +417,7 @@ export type CalibrateInput = {
 };
 
 export function calibrate(input: CalibrateInput): CalibrationResult {
-  const { deviceLabel, profileData: p, playStyle, dataSource } = input;
+  const { deviceLabel, profileData: p, platform, playStyle, dataSource } = input;
   const refinement = input.refinement ?? 0;
   const fingers = clampNum(input.fingers ?? 4, 1, 6);
   const tests = input.tests ?? [];
@@ -448,17 +454,30 @@ export function calibrate(input: CalibrateInput): CalibrationResult {
   const aim = (input.aimPrecision ?? "").toUpperCase();
   if (aim.includes("HIGH")) envDelta.red_dot = -2;
   else if (aim.includes("LOW")) envDelta.red_dot = 2;
-  if (input.smallestWidth && input.smallestWidth >= 411) envDelta.free_look = -2;
+  const androidWidth = platform === "ANDROID" ? input.smallestWidth : null;
+  if (androidWidth && androidWidth >= 411) envDelta.free_look = -2;
 
   const { delta: testDelta, perfect } = testAdjustments(tests);
 
-  const sensitivity = addCapped(base, [
+  let sensitivity = addCapped(base, [
     STYLE_MODIFIERS[playStyle],
     fingerModifier(fingers),
     envDelta,
     testDelta,
     { general: refinement * 2, red_dot: refinement * 2 },
   ]);
+
+  // Low Android display density widens the effective field of view. Apply a
+  // deterministic proportional boost to every slider, capped at +15% at 200.
+  const lowDpiBoost =
+    androidWidth !== null && androidWidth < 320
+      ? clampNum(((320 - androidWidth) / 120) * 0.15, 0, 0.15)
+      : 0;
+  if (lowDpiBoost > 0) {
+    sensitivity = Object.fromEntries(
+      KEYS.map((key) => [key, clampSlider(sensitivity[key] * (1 + lowDpiBoost))]),
+    ) as Sensitivity;
+  }
 
   const cls = classify(drs);
   const sensProfile = profileForStyle(playStyle);
@@ -488,6 +507,7 @@ export function calibrate(input: CalibrateInput): CalibrationResult {
   reasons.push(`${playStyle} play style modifier applied`);
   reasons.push(`${fingers}-finger control setup`);
   if (tests.length) reasons.push(`${tests.length} weapon calibration test(s) applied, ${perfect} perfect`);
+  if (lowDpiBoost > 0) reasons.push(`Low-DPI Android adjustment: +${Math.round(lowDpiBoost * 100)}% across all sensitivity sliders`);
   if (learned) reasons.push("Known-device pattern from the DRAG X learning database applied");
   if (dataSource === "ESTIMATED") reasons.push("No verified hardware profile available — response estimated");
   if (refinement !== 0) reasons.push(`Refinement step ${refinement > 0 ? "+" : ""}${refinement} applied`);
@@ -506,9 +526,10 @@ export function calibrate(input: CalibrateInput): CalibrationResult {
     fingers,
     sensitivity,
     environment: {
+      platform,
       fps: input.fps ?? null,
       aim_precision: input.aimPrecision ?? null,
-      smallest_width: input.smallestWidth ?? null,
+      smallest_width: androidWidth,
     },
     tests,
     fps_recommendation: {
@@ -525,10 +546,13 @@ export function calibrate(input: CalibrateInput): CalibrationResult {
         : cls === "MID"
           ? "MEDIUM — balance swipe distance against frame pacing"
           : "CONTROLLED — favour slower, deliberate drags to absorb input latency",
+    suggested_dpi: androidWidth === null ? null : Math.max(320, Math.min(480, androidWidth)),
     dpi_hint:
-      cls === "FLAGSHIP" || cls === "HIGH"
-        ? "Standard DPI, no scaling change needed"
-        : "Reduce in-game graphics to Smooth for steadier aim response",
+      androidWidth === null
+        ? null
+        : androidWidth < 320
+          ? "A low-DPI sensitivity boost was applied. Suggested DPI is 320 for a steadier baseline."
+          : "Keep this Android display setting stable while testing the calibration.",
     confidence,
     confidence_score: confidenceScore,
     data_source: dataSource,
@@ -536,5 +560,6 @@ export function calibrate(input: CalibrateInput): CalibrationResult {
     reasons,
     engine_version: input.engineVersion ?? ENGINE_VERSION,
     refinement,
+    cached: input.cached ?? false,
   };
 }
