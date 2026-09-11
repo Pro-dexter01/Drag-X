@@ -100,7 +100,10 @@ function CalibratePage() {
       return;
     }
     const parsedWidth = platform === "ANDROID" ? Number(smallestWidth) : null;
-    if (platform === "ANDROID" && (!Number.isInteger(parsedWidth) || parsedWidth < 200 || parsedWidth > 1200)) {
+    if (
+      platform === "ANDROID" &&
+      (parsedWidth === null || !Number.isInteger(parsedWidth) || parsedWidth < 200 || parsedWidth > 1200)
+    ) {
       toast.error("Enter a valid Android smallest width between 200 and 1200.");
       return;
     }

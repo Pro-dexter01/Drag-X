@@ -475,7 +475,10 @@ export function calibrate(input: CalibrateInput): CalibrationResult {
       : 0;
   if (lowDpiBoost > 0) {
     sensitivity = Object.fromEntries(
-      KEYS.map((key) => [key, clampSlider(sensitivity[key] * (1 + lowDpiBoost))]),
+      KEYS.map((key) => [
+        key,
+        clampSlider(Math.max(sensitivity[key] + 1, sensitivity[key] * (1 + lowDpiBoost))),
+      ]),
     ) as Sensitivity;
   }
 
