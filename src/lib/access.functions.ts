@@ -65,8 +65,10 @@ export const runCalibration = createServerFn({ method: "POST" })
     const result = calibrate({
       deviceLabel: data.device.toUpperCase(),
       profileData: resolved.profile,
+      platform: data.platform,
       playStyle: data.playStyle,
       dataSource: resolved.source,
+      cached: resolved.fromCache,
       fingers: data.fingers,
       fps: data.fps,
       aimPrecision: data.aimPrecision,

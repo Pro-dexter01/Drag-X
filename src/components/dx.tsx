@@ -47,7 +47,7 @@ export function NeonButton({ className, variant = "solid", ...props }: BtnProps)
       className={cn(
         "display inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm tracking-widest uppercase transition-all disabled:cursor-not-allowed disabled:opacity-50",
         variant === "solid" &&
-          "bg-primary text-primary-foreground shadow-[0_0_28px_-6px_var(--color-neon)] hover:brightness-110",
+          "bg-linear-to-r from-primary to-[var(--color-neon-soft)] text-primary-foreground shadow-[0_0_28px_-6px_var(--color-neon)] hover:brightness-110",
         variant === "outline" && "neon-border bg-transparent text-primary hover:bg-accent",
         variant === "ghost" && "text-muted-foreground hover:text-primary",
         className,

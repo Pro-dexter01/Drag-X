@@ -83,17 +83,34 @@ export const weaponTestSchema = z.object({
   outcome: testOutcomeSchema,
 });
 
-export const calibrateV2Schema = z.object({
-  key: accessKeyCodeSchema,
-  device: z.string().trim().min(2, "Enter your phone model").max(60),
-  playStyle: playStyleSchema.default("BALANCED"),
-  fingers: z.number().int().min(1).max(6).default(4),
-  fps: z.string().trim().max(24).nullable().default(null),
-  aimPrecision: z.string().trim().max(24).nullable().default(null),
-  smallestWidth: z.number().int().min(200).max(1200).nullable().default(null),
-  tests: z.array(weaponTestSchema).max(4).default([]),
-  refinement: z.number().int().min(-3).max(3).default(0),
-});
+export const devicePlatformSchema = z.enum(["ANDROID", "IPHONE"]);
+
+export const calibrateV2Schema = z
+  .object({
+    key: accessKeyCodeSchema,
+    device: z.string().trim().min(2, "Enter your phone model").max(60),
+    platform: devicePlatformSchema,
+    playStyle: playStyleSchema.default("BALANCED"),
+    fingers: z.number().int().min(1).max(6).default(4),
+    fps: z.string().trim().max(24).nullable().default(null),
+    aimPrecision: z.string().trim().max(24).nullable().default(null),
+    smallestWidth: z.number().int().min(200).max(1200).nullable().default(null),
+    tests: z.array(weaponTestSchema).max(4).default([]),
+    refinement: z.number().int().min(-3).max(3).default(0),
+  })
+  .superRefine((data, ctx) => {
+    if (data.platform === "ANDROID" && data.smallestWidth === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["smallestWidth"],
+        message: "Enter your Android smallest width (DPI).",
+      });
+    }
+  })
+  .transform((data) => ({
+    ...data,
+    smallestWidth: data.platform === "ANDROID" ? data.smallestWidth : null,
+  }));
 
 export const keyFeedbackSchema = z.object({
   key: accessKeyCodeSchema,
