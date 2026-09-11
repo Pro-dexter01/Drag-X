@@ -492,8 +492,11 @@ export const adminTestCalibration = createServerFn({ method: "POST" })
     const result = calibrate({
       deviceLabel: data.device.toUpperCase(),
       profileData: resolved.profile,
+      platform: /ios|iphone/i.test(resolved.profile.os ?? data.device) ? "IPHONE" : "ANDROID",
       playStyle: data.playStyle,
       dataSource: resolved.source,
+      cached: resolved.fromCache,
+      smallestWidth: /ios|iphone/i.test(resolved.profile.os ?? data.device) ? null : 360,
       refinement: data.refinement,
       engineVersion: (app?.engine_version as string) ?? "v1.0",
     });

@@ -8,7 +8,7 @@ import { MatrixRain } from "@/components/MatrixRain";
 import { Badge, Countdown, Field, Logo, NeonButton, Panel, inputClass } from "@/components/dx";
 import { clearStoredAccessKey, getStoredAccessKey } from "@/lib/access-client";
 import { checkAccessKey, runCalibration, submitCalibrationFeedback } from "@/lib/access.functions";
-import { PLAY_STYLES, type CalibrationResult, type PlayStyle } from "@/lib/engine";
+import { PLAY_STYLES, type CalibrationResult, type DevicePlatform, type PlayStyle } from "@/lib/engine";
 import { LanguageMenu, useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/calibrate")({
@@ -41,6 +41,8 @@ function CalibratePage() {
   const [lockMessage, setLockMessage] = useState<string | null>(null);
 
   const [device, setDevice] = useState("");
+  const [platform, setPlatform] = useState<DevicePlatform>("ANDROID");
+  const [smallestWidth, setSmallestWidth] = useState("");
   const [style, setStyle] = useState<PlayStyle>("BALANCED");
   const [fingers, setFingers] = useState(4);
   const [running, setRunning] = useState(false);
@@ -97,6 +99,11 @@ function CalibratePage() {
       toast.error("Enter your phone model first.");
       return;
     }
+    const parsedWidth = platform === "ANDROID" ? Number(smallestWidth) : null;
+    if (platform === "ANDROID" && (!Number.isInteger(parsedWidth) || parsedWidth < 200 || parsedWidth > 1200)) {
+      toast.error("Enter a valid Android smallest width between 200 and 1200.");
+      return;
+    }
     if (!accessKey) return;
     setRunning(true);
     setDone(false);
@@ -107,11 +114,12 @@ function CalibratePage() {
         data: {
           key: accessKey,
           device: device.trim(),
+          platform,
           playStyle: style,
           fingers,
           fps: null,
           aimPrecision: null,
-          smallestWidth: null,
+          smallestWidth: parsedWidth,
           tests: [],
           refinement: step,
         },
@@ -163,6 +171,7 @@ function CalibratePage() {
       `DRAG X CALIBRATION RESULT — ${result.device}`,
       `DRS: ${result.drs}/100 | Tier: ${result.response_tier} | Profile shape: ${result.profile_shape}`,
       `Confidence: ${result.confidence_score}% | Engine ${result.engine_version}`,
+      `Platform: ${result.environment.platform}`,
       `General: ${s.general}`,
       `Red Dot: ${s.red_dot}`,
       `2X Scope: ${s.scope_2x}`,
@@ -170,6 +179,9 @@ function CalibratePage() {
       `Sniper Scope: ${s.sniper}`,
       `Free Look: ${s.free_look}`,
       `Recommended game environment: ${result.fps_recommendation.recommended}`,
+      ...(result.environment.platform === "ANDROID" && result.suggested_dpi !== null
+        ? [`Suggested DPI: ${result.suggested_dpi}`]
+        : []),
     ].join("\n");
     navigator.clipboard.writeText(text).then(
       () => toast.success("Settings copied."),
@@ -251,6 +263,25 @@ function CalibratePage() {
               <Panel>
                 <h1 className="display text-xl tracking-widest neon-text">{t("calibrate.title")}</h1>
                 <div className="mt-5 space-y-4">
+                  <Field label="Operating system">
+                    <div className="grid grid-cols-2 rounded-md border border-border bg-input/40 p-1" role="group" aria-label="Operating system">
+                      {(["ANDROID", "IPHONE"] as const).map((option) => (
+                        <NeonButton
+                          key={option}
+                          type="button"
+                          variant={platform === option ? "solid" : "ghost"}
+                          className="min-h-11 px-3 py-2 text-xs"
+                          aria-pressed={platform === option}
+                          onClick={() => {
+                            setPlatform(option);
+                            if (option === "IPHONE") setSmallestWidth("");
+                          }}
+                        >
+                          {option === "IPHONE" ? "iPhone" : "Android"}
+                        </NeonButton>
+                      ))}
+                    </div>
+                  </Field>
                   <Field label={t("calibrate.device")}>
                     <input
                       className={inputClass}
@@ -260,6 +291,25 @@ function CalibratePage() {
                       onChange={(e) => setDevice(e.target.value)}
                     />
                   </Field>
+                  {platform === "ANDROID" ? (
+                    <Field
+                      label="Smallest width (DPI)"
+                      hint="Android: Settings → Developer options → Smallest width. Enter the current value."
+                    >
+                      <input
+                        className={inputClass}
+                        type="number"
+                        inputMode="numeric"
+                        min={200}
+                        max={1200}
+                        step={1}
+                        required
+                        placeholder="360"
+                        value={smallestWidth}
+                        onChange={(event) => setSmallestWidth(event.target.value)}
+                      />
+                    </Field>
+                  ) : null}
                   <Field label={t("calibrate.style")}>
                     <div className="flex flex-wrap gap-2">
                       {PLAY_STYLES.map((s) => (
@@ -348,11 +398,16 @@ function ResultView(props: {
             <Badge tone={r.confidence === "HIGH" ? "neon" : r.confidence === "MEDIUM" ? "muted" : "warn"}>
               {r.confidence} CONFIDENCE {r.confidence_score}%
             </Badge>
-            <Badge tone="muted">{r.data_source === "ESTIMATED" ? "ESTIMATED CALIBRATION" : `${r.data_source} DATA`}</Badge>
+            <Badge tone="muted">
+              {r.data_source === "ESTIMATED"
+                ? "ESTIMATED CALIBRATION"
+                : `${r.cached ? "CACHED " : ""}${r.data_source} DATA`}
+            </Badge>
           </div>
         </div>
         <div className="mt-4 grid gap-x-8 sm:grid-cols-2">
           <Row label="Profile" value={r.profile} />
+          <Row label="Operating system" value={r.environment.platform === "IPHONE" ? "iPhone" : "Android"} />
           <Row label="Play style" value={r.play_style} />
           <Row label="Engine" value={`ENGINE ${r.engine_version}`} />
           <Row label="Performance score" value={`${r.performance_score}/100`} />
@@ -399,7 +454,12 @@ function ResultView(props: {
         <Panel>
           <h3 className="display text-sm tracking-widest">AIM PRECISION</h3>
           <p className="mt-3 text-sm text-muted-foreground">{r.aim_precision}</p>
-          <p className="mt-2 text-xs text-muted-foreground">{r.dpi_hint}</p>
+          {r.environment.platform === "ANDROID" && r.suggested_dpi !== null ? (
+            <div className="mt-3 border-t border-border/60 pt-1">
+              <Row label="Suggested DPI" value={r.suggested_dpi} />
+              {r.dpi_hint ? <p className="mt-2 text-xs text-muted-foreground">{r.dpi_hint}</p> : null}
+            </div>
+          ) : null}
         </Panel>
       </div>
 

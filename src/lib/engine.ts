@@ -454,7 +454,7 @@ export function calibrate(input: CalibrateInput): CalibrationResult {
   const aim = (input.aimPrecision ?? "").toUpperCase();
   if (aim.includes("HIGH")) envDelta.red_dot = -2;
   else if (aim.includes("LOW")) envDelta.red_dot = 2;
-  const androidWidth = platform === "ANDROID" ? input.smallestWidth : null;
+  const androidWidth = platform === "ANDROID" ? (input.smallestWidth ?? null) : null;
   if (androidWidth && androidWidth >= 411) envDelta.free_look = -2;
 
   const { delta: testDelta, perfect } = testAdjustments(tests);
