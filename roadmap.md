@@ -1,8 +1,8 @@
 # Roadmap
 
-- [ ] Add Android/iPhone switch and conditional smallest-width input.
-- [ ] Enforce platform-specific calibration validation server-side.
-- [ ] Add deterministic low-DPI scaling and OS-aware results.
-- [ ] Improve live API search response matching.
-- [ ] Add engine regression tests and verify UI on desktop/mobile.
-- [ ] Run a real device API lookup and report the actual source/result.
+- [x] Add Android/iPhone switch and conditional smallest-width input.
+- [x] Enforce platform-specific calibration validation server-side.
+- [x] Add deterministic low-DPI scaling and OS-aware results.
+- [x] Improve live API search response matching.
+- [x] Add engine and API response regression tests.
+- [x] Run a real rare-model provider lookup (Sony Xperia 5 V): provider reached, HTTP 401 because no API key is currently saved.

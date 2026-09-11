@@ -311,7 +311,7 @@ export const adminTestMobileApi = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => {
     const q = (input as { query?: string })?.query;
-    return { query: typeof q === "string" && q.trim() ? q.trim().slice(0, 60) : "Samsung Galaxy S23" };
+    return { query: typeof q === "string" && q.trim() ? q.trim().slice(0, 60) : "Sony Xperia 5 V" };
   })
   .handler(async ({ data, context }) => {
     const { assertAdmin, getAdminClient, diagnoseMobileApi, normalizeApiPayload, normalizeDeviceKey, rateLimit } =
