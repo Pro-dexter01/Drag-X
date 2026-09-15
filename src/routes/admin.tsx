@@ -1,6 +1,6 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
-import { MatrixRain } from "@/components/MatrixRain";
+import { DXBackground } from "@/components/DXBackground";
 import { supabase } from "@/integrations/supabase/client";
 import { adminMe } from "@/lib/admin.functions";
 
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/admin")({
 function AdminLayout() {
   return (
     <div className="theme-admin relative min-h-screen bg-background text-foreground">
-      <MatrixRain variant="deep" />
+      <DXBackground variant="deep" />
       <Outlet />
     </div>
   );

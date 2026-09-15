@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { MatrixRain } from "@/components/MatrixRain";
+import { DXBackground } from "@/components/DXBackground";
 import { Logo, NeonButton, Panel } from "@/components/dx";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { PLATFORM_ACTION } from "@/lib/access-client";
@@ -49,7 +49,7 @@ function SocialAccessPage() {
 
   return (
     <div className="relative min-h-screen">
-      <MatrixRain />
+      <DXBackground />
       <header className="mx-auto flex max-w-4xl items-center justify-between px-4 py-5">
         <Logo />
         <LanguageMenu />

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 
-import { MatrixRain } from "@/components/MatrixRain";
+import { DXBackground } from "@/components/DXBackground";
 import { Logo, NeonButton, Panel } from "@/components/dx";
 import { LanguageMenu, useI18n } from "@/lib/i18n";
 import { PLANS, formatPrice, publicConfigQuery } from "@/lib/public-config";
@@ -40,7 +40,7 @@ function PremiumPage() {
 
   return (
     <div className="relative min-h-screen">
-      <MatrixRain />
+      <DXBackground />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <Logo />
         <LanguageMenu />

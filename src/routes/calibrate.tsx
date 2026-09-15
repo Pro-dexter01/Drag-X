@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { CalibrationMachine } from "@/components/CalibrationMachine";
-import { MatrixRain } from "@/components/MatrixRain";
+import { DXBackground } from "@/components/DXBackground";
 import { Badge, Countdown, Field, Logo, NeonButton, Panel, inputClass } from "@/components/dx";
 import { clearStoredAccessKey, getStoredAccessKey } from "@/lib/access-client";
 import { checkAccessKey, runCalibration, submitCalibrationFeedback } from "@/lib/access.functions";
@@ -194,7 +194,7 @@ function CalibratePage() {
 
   return (
     <div className="relative min-h-screen">
-      <MatrixRain />
+      <DXBackground />
       <header className="mx-auto flex max-w-4xl items-center justify-between px-4 py-5">
         <Logo />
         <LanguageMenu />

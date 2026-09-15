@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { MatrixRain } from "@/components/MatrixRain";
+import { DXBackground } from "@/components/DXBackground";
 import { Field, Logo, NeonButton, Panel, inputClass } from "@/components/dx";
 import { setStoredAccessKey } from "@/lib/access-client";
 import { redeemAccessKey } from "@/lib/access.functions";
@@ -58,7 +58,7 @@ function AccessKeyPage() {
 
   return (
     <div className="relative flex min-h-screen flex-col">
-      <MatrixRain />
+      <DXBackground />
       <header className="mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-5">
         <Logo />
         <LanguageMenu />

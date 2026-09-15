@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Crosshair, Gauge, RefreshCw, Smartphone, Target, Zap } from "lucide-react";
 
-import { MatrixRain } from "@/components/MatrixRain";
+import { DXBackground } from "@/components/DXBackground";
 import { Logo, NeonButton, Panel } from "@/components/dx";
 import { LanguageMenu } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n";
@@ -35,7 +35,7 @@ function Landing() {
 
   return (
     <div className="relative min-h-screen">
-      <MatrixRain />
+      <DXBackground />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <Logo />
         <div className="flex items-center gap-2">
