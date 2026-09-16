@@ -12,6 +12,7 @@ export type PublicPricing = {
   bank_details: string;
   payment_links: string;
   whatsapp_number: string;
+  purchase_message: string;
   whatsapp_configured: boolean;
 };
 
@@ -24,7 +25,7 @@ export const publicConfigQuery = queryOptions({
       supabase
         .from("payment_settings")
         .select(
-          "currency, currency_symbol, daily_price, weekly_price, monthly_price, payment_instructions, bank_details, payment_links, whatsapp_number",
+          "currency, currency_symbol, daily_price, weekly_price, monthly_price, payment_instructions, bank_details, payment_links, whatsapp_number, purchase_message",
         )
         .eq("id", true)
         .single(),
@@ -41,6 +42,7 @@ export const publicConfigQuery = queryOptions({
         bank_details: pay?.bank_details ?? "",
         payment_links: pay?.payment_links ?? "",
         whatsapp_number: String(pay?.whatsapp_number ?? "").replace(/\D/g, ""),
+        purchase_message: String(pay?.purchase_message ?? "DRAG X — I want the {plan} premium plan ({price}). Please send my payment instructions."),
         whatsapp_configured: String(pay?.whatsapp_number ?? "").replace(/\D/g, "").length > 5,
       },
       app: {
