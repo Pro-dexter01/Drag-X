@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, ShieldCheck, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -97,9 +97,7 @@ function OAuthConsentPage() {
   if (error) {
     return (
       <ConsentShell>
-        <div className="rounded-2xl border border-red-400/20 bg-red-400/[.06] p-5 text-sm text-red-200">
-          {error}
-        </div>
+        <div className="rounded-2xl border border-red-400/20 bg-red-400/[.06] p-5 text-sm text-red-200">{error}</div>
         <button className="mt-5 w-full rounded-xl bg-white px-4 py-3 text-sm font-semibold text-black" onClick={() => window.location.assign("/")}>
           Return to DRAG X
         </button>
@@ -117,51 +115,34 @@ function OAuthConsentPage() {
       </div>
       <p className="text-[10px] tracking-[.28em] text-white/40">OAUTH AUTHORIZATION</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Authorize {clientName}</h1>
-      <p className="mt-3 text-sm leading-6 text-white/60">
-        This application is requesting access through your DRAG X account. Review the requested permissions before continuing.
-      </p>
+      <p className="mt-3 text-sm leading-6 text-white/60">This application is requesting access through your DRAG X account. Review the requested permissions before continuing.</p>
 
       <div className="mt-7 rounded-2xl border border-white/10 bg-white/[.03] p-4">
         <p className="text-xs font-semibold uppercase tracking-[.18em] text-white/40">Requested access</p>
         {scopes.length ? (
           <ul className="mt-3 space-y-2">
             {scopes.map((scope) => (
-              <li key={scope} className="flex items-center gap-2 text-sm text-white/80">
-                <Check className="h-4 w-4 text-primary" />
-                {scope}
-              </li>
+              <li key={scope} className="flex items-center gap-2 text-sm text-white/80"><Check className="h-4 w-4 text-primary" />{scope}</li>
             ))}
           </ul>
-        ) : (
-          <p className="mt-3 text-sm text-white/60">No additional scopes were requested.</p>
-        )}
+        ) : <p className="mt-3 text-sm text-white/60">No additional scopes were requested.</p>}
       </div>
 
       {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
 
       <div className="mt-6 grid grid-cols-2 gap-3">
-        <button
-          disabled={busy}
-          onClick={() => void decide(false)}
-          className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/[.08] disabled:opacity-50"
-        >
-          <X className="h-4 w-4" />
-          Deny
+        <button disabled={busy} onClick={() => void decide(false)} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/[.08] disabled:opacity-50">
+          <X className="h-4 w-4" /> Deny
         </button>
-        <button
-          disabled={busy}
-          onClick={() => void decide(true)}
-          className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
-        >
-          <Check className="h-4 w-4" />
-          {busy ? "Processing…" : "Approve"}
+        <button disabled={busy} onClick={() => void decide(true)} className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50">
+          <Check className="h-4 w-4" /> {busy ? "Processing…" : "Approve"}
         </button>
       </div>
     </ConsentShell>
   );
 }
 
-function ConsentShell({ children }: { children: React.ReactNode }) {
+function ConsentShell({ children }: { children: ReactNode }) {
   return (
     <main className="min-h-screen bg-black px-5 py-10 text-white sm:px-8">
       <div className="mx-auto flex min-h-[85vh] w-full max-w-lg items-center justify-center">
