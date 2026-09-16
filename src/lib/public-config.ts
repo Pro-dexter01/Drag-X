@@ -16,20 +16,14 @@ export type PublicPricing = {
   whatsapp_configured: boolean;
 };
 
-export type PublicApp = { site_name: string; tagline: string; maintenance_mode: boolean };
+export type PublicApp = { site_name: string; tagline: string; maintenance_mode: boolean; bypass_premium_enabled: boolean };
 
 export const publicConfigQuery = queryOptions({
   queryKey: ["public-config"],
   queryFn: async (): Promise<{ pricing: PublicPricing; app: PublicApp }> => {
     const [{ data: pay }, { data: app }] = await Promise.all([
-      supabase
-        .from("payment_settings")
-        .select(
-          "currency, currency_symbol, daily_price, weekly_price, monthly_price, payment_instructions, bank_details, payment_links, whatsapp_number, purchase_message",
-        )
-        .eq("id", true)
-        .single(),
-      supabase.from("app_settings").select("site_name, tagline, maintenance_mode").eq("id", true).single(),
+      supabase.from("payment_settings").select("currency, currency_symbol, daily_price, weekly_price, monthly_price, payment_instructions, bank_details, payment_links, whatsapp_number, purchase_message").eq("id", true).single(),
+      supabase.from("app_settings").select("site_name, tagline, maintenance_mode, bypass_premium_enabled").eq("id", true).single(),
     ]);
     return {
       pricing: {
@@ -49,6 +43,7 @@ export const publicConfigQuery = queryOptions({
         site_name: app?.site_name ?? "DRAG X",
         tagline: app?.tagline ?? "PRECISION SENSITIVITY CALIBRATION",
         maintenance_mode: app?.maintenance_mode ?? false,
+        bypass_premium_enabled: Boolean(app?.bypass_premium_enabled),
       },
     };
   },
@@ -61,26 +56,14 @@ export const PLANS = [
   { id: "MONTHLY" as const, label: "MONTHLY", duration: "30 DAYS", field: "monthly_price" as const },
 ];
 
-export function formatPrice(p: PublicPricing, field: "daily_price" | "weekly_price" | "monthly_price") {
-  return `${p.currency_symbol}${Number(p[field]).toLocaleString()}`;
-}
+export function formatPrice(p: PublicPricing, field: "daily_price" | "weekly_price" | "monthly_price") { return `${p.currency_symbol}${Number(p[field]).toLocaleString()}`; }
 
-export type PublicSocialLink = {
-  id: string;
-  platform: string;
-  label: string | null;
-  url: string;
-  action_text: string | null;
-};
+export type PublicSocialLink = { id: string; platform: string; label: string | null; url: string; action_text: string | null };
 
 export const socialLinksQuery = queryOptions({
   queryKey: ["social-links"],
   queryFn: async (): Promise<PublicSocialLink[]> => {
-    const { data } = await supabase
-      .from("social_links")
-      .select("id, platform, label, url, action_text")
-      .eq("active", true)
-      .order("sort_order", { ascending: true });
+    const { data } = await supabase.from("social_links").select("id, platform, label, url, action_text").eq("active", true).order("sort_order", { ascending: true });
     return (data ?? []) as PublicSocialLink[];
   },
   staleTime: 30_000,
