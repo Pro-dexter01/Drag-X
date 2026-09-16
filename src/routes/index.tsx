@@ -62,6 +62,8 @@ function Landing() {
               <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />Recommended settings</span>
               <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />Device-specific results</span>
             </div>
+
+            <p className="mt-10 text-[9px] tracking-[.3em] text-white/20">DRAG X • PRODUCTION BUILD</p>
           </div>
         </section>
       </main>
