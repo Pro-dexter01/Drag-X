@@ -20,11 +20,18 @@ function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
   const { t } = useI18n();
 
-  function contact(plan: string, price: string) {
+  function contact(plan: (typeof PLANS)[number], price: string) {
     const number = data?.pricing.whatsapp_number ?? "";
     if (!number) return toast.error("Purchase contact is not configured yet.");
+
+    const message = (data?.pricing.purchase_message || "DRAG X — I want the {plan} premium plan ({price}). Please send my payment instructions.")
+      .replaceAll("{plan}", plan.label)
+      .replaceAll("{price}", price)
+      .replaceAll("{user}", "DRAG X user")
+      .replaceAll("{duration}", plan.duration);
+
     window.open(
-      `https://wa.me/${number}?text=${encodeURIComponent(`DRAG X — I want the ${plan} premium plan (${price}). Please send my access key after payment.`)}`,
+      `https://wa.me/${number}?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer",
     );
@@ -58,7 +65,7 @@ function PremiumPage() {
                   <li>✓ Calibration feedback</li>
                   <li>✓ Automatic expiry</li>
                 </ul>
-                <NeonButton className="mt-5 w-full" onClick={() => contact(plan.label, price)}>
+                <NeonButton className="mt-5 w-full" onClick={() => contact(plan, price)}>
                   {t("premium.buy")}
                 </NeonButton>
               </Panel>
