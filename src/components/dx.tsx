@@ -8,10 +8,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <Link
       to="/"
-      className={cn(
-        "inline-flex h-12 w-36 items-center select-none sm:h-14 sm:w-44",
-        className,
-      )}
+      className={cn("inline-flex h-12 w-36 select-none items-center sm:h-14 sm:w-44", className)}
       aria-label="DRAG X"
     >
       <img
@@ -23,14 +20,13 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
-
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("panel p-4 sm:p-6", className)}>{children}</div>;
 }
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="panel p-4">
+    <div className="panel p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_40px_-24px_var(--color-neon)]">
       <p className="text-xs tracking-widest text-muted-foreground">{label}</p>
       <p className="display mt-2 text-2xl neon-text">{value}</p>
       {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
@@ -45,26 +41,19 @@ export function NeonButton({ className, variant = "solid", ...props }: BtnProps)
     <button
       {...props}
       className={cn(
-        "display inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm tracking-widest uppercase transition-all disabled:cursor-not-allowed disabled:opacity-50",
+        "display inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm tracking-widest uppercase transition-all duration-150 active:translate-y-0.5 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50",
         variant === "solid" &&
-          "bg-linear-to-r from-primary to-[var(--color-neon-soft)] text-primary-foreground shadow-[0_0_28px_-6px_var(--color-neon)] hover:brightness-110",
-        variant === "outline" && "neon-border bg-transparent text-primary hover:bg-accent",
-        variant === "ghost" && "text-muted-foreground hover:text-primary",
+          "bg-linear-to-r from-primary to-[var(--color-neon-soft)] text-primary-foreground shadow-[0_0_28px_-6px_var(--color-neon)] hover:-translate-y-0.5 hover:brightness-110 hover:shadow-[0_10px_34px_-10px_var(--color-neon)]",
+        variant === "outline" &&
+          "neon-border bg-transparent text-primary hover:-translate-y-0.5 hover:bg-accent hover:shadow-[0_10px_34px_-14px_var(--color-neon)]",
+        variant === "ghost" && "text-muted-foreground hover:-translate-y-0.5 hover:text-primary",
         className,
       )}
     />
   );
 }
 
-export function Field({
-  label,
-  children,
-  hint,
-}: {
-  label: string;
-  children: ReactNode;
-  hint?: string;
-}) {
+export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="block">
       <span className="text-xs tracking-widest text-muted-foreground uppercase">{label}</span>
