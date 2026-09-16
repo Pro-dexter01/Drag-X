@@ -1,5 +1,4 @@
 import { z } from "zod";
-
 export const planSchema=z.enum(["DAILY","WEEKLY","MONTHLY"]);
 export const playStyleSchema=z.enum(["BALANCED","RUSHER","DRAG HEADSHOT","ONE TAP","PVP","LONG RANGE"]);
 export const calibrateSchema=z.object({device:z.string().trim().min(2).max(60),playStyle:playStyleSchema.default("BALANCED"),refinement:z.number().int().min(-3).max(3).default(0)});
@@ -10,7 +9,11 @@ export const mobileApiSchema=z.object({api_url:z.string().trim().max(500),api_ke
 export const adminRegisterSchema=z.object({displayName:z.string().trim().min(2).max(40)});
 export const uploadSchema=z.object({filename:z.string().trim().min(3).max(200),content:z.string().min(1).max(8_000_000)});
 export const accessKeyCodeSchema=z.string().trim().min(4).max(64).transform(v=>v.toUpperCase());
+export const testOutcomeSchema=z.enum(["TOO SLOW","OVERSHOOTS","PERFECT","INCONSISTENT"]);
+export const testWeaponSchema=z.enum(["M1887","M1014","UMP","DESERT EAGLE"]);
+export const weaponTestSchema=z.object({weapon:testWeaponSchema,outcome:testOutcomeSchema});
 export const devicePlatformSchema=z.enum(["ANDROID","IPHONE"]);
+export const calibrateV2Schema=z.object({key:accessKeyCodeSchema,device:z.string().trim().min(2).max(60),platform:devicePlatformSchema,playStyle:playStyleSchema.default("BALANCED"),fingers:z.number().int().min(1).max(6).default(4),fps:z.string().trim().max(24).nullable().default(null),aimPrecision:z.string().trim().max(24).nullable().default(null),smallestWidth:z.number().int().min(200).max(1200).nullable().default(null),tests:z.array(weaponTestSchema).max(4).default([]),refinement:z.number().int().min(-3).max(3).default(0)});
 export const calibrateV3Schema=z.object({key:accessKeyCodeSchema,username:z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_ .-]+$/),device:z.string().trim().min(2).max(80),platform:devicePlatformSchema,ramGb:z.number().min(.5).max(64).nullable(),refreshHz:z.number().int().min(30).max(240).nullable()});
 export const keyFeedbackSchema=z.object({key:accessKeyCodeSchema,calibrationId:z.string().uuid(),aim:z.enum(["TOO LOW","GOOD","TOO HIGH"]).nullable().default(null),headshot:z.enum(["WORSE","SAME","BETTER"]).nullable().default(null),comment:z.string().trim().max(500).nullable().default(null)});
 export const accessKeyCreateSchema=z.object({code:z.string().trim().max(64).optional(),plan:z.enum(["DAILY","WEEKLY","MONTHLY","CUSTOM"]).default("DAILY"),durationHours:z.number().int().min(1).max(24*365).default(24),maxUses:z.number().int().min(1).max(10000).default(1),note:z.string().trim().max(200).nullable().default(null),quantity:z.number().int().min(1).max(50).default(1)});
