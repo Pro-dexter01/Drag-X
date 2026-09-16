@@ -1,12 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-
+import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/AdminShell";
 import { Panel, Stat } from "@/components/dx";
 import { adminActivity, adminOverview } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin/")({
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/admin/login" });
+  },
   head: () => ({ meta: [{ title: "Admin Overview — DRAG X" }, { name: "robots", content: "noindex" }] }),
   component: AdminOverviewPage,
 });
@@ -84,15 +89,9 @@ function AdminOverviewPage() {
       </Panel>
 
       <div className="mt-5 flex flex-wrap gap-3 text-xs tracking-widest uppercase">
-        <Link to="/admin/premium" className="text-primary hover:underline">
-          Manage premium →
-        </Link>
-        <Link to="/admin/calibration" className="text-primary hover:underline">
-          Test calibration →
-        </Link>
-        <Link to="/admin/mobile-api" className="text-primary hover:underline">
-          Device API →
-        </Link>
+        <Link to="/admin/premium" className="text-primary hover:underline">Manage premium →</Link>
+        <Link to="/admin/calibration" className="text-primary hover:underline">Test calibration →</Link>
+        <Link to="/admin/mobile-api" className="text-primary hover:underline">Device API →</Link>
       </div>
     </AdminShell>
   );
