@@ -2,7 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 
-/* DRAG X design system: black + orange, with restrained admin neutrals. */
+/* DRAG X design system. Brand palette: ORANGE + DARK GREY + BLACK only. */
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -90,44 +90,27 @@
 
 @layer base {
   * { border-color: var(--color-border); }
-  html, body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-    -webkit-tap-highlight-color: transparent;
-  }
+  html, body { background-color: var(--color-background); color: var(--color-foreground); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
   h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: 0.06em; }
 }
 
-@utility neon-text {
-  color: var(--color-neon);
-  text-shadow: 0 0 4px rgba(255,149,0,.85), 0 0 12px rgba(255,122,0,.55), 0 0 30px rgba(255,122,0,.3);
-}
-@utility neon-glow {
-  box-shadow: 0 0 12px -2px rgba(255,122,0,.55), 0 0 34px -8px rgba(255,122,0,.45);
-}
-@utility neon-glow-strong {
-  box-shadow: 0 0 0 1px rgba(255,122,0,.5), 0 0 18px -2px rgba(255,149,0,.7), 0 0 48px -8px rgba(255,122,0,.55);
-}
-@utility neon-hover {
-  transition: box-shadow .25s ease, filter .25s ease, transform .15s ease;
-  &:hover { box-shadow: 0 0 0 1px rgba(255,149,0,.65), 0 0 24px -2px rgba(255,149,0,.8), 0 0 60px -10px rgba(255,122,0,.6); filter: brightness(1.08); transform: translateY(-2px); }
-  &:active { transform: translateY(1px) scale(.985); }
-}
-@utility neon-border {
-  border: 1px solid rgba(255,122,0,.5);
-  box-shadow: 0 0 0 1px rgba(255,122,0,.1), 0 0 22px -6px rgba(255,122,0,.6), inset 0 0 22px -14px rgba(255,149,0,.7);
-}
-@utility panel {
-  background: var(--color-panel);
-  box-shadow: 0 0 26px -14px rgba(255,122,0,.55);
-  backdrop-filter: blur(6px);
-  border: 1px solid color-mix(in oklch, var(--color-neon) 28%, transparent);
-  border-radius: var(--radius-lg);
-}
+@utility neon-text { color: var(--color-neon); text-shadow: 0 0 4px rgba(255,149,0,.85), 0 0 12px rgba(255,122,0,.55), 0 0 30px rgba(255,122,0,.3); }
+@utility neon-glow { box-shadow: 0 0 12px -2px rgba(255,122,0,.55), 0 0 34px -8px rgba(255,122,0,.45); }
+@utility neon-glow-strong { box-shadow: 0 0 0 1px rgba(255,122,0,.5), 0 0 18px -2px rgba(255,149,0,.7), 0 0 48px -8px rgba(255,122,0,.55); }
+@utility neon-hover { transition: box-shadow .25s ease, filter .25s ease, transform .15s ease; &:hover { box-shadow: 0 0 0 1px rgba(255,149,0,.65), 0 0 24px -2px rgba(255,149,0,.8), 0 0 60px -10px rgba(255,122,0,.6); filter: brightness(1.08); transform: translateY(-2px); } &:active { transform: translateY(1px) scale(.985); } }
+@utility neon-border { border: 1px solid rgba(255,122,0,.5); box-shadow: 0 0 0 1px rgba(255,122,0,.1), 0 0 22px -6px rgba(255,122,0,.6), inset 0 0 22px -14px rgba(255,149,0,.7); }
+@utility panel { background: var(--color-panel); box-shadow: 0 0 26px -14px rgba(255,122,0,.55); backdrop-filter: blur(6px); border: 1px solid color-mix(in oklch, var(--color-neon) 28%, transparent); border-radius: var(--radius-lg); }
 @utility scan-line { background-image: linear-gradient(to bottom, transparent, color-mix(in oklch, var(--color-neon) 70%, transparent), transparent); }
 
-/* Language flags: keep the existing i18n data intact while adding a visual flag beside each language. */
+@keyframes dx-sweep { 0% { transform: translateY(-100%); } 100% { transform: translateY(400%); } }
+@keyframes dx-pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes dx-bar { 0% { width: 0%; } 100% { width: 100%; } }
+@keyframes dx-glow { 0%,100% { box-shadow: 0 0 12px -4px rgba(255,122,0,.55), 0 0 30px -10px rgba(255,122,0,.4); } 50% { box-shadow: 0 0 22px -2px rgba(255,149,0,.9), 0 0 60px -8px rgba(255,122,0,.7); } }
+.dx-sweep { animation: dx-sweep 1.6s linear infinite; }
+.dx-pulse { animation: dx-pulse 1.4s ease-in-out infinite; }
+.dx-glow-pulse { animation: dx-glow 2.4s ease-in-out infinite; }
+
+/* Language flags beside each available language. */
 ul[role="listbox"] > li:nth-child(1) button::before { content: "🇬🇧"; margin-right: .55rem; }
 ul[role="listbox"] > li:nth-child(2) button::before { content: "🇫🇷"; margin-right: .55rem; }
 ul[role="listbox"] > li:nth-child(3) button::before { content: "🇪🇸"; margin-right: .55rem; }
