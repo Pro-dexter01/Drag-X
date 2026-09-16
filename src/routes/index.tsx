@@ -1,12 +1,80 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, CheckCircle2, Cpu, Gauge, ShieldCheck, Smartphone } from "lucide-react";
-import { Logo, NeonButton, Panel } from "@/components/dx";
+import { ArrowRight, Check, Gauge, ShieldCheck, Sparkles } from "lucide-react";
+import { Logo, NeonButton } from "@/components/dx";
 import { LanguageMenu, useI18n } from "@/lib/i18n";
-import { publicConfigQuery } from "@/lib/public-config";
 
-export const Route=createFileRoute("/")({head:()=>({meta:[{title:"DRAG X — Precision Sensitivity Calibration for Free Fire"},{name:"description",content:"Hardware-aware Free Fire sensitivity calibration."}]}),component:Landing});
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "DRAG X — Precision Sensitivity Calibration for Free Fire" },
+      { name: "description", content: "A premium, device-aware Free Fire sensitivity calibration experience." },
+    ],
+  }),
+  component: Landing,
+});
 
-function Landing(){const {data}=useQuery(publicConfigQuery);const {t}=useI18n();return <div className="min-h-screen bg-black text-white"><header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-5 sm:px-6"><Logo/><LanguageMenu/></header><main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6"><section className="grid min-h-[72vh] items-center gap-10 py-10 lg:grid-cols-[1.15fr_.85fr] lg:py-16"><div><div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.03] px-3 py-1.5 text-[10px] tracking-[.25em] text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_12px_var(--color-neon)]"/>DEVICE-AWARE ENGINE</div><h1 className="display max-w-3xl text-5xl leading-[.95] sm:text-7xl lg:text-8xl">PRECISION<br/><span className="neon-text">STARTS HERE.</span></h1><p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">{t("hero.body")}</p><div className="mt-8 flex flex-wrap gap-3"><Link to="/calibrate"><NeonButton>{t("cta.start")}<ArrowRight className="h-4 w-4"/></NeonButton></Link><Link to="/premium"><NeonButton variant="outline">{t("cta.premium")}</NeonButton></Link></div><div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground"><span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary"/>Device-specific</span><span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary"/>Server verified</span><span className="flex items-center gap-2"><Gauge className="h-4 w-4 text-primary"/>Adaptive engine</span></div></div><div className="relative"><div className="absolute -inset-10 rounded-full bg-primary/[.06] blur-3xl"/><Panel className="relative overflow-hidden rounded-3xl border-white/10 bg-white/[.025] p-5 sm:p-7"><div className="flex items-center justify-between border-b border-white/10 pb-5"><div><p className="text-[10px] tracking-[.28em] text-muted-foreground">CALIBRATION STATUS</p><p className="display mt-1 text-lg">READY</p></div><span className="rounded-full border border-primary/30 bg-primary/[.07] px-3 py-1 text-[10px] tracking-widest text-primary">V3 ENGINE</span></div><div className="mt-6 grid grid-cols-2 gap-3"><Mini icon={Smartphone} title="DEVICE" text="Auto resolved"/><Mini icon={Cpu} title="HARDWARE" text="Matched profile"/><Mini icon={Gauge} title="RESPONSE" text="Measured"/><Mini icon={ShieldCheck} title="ACCESS" text="Verified"/></div><div className="mt-6 rounded-2xl border border-white/10 bg-black/40 p-4"><div className="flex justify-between text-[10px] tracking-widest text-muted-foreground"><span>ENGINE</span><span className="text-primary">ONLINE</span></div><div className="mt-3 flex gap-1">{Array.from({length:18}).map((_,i)=><span key={i} className={`h-7 flex-1 rounded-sm ${i<14?"bg-primary/70":"bg-white/10"}`}/>)}</div></div><p className="mt-4 text-xs leading-5 text-muted-foreground">Enter your device, RAM and refresh rate. DRAG X resolves the remaining hardware data internally.</p></Panel></div></section><section className="grid gap-3 border-t border-white/10 pt-8 sm:grid-cols-3"><Info title="No guesswork" body="Device data and calibration feedback influence the recommendation."/><Info title="Six settings" body="General, Red Dot, 2X, 4X, Sniper and Free Look."/><Info title="Built to refine" body="Submit feedback and improve the next calibration."/></section>{data?.site_name?<p className="mt-10 text-center text-[10px] tracking-[.3em] text-muted-foreground/50">{String(data.site_name).toUpperCase()} · {String(data.engine_version??"V3")}</p>:null}</main></div>}
-function Mini({icon:Icon,title,text}:{icon:any;title:string;text:string}){return <div className="rounded-2xl border border-white/10 bg-black/30 p-4"><Icon className="h-4 w-4 text-primary"/><p className="mt-4 text-[9px] tracking-[.2em] text-muted-foreground">{title}</p><p className="mt-1 text-sm">{text}</p></div>}
-function Info({title,body}:{title:string;body:string}){return <div className="rounded-2xl border border-white/10 bg-white/[.02] p-5"><p className="display text-sm">{title}</p><p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p></div>}
+function Landing() {
+  const { t } = useI18n();
+
+  return (
+    <div className="min-h-screen overflow-hidden bg-black text-white">
+      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-6 sm:px-8">
+        <Logo />
+        <LanguageMenu />
+      </header>
+
+      <main className="mx-auto max-w-7xl px-5 pb-16 sm:px-8">
+        <section className="relative flex min-h-[78vh] items-center justify-center py-12 sm:py-16">
+          <div className="pointer-events-none absolute left-1/2 top-1/2 h-[620px] w-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/[.08] blur-[120px]" />
+          <div className="relative mx-auto max-w-4xl text-center">
+            <div className="mx-auto mb-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.035] px-4 py-2 text-[10px] font-medium tracking-[.28em] text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_14px_var(--color-neon)]" />
+              DEVICE-AWARE CALIBRATION
+            </div>
+
+            <h1 className="display text-5xl leading-[.9] tracking-tight sm:text-7xl md:text-8xl lg:text-9xl">
+              YOUR DEVICE.
+              <br />
+              <span className="neon-text">YOUR PRECISION.</span>
+            </h1>
+
+            <p className="mx-auto mt-7 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
+              {t("hero.body")}
+            </p>
+
+            <div className="mt-9 flex justify-center">
+              <Link to="/username">
+                <NeonButton className="min-w-56 px-8 py-4 text-sm tracking-[.18em]">
+                  START CALIBRATION
+                  <ArrowRight className="h-4 w-4" />
+                </NeonButton>
+              </Link>
+            </div>
+
+            <div className="mx-auto mt-12 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
+              <Feature icon={Gauge} title="Adaptive" body="Built around your device profile and play setup." />
+              <Feature icon={ShieldCheck} title="Verified" body="Hardware data is resolved internally whenever available." />
+              <Feature icon={Sparkles} title="Personal" body="A calibration generated specifically for your setup." />
+            </div>
+
+            <div className="mx-auto mt-8 flex max-w-2xl flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />Six sensitivity values</span>
+              <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />Recommended settings</span>
+              <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />Device-specific results</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function Feature({ icon: Icon, title, body }: { icon: any; title: string; body: string }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[.025] p-5 backdrop-blur-sm">
+      <Icon className="h-4 w-4 text-primary" />
+      <p className="display mt-5 text-sm tracking-wider">{title}</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">{body}</p>
+    </div>
+  );
+}
