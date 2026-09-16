@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Check, ChevronRight, Gauge, LockKeyhole, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Gauge, LockKeyhole, Sparkles } from "lucide-react";
 import { Logo, NeonButton } from "@/components/dx";
 import { LanguageMenu, useI18n } from "@/lib/i18n";
 
@@ -30,11 +30,11 @@ function Landing() {
       </header>
 
       <main className="relative">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(circle_at_50%_32%,rgba(255,112,0,.13),transparent_35%)]" />
-        <div className="pointer-events-none absolute left-1/2 top-44 h-[1px] w-[70%] -translate-x-1/2 bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(circle_at_50%_30%,rgba(255,112,0,.12),transparent_38%)]" />
+        <div className="pointer-events-none absolute left-1/2 top-36 h-px w-[72%] -translate-x-1/2 bg-gradient-to-r from-transparent via-primary/25 to-transparent" />
 
-        <section className="relative mx-auto flex min-h-[calc(100vh-96px)] max-w-7xl items-center px-5 pb-20 pt-10 sm:px-8 lg:pb-24">
-          <div className="grid w-full items-center gap-14 lg:grid-cols-[1.15fr_.85fr] lg:gap-20">
+        <section className="relative mx-auto flex min-h-[calc(100vh-96px)] max-w-7xl items-center px-5 pb-20 pt-8 sm:px-8 lg:pb-24">
+          <div className="grid w-full items-center gap-16 lg:grid-cols-[1.05fr_.95fr] lg:gap-20">
             <div className="max-w-3xl">
               <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[.035] px-3.5 py-2 text-[9px] tracking-[.24em] text-white/45 backdrop-blur-xl">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_14px_var(--color-neon)]" />
@@ -48,76 +48,63 @@ function Landing() {
               </h1>
 
               <p className="mt-8 max-w-xl text-sm leading-7 text-white/50 sm:text-base sm:leading-8">
-                {t("hero.body")} Built to turn your device profile into a clean, controlled sensitivity setup for the way you actually play.
+                {t("hero.body")} Get a device-aware sensitivity setup tuned around your hardware, refresh rate and play style.
               </p>
 
-              <div className="mt-9 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-                <Link to="/username">
-                  <NeonButton className="group min-w-60 px-8 py-4 text-[11px] tracking-[.2em]">
+              <div className="mt-10">
+                <Link to="/username" className="inline-flex">
+                  <NeonButton className="group min-w-64 px-8 py-4 text-[11px] tracking-[.2em]">
                     START CALIBRATION
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </NeonButton>
                 </Link>
-                <span className="text-[10px] tracking-[.12em] text-white/25">NO ACCOUNT REQUIRED</span>
               </div>
 
-              <div className="mt-14 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/10 pt-6 text-[10px] tracking-[.12em] text-white/35">
-                <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />DEVICE AWARE</span>
-                <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />6 VALUES</span>
-                <span className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />RECOMMENDED SETTINGS</span>
+              <div className="mt-12 grid max-w-2xl grid-cols-3 border-y border-white/[.07]">
+                <Metric icon={Gauge} value="DEVICE" label="AWARE" />
+                <Metric icon={Sparkles} value="6" label="VALUES" />
+                <Metric icon={Check} value="SETUP" label="RECOMMENDED" />
               </div>
             </div>
 
-            <div className="relative mx-auto w-full max-w-md lg:ml-auto">
-              <div className="absolute -inset-10 rounded-full bg-primary/[.07] blur-3xl" />
-              <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#0a0a0a]/90 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl">
-                <div className="rounded-[1.55rem] border border-white/[.07] bg-[#0d0d0d] p-6 sm:p-7">
-                  <div className="flex items-center justify-between border-b border-white/[.07] pb-5">
+            <div className="relative mx-auto w-full max-w-[430px] lg:ml-auto">
+              <div className="absolute -inset-12 rounded-full bg-primary/[.07] blur-3xl" />
+              <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[#090909]/95 p-2 shadow-2xl shadow-black/70 backdrop-blur-xl">
+                <div className="rounded-[1.55rem] border border-white/[.07] bg-[#0c0c0c] p-6 sm:p-8">
+                  <div className="flex items-center justify-between border-b border-white/[.07] pb-6">
                     <div>
-                      <p className="text-[9px] tracking-[.25em] text-white/30">DRAG X SYSTEM</p>
-                      <p className="display mt-2 text-lg tracking-wider">READY TO CALIBRATE</p>
+                      <p className="text-[9px] tracking-[.25em] text-white/30">DRAG X</p>
+                      <p className="display mt-2 text-xl tracking-wider">CALIBRATION ENGINE</p>
                     </div>
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
                       <Gauge className="h-4 w-4 text-primary" />
                     </div>
                   </div>
 
-                  <div className="mt-6 space-y-3">
-                    <MiniRow label="DEVICE PROFILE" value="AUTO RESOLVED" />
-                    <MiniRow label="PLAY STYLE" value="PRECISION" />
-                    <MiniRow label="SENSITIVITY" value="ADAPTIVE" />
+                  <div className="mt-7 space-y-3">
+                    <DataRow label="DEVICE PROFILE" value="AUTO RESOLVED" />
+                    <DataRow label="HARDWARE" value="ANALYZED" />
+                    <DataRow label="SENSITIVITY" value="ADAPTIVE" />
+                    <DataRow label="OUTPUT" value="PERSONAL" />
                   </div>
 
-                  <div className="mt-6 rounded-2xl border border-primary/15 bg-primary/[.045] p-5">
+                  <div className="mt-7 rounded-2xl border border-primary/15 bg-primary/[.045] p-5">
                     <div className="flex items-start gap-3">
                       <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       <div>
-                        <p className="text-[10px] font-medium tracking-[.15em] text-white/70">PERSONAL CALIBRATION</p>
-                        <p className="mt-2 text-xs leading-5 text-white/35">Your setup is generated from the device information available to the system.</p>
+                        <p className="text-[10px] font-medium tracking-[.15em] text-white/70">BUILT FOR YOUR DEVICE</p>
+                        <p className="mt-2 text-xs leading-5 text-white/35">The calibration flow uses the device information available to the system instead of giving everyone the same numbers.</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-6 flex items-center justify-between text-[9px] tracking-[.16em] text-white/25">
-                    <span>SECURE SESSION</span>
-                    <span className="flex items-center gap-1.5"><LockKeyhole className="h-3 w-3" />PRIVATE</span>
+                  <div className="mt-7 flex items-center justify-between text-[9px] tracking-[.16em] text-white/25">
+                    <span>NO ACCOUNT REQUIRED</span>
+                    <span className="flex items-center gap-1.5"><LockKeyhole className="h-3 w-3" />PRIVATE SESSION</span>
                   </div>
                 </div>
               </div>
-
-              <div className="absolute -bottom-5 -left-5 hidden items-center gap-3 rounded-2xl border border-white/10 bg-[#0b0b0b]/95 px-4 py-3 shadow-xl backdrop-blur-xl sm:flex">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/[.05]"><ChevronRight className="h-4 w-4 text-primary" /></div>
-                <div><p className="text-[8px] tracking-[.2em] text-white/25">NEXT</p><p className="mt-1 text-[10px] text-white/60">USERNAME</p></div>
-              </div>
             </div>
-          </div>
-        </section>
-
-        <section className="border-y border-white/[.06] bg-white/[.018]">
-          <div className="mx-auto grid max-w-7xl gap-px bg-white/[.06] px-5 sm:grid-cols-3 sm:px-8">
-            <Info title="ADAPTIVE" body="Built around the hardware profile behind your device." icon={Gauge} />
-            <Info title="CONTROLLED" body="Designed for clean drag movement instead of random numbers." icon={Check} />
-            <Info title="PERSONAL" body="One calibration flow for your own setup and play style." icon={Sparkles} />
           </div>
         </section>
       </main>
@@ -125,21 +112,23 @@ function Landing() {
   );
 }
 
-function MiniRow({ label, value }: { label: string; value: string }) {
+function Metric({ icon: Icon, value, label }: { icon: any; value: string; label: string }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-white/[.06] bg-white/[.018] px-4 py-3">
-      <span className="text-[8px] tracking-[.18em] text-white/25">{label}</span>
-      <span className="text-[9px] tracking-[.14em] text-white/55">{value}</span>
+    <div className="flex items-center gap-3 px-4 py-5 first:pl-0">
+      <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />
+      <div>
+        <p className="text-[9px] font-medium tracking-[.16em] text-white/65">{value}</p>
+        <p className="mt-1 text-[8px] tracking-[.16em] text-white/25">{label}</p>
+      </div>
     </div>
   );
 }
 
-function Info({ title, body, icon: Icon }: { title: string; body: string; icon: any }) {
+function DataRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-[#080808] px-6 py-8 sm:px-8">
-      <Icon className="h-4 w-4 text-primary" />
-      <p className="display mt-5 text-sm tracking-[.18em]">{title}</p>
-      <p className="mt-2 max-w-sm text-xs leading-5 text-white/30">{body}</p>
+    <div className="flex items-center justify-between rounded-xl border border-white/[.06] bg-white/[.018] px-4 py-3.5">
+      <span className="text-[8px] tracking-[.18em] text-white/25">{label}</span>
+      <span className="text-[9px] tracking-[.14em] text-white/55">{value}</span>
     </div>
   );
 }
