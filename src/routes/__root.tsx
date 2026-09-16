@@ -11,9 +11,8 @@ import { useEffect, type ReactNode } from "react";
 
 import { I18nProvider } from "@/lib/i18n";
 import { AudioProvider } from "@/lib/audio";
-
 import { Toaster } from "@/components/ui/sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -124,11 +123,16 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
+    // Preview builds should still render when Supabase environment variables
+    // have not been added to the Preview environment yet.
+    if (!isSupabaseConfigured()) return;
+
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });
+
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
 
