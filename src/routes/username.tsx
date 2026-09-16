@@ -1,11 +1,14 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { FormEvent, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, UserRound } from "lucide-react";
-import { useState } from "react";
 import { toast } from "sonner";
 import { Field, Logo, NeonButton, Panel, inputClass } from "@/components/dx";
 import { LanguageMenu } from "@/lib/i18n";
+import { saveUsername } from "@/lib/username.functions";
 
 export const Route = createFileRoute("/username")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Your Username — DRAG X" },
@@ -17,16 +20,31 @@ export const Route = createFileRoute("/username")({
 
 function UsernamePage() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("");
+  const save = useServerFn(saveUsername);
+  const [username, setUsername] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return window.sessionStorage.getItem("dragx.username") ?? "";
+  });
+  const [busy, setBusy] = useState(false);
 
-  function continueToPremium() {
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     const value = username.trim();
-    if (value.length < 3) {
-      toast.error("Enter at least 3 characters for your username.");
+    if (!/^[A-Za-z0-9_ .-]{3,24}$/.test(value)) {
+      toast.error("Use 3–24 letters, numbers, spaces, dots, hyphens or underscores.");
       return;
     }
-    sessionStorage.setItem("dragx.username", value);
-    void navigate({ to: "/premium" });
+
+    setBusy(true);
+    try {
+      await save({ data: { username: value } });
+      window.sessionStorage.setItem("dragx.username", value);
+      await navigate({ to: "/premium" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save your username.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -47,7 +65,7 @@ function UsernamePage() {
             Choose the username you want attached to your DRAG X calibration.
           </p>
 
-          <div className="mt-7">
+          <form onSubmit={submit} className="mt-7">
             <Field label="Username">
               <input
                 className={inputClass}
@@ -56,21 +74,22 @@ function UsernamePage() {
                 autoFocus
                 placeholder="Enter your username"
                 onChange={(event) => setUsername(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") continueToPremium();
-                }}
               />
             </Field>
-          </div>
 
-          <NeonButton className="mt-5 w-full" onClick={continueToPremium}>
-            CONTINUE TO PREMIUM
-            <ArrowRight className="h-4 w-4" />
-          </NeonButton>
+            <NeonButton className="mt-5 w-full" disabled={busy}>
+              {busy ? "SAVING…" : "CONTINUE TO PREMIUM"}
+              <ArrowRight className="h-4 w-4" />
+            </NeonButton>
+          </form>
 
-          <Link to="/" className="mt-5 block text-center text-xs text-muted-foreground transition hover:text-white">
+          <button
+            type="button"
+            onClick={() => navigate({ to: "/" })}
+            className="mt-5 block w-full text-center text-xs text-muted-foreground transition hover:text-white"
+          >
             Back to Drag X
-          </Link>
+          </button>
         </Panel>
       </main>
     </div>
