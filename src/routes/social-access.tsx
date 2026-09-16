@@ -9,12 +9,164 @@ import { PLATFORM_ACTION } from "@/lib/access-client";
 import { LanguageMenu, useI18n } from "@/lib/i18n";
 import { publicConfigQuery, socialLinksQuery } from "@/lib/public-config";
 
-export const Route=createFileRoute("/social-access")({ssr:false,head:()=>({meta:[{title:"Social Access — DRAG X"},{name:"description",content:"Complete the DRAG X social access step to enter your access key."}]}),component:SocialAccessPage});
-function SocialAccessPage(){const navigate=useNavigate();const {t}=useI18n();const {data:config,isLoading:configLoading}=useQuery(publicConfigQuery);const {data:links,isLoading:linksLoading}=useQuery(socialLinksQuery);const [opened,setOpened]=useState<string[]>([]);const [verifying,setVerifying]=useState(false);const [seconds,setSeconds]=useState(8);
-useEffect(()=>{if(!verifying)return;if(seconds<=0){navigate({to:"/access-key",replace:true});return;}const i=setTimeout(()=>setSeconds(s=>s-1),1000);return()=>clearTimeout(i);},[verifying,seconds,navigate]);
-useEffect(()=>{if(!configLoading&&config&&!config.app.bypass_premium_enabled)navigate({to:"/premium",replace:true});},[config,configLoading,navigate]);
-function open(id:string,url:string){window.open(url,"_blank","noopener,noreferrer");setOpened(v=>v.includes(id)?v:[...v,id]);}
-function continueToKey(){if(!links?.length){navigate({to:"/access-key"});return;}if(opened.length<links.length){toast.error("Open each social channel first.");return;}setVerifying(true);}
-if(configLoading||linksLoading)return <div className="min-h-screen bg-background"><header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo/><LanguageMenu/></header><main className="mx-auto max-w-3xl px-4 py-24 text-center"><p className="text-xs tracking-[.3em] text-muted-foreground">LOADING ACCESS</p></main></div>;
-if(!config?.app.bypass_premium_enabled)return null;
-return <div className="min-h-screen bg-background"><header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo/><LanguageMenu/></header><main className="mx-auto max-w-4xl px-4 pb-20"><div className="mx-auto max-w-2xl text-center"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.07] shadow-[0_0_45px_rgba(255,115,0,.12)]"><KeyRound className="h-7 w-7 text-primary"/></div><p className="mt-7 text-[10px] font-semibold tracking-[.35em] text-primary">DRAG X · SOCIAL ACCESS</p><h1 className="display mt-3 text-3xl tracking-widest text-white sm:text-4xl">{t("social.title")}</h1><p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-muted-foreground">{t("social.body")}</p></div><div className="mx-auto mt-9 grid max-w-3xl gap-4 sm:grid-cols-2">{(links??[]).map((link,index)=>{const done=opened.includes(link.id);return <Panel key={link.id} className={`group relative overflow-hidden p-5 transition ${done?"border-primary/35":"hover:border-white/20"}`}><div className="flex items-center gap-4"><div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[.03]"><PlatformLogo platform={link.platform} className="h-7 w-7 text-primary"/></div><div className="min-w-0 flex-1"><p className="text-[9px] tracking-[.25em] text-muted-foreground">CHANNEL {String(index+1).padStart(2,"0")}</p><p className="display mt-1 truncate text-base tracking-wider text-white">{link.label??link.platform}</p></div>{done?<CheckCircle2 className="h-5 w-5 shrink-0 text-primary"/>:null}</div><NeonButton className="mt-5 w-full" onClick={()=>open(link.id,link.url)}>{link.action_text||PLATFORM_ACTION[link.platform]||"OPEN CHANNEL"}<ExternalLink className="h-4 w-4"/></NeonButton></Panel>})}{(links??[]).length===0?<Panel className="sm:col-span-2 text-center"><p className="text-sm text-muted-foreground">{t("social.none")}</p></Panel>:null}</div><Panel className="mx-auto mt-6 max-w-3xl border-primary/15 bg-primary/[.025]"><div className="flex gap-4"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary"/><div><p className="text-sm font-semibold text-white">ACCESS KEY REQUIRED</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Open the configured channels above, then continue to the private key entry. Your key is verified server-side before calibration is unlocked.</p></div></div><NeonButton className="mt-5 w-full" disabled={verifying||Boolean(links?.length)&&opened.length<links.length} onClick={continueToKey}>{verifying?`CHECKING · ${seconds}s`:"CONTINUE TO ACCESS KEY"}<ArrowRight className="h-4 w-4"/></NeonButton></Panel></main></div>}
+export const Route = createFileRoute("/social-access")({
+  ssr: false,
+  head: () => ({ meta: [{ title: "Social Access — DRAG X" }, { name: "description", content: "Complete the DRAG X social access step to enter your access key." }] }),
+  component: SocialAccessPage,
+});
+
+function SocialAccessPage() {
+  const navigate = useNavigate();
+  const { t } = useI18n();
+  const { data: config, isLoading: configLoading } = useQuery(publicConfigQuery);
+  const { data: links, isLoading: linksLoading } = useQuery(socialLinksQuery);
+  const [opened, setOpened] = useState<string[]>([]);
+  const [verifying, setVerifying] = useState(false);
+  const [seconds, setSeconds] = useState(8);
+
+  useEffect(() => {
+    if (!verifying) return;
+    if (seconds <= 0) {
+      navigate({ to: "/access-key", replace: true });
+      return;
+    }
+    const timer = setTimeout(() => setSeconds((value) => value - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [verifying, seconds, navigate]);
+
+  useEffect(() => {
+    if (!configLoading && config && !config.app.bypass_premium_enabled) {
+      navigate({ to: "/premium", replace: true });
+    }
+  }, [config, configLoading, navigate]);
+
+  function openChannel(id: string, url: string) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    setOpened((current) => (current.includes(id) ? current : [...current, id]));
+  }
+
+  function continueToKey() {
+    if (!links?.length) {
+      navigate({ to: "/access-key" });
+      return;
+    }
+    if (opened.length < links.length) {
+      toast.error("Open every available channel before continuing.");
+      return;
+    }
+    setVerifying(true);
+  }
+
+  if (configLoading || linksLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
+          <Logo />
+          <LanguageMenu />
+        </header>
+        <main className="mx-auto max-w-3xl px-4 py-24 text-center">
+          <p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING ACCESS</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (!config?.app.bypass_premium_enabled) return null;
+
+  const activeLinks = links ?? [];
+  const progress = activeLinks.length ? Math.round((opened.length / activeLinks.length) * 100) : 100;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
+        <Logo />
+        <LanguageMenu />
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 pb-20 pt-5">
+        <section className="mx-auto max-w-3xl text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.06] shadow-[0_0_55px_rgba(255,115,0,.13)]">
+            <KeyRound className="h-7 w-7 text-primary" />
+          </div>
+          <p className="mt-7 text-[10px] font-bold tracking-[.38em] text-primary">DRAG X · PRIVATE ACCESS</p>
+          <h1 className="display mt-3 text-3xl tracking-[.12em] text-white sm:text-5xl">{t("social.title")}</h1>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">{t("social.body")}</p>
+        </section>
+
+        <section className="mx-auto mt-10 max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-white/[.018] p-5 shadow-2xl sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[10px] font-bold tracking-[.28em] text-primary">STEP 01</p>
+              <h2 className="display mt-1 text-lg tracking-wider text-white">CONNECT TO DRAG X</h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">Open the configured DRAG X channels below. Available channels are controlled by the administrator.</p>
+            </div>
+            <div className="min-w-[170px]">
+              <div className="mb-2 flex justify-between text-[10px] font-semibold tracking-wider text-muted-foreground">
+                <span>ACCESS PROGRESS</span><span className="text-primary">{progress}%</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          </div>
+
+          {activeLinks.length ? (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              {activeLinks.map((link, index) => {
+                const done = opened.includes(link.id);
+                return (
+                  <article
+                    key={link.id}
+                    className={`group relative overflow-hidden rounded-2xl border p-5 transition-all duration-200 ${done ? "border-primary/35 bg-primary/[.045]" : "border-white/10 bg-black/20 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-white/[.025]"}`}
+                  >
+                    <div className="absolute right-0 top-0 h-20 w-20 rounded-full bg-primary/[.05] blur-2xl transition group-hover:bg-primary/[.1]" />
+                    <div className="relative flex items-center gap-4">
+                      <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border ${done ? "border-primary/30 bg-primary/[.08]" : "border-white/10 bg-white/[.035]"}`}>
+                        <PlatformLogo platform={link.platform} className="h-7 w-7 text-primary" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[9px] font-semibold tracking-[.25em] text-muted-foreground">CHANNEL {String(index + 1).padStart(2, "0")}</p>
+                        <p className="display mt-1 truncate text-base tracking-wider text-white">{link.label ?? link.platform}</p>
+                        <p className="mt-1 text-[11px] text-muted-foreground">Official DRAG X channel</p>
+                      </div>
+                      {done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" /> : <span className="h-2 w-2 shrink-0 rounded-full bg-white/20" />}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openChannel(link.id, link.url)}
+                      className="relative mt-5 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[.035] px-4 py-3 text-left transition hover:border-primary/30 hover:bg-primary/[.055]"
+                    >
+                      <span className="text-xs font-bold tracking-wider text-white">{link.action_text || PLATFORM_ACTION[link.platform] || "OPEN CHANNEL"}</span>
+                      <ExternalLink className="h-4 w-4 text-primary" />
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <Panel className="mt-6 text-center">
+              <p className="text-sm text-muted-foreground">{t("social.none")}</p>
+            </Panel>
+          )}
+        </section>
+
+        <section className="mx-auto mt-5 max-w-4xl rounded-2xl border border-primary/20 bg-primary/[.035] p-5 sm:p-6">
+          <div className="flex gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/[.07]">
+              <ShieldCheck className="h-5 w-5 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold tracking-[.28em] text-primary">STEP 02</p>
+              <p className="mt-1 text-sm font-semibold text-white">ACCESS KEY VERIFICATION</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">Once every configured channel has been opened, continue to the private access-key screen. The key is verified server-side before calibration access is granted.</p>
+            </div>
+          </div>
+          <NeonButton className="mt-5 w-full" disabled={verifying || (activeLinks.length > 0 && opened.length < activeLinks.length)} onClick={continueToKey}>
+            {verifying ? `VERIFYING · ${seconds}s` : "CONTINUE TO ACCESS KEY"}
+            <ArrowRight className="h-4 w-4" />
+          </NeonButton>
+        </section>
+      </main>
+    </div>
+  );
+}
