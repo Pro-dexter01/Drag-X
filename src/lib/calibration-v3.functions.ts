@@ -5,5 +5,18 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => calibrateV3Schema.parse(input))
   .handler(async ({ data }) => {
     const { runCalibrationV3: run } = await import("./calibration-v3.server");
-    return run({ device:data.device, platform:data.platform, ramGb:data.ramGb, refreshHz:data.refreshHz, accessKey:data.key, username:data.username });
+    return run({
+      device:data.device,
+      platform:data.platform,
+      ramGb:data.ramGb,
+      refreshHz:data.refreshHz,
+      smallestWidth:data.smallestWidth,
+      dpi:data.dpi,
+      resolutionWidth:data.resolutionWidth,
+      resolutionHeight:data.resolutionHeight,
+      fpsMode:data.fpsMode,
+      aimPrecision:data.aimPrecision,
+      accessKey:data.key,
+      username:data.username,
+    });
   });
