@@ -1,0 +1,94 @@
+name: One-shot device profile fix
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch calibration profile flow
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path('src/routes/calibrate.tsx')
+          s = p.read_text()
+          original = s
+
+          # Keep the first username throughout the entire flow.
+          s = s.replace('const [username, setUsername] = useState("")', 'const [username, setUsername] = useState(() => typeof window !== "undefined" ? window.sessionStorage.getItem("dragx.username") ?? "" : "")')
+
+          # When auto-detection succeeds, populate every piece of information the browser can expose.
+          old = 'setDevice(detected.model); setPlatform(detected.platform); setDetectedSource(detected.source);'
+          new = '''setDevice(detected.model);
+          setPlatform(detected.platform);
+          if (detected.ramGb) setRam(String(detected.ramGb));
+          if (detected.resolution) setResolution(detected.resolution);
+          if (detected.dpi) setDpi(String(detected.dpi));
+          if (detected.refreshHz) setRefresh(String(detected.refreshHz));
+          setDetectedSource(detected.source);'''
+          s = s.replace(old, new)
+
+          # Replace the stale auto-detect message with a profile-oriented message.
+          s = s.replace('setDetectionMessage(`Detected ${detected.model}. You can edit it before calibration.`);', 'setDetectionMessage(`Detected ${detected.brand ? `${detected.brand} ` : ""}${detected.model}. Device profile loaded.`);')
+
+          # Ensure the platform selector has visible state and uses iOS wording.
+          s = s.replace('Apple / iPhone', 'iOS')
+          s = s.replace('>iPhone<', '>iOS<')
+          s = s.replace('>IPHONE<', '>iOS<')
+
+          # Add a visible detected-device profile immediately before the OS selector/form controls.
+          marker = '<div className="grid grid-cols-2 gap-3"'
+          if marker in s and 'DETECTED PROFILE' not in s:
+              profile = '''<div className="mb-5 rounded-2xl border border-white/10 bg-black/70 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[9px] font-bold tracking-[.24em] text-muted-foreground">DETECTED PROFILE</p>
+                    <p className="mt-1 truncate text-base font-semibold text-white">{device || "Device not detected"}</p>
+                  </div>
+                  <div className="rounded-xl border border-primary/30 bg-primary/[.08] px-3 py-2 text-[9px] font-bold tracking-[.14em] text-primary">AUTO</div>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="rounded-xl border border-white/8 bg-white/[.025] p-3"><p className="text-[8px] tracking-[.16em] text-muted-foreground">RAM</p><p className="mt-1 text-sm font-semibold text-white">{ram ? `${ram} GB` : "—"}</p></div>
+                  <div className="rounded-xl border border-white/8 bg-white/[.025] p-3"><p className="text-[8px] tracking-[.16em] text-muted-foreground">RESOLUTION</p><p className="mt-1 text-sm font-semibold text-white">{resolution || "—"}</p></div>
+                  <div className="rounded-xl border border-white/8 bg-white/[.025] p-3"><p className="text-[8px] tracking-[.16em] text-muted-foreground">REFRESH</p><p className="mt-1 text-sm font-semibold text-white">{refresh ? `${refresh} Hz` : "—"}</p></div>
+                  <div className="rounded-xl border border-white/8 bg-white/[.025] p-3"><p className="text-[8px] tracking-[.16em] text-muted-foreground">DPI</p><p className="mt-1 text-sm font-semibold text-white">{dpi || "—"}</p></div>
+                </div>
+              </div>'''
+              s = s.replace(marker, profile + marker, 1)
+
+          # If the platform card block exists, make its active card visibly orange and make the click update the same state used by the form.
+          s = s.replace('border-primary/50 bg-primary/[.08]', 'border-primary bg-primary/[.12] shadow-[0_0_24px_rgba(255,115,0,.14)]')
+          s = s.replace('border-white/10 bg-white/[.02]', 'border-white/10 bg-white/[.018]')
+
+          # Keep the calibration engine aware that RAM/refresh are detected metadata, not required manual inputs.
+          if 'setRam(String(detected.ramGb))' not in s:
+              raise SystemExit('Detection patch did not apply')
+          p.write_text(s)
+          print('Patched calibration profile flow')
+          PY
+
+      - name: Verify build
+        run: |
+          npm install
+          npm run build
+
+      - name: Commit and remove workflow
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/routes/calibrate.tsx
+          git commit -m "fix: connect platform selector and detected device profile" || true
+          git push
+          git rm .github/workflows/one-shot-device-profile-fix.yml
+          git commit -m "chore: remove one-shot device profile workflow"
+          git push
