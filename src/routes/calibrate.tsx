@@ -11,7 +11,7 @@ import { downloadExternalSettings, publicRecommendedSettings } from "@/lib/exter
 import type { CalibrationResult, DevicePlatform } from "@/lib/engine-v3";
 import { detectDevice } from "@/lib/device-detection";
 import { LanguageMenu } from "@/lib/i18n";
-import { FeatureMenu } from "@/components/feature-menu";
+import { AppHeader } from "@/components/app-header";
 
 export const Route = createFileRoute("/calibrate")({ ssr: false, head: () => ({ meta: [{ title: "DRAG X Calibration Engine" }, { name: "description", content: "Hardware-aware Free Fire sensitivity calibration." }] }), component: CalibratePage });
 
@@ -98,7 +98,7 @@ function CalibratePage() {
   async function getFile(id: string) { if (!accessKey) return; try { const r = await download({ data: { key: accessKey, fileId: id } }); window.location.assign(r.url); } catch (e) { toast.error(e instanceof Error ? e.message : "Download unavailable"); } }
   function copy() { if (!result) return; const s = result.sensitivity; navigator.clipboard.writeText([`DRAG X — ${result.device}`, `General: ${s.general}`, `Red Dot: ${s.red_dot}`, `2X Scope: ${s.scope_2x}`, `4X Scope: ${s.scope_4x}`, `Sniper Scope: ${s.sniper}`, `Free Look: ${s.free_look}`, `Aim Precision: ${result.aim_precision}`, `FPS baseline: ${result.fps_recommendation.recommended}`].join("\n")).then(() => toast.success("Settings copied.")); }
 
-  return <div className="min-h-screen bg-background"><header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo /><div className="flex items-center gap-2"><FeatureMenu /><LanguageMenu /></div></header><main className="mx-auto max-w-4xl px-4 pb-20">
+  return <div className="min-h-screen bg-background"><AppHeader /><main className="mx-auto max-w-4xl px-4 pb-20">
     {checking ? <Panel className="mx-auto max-w-3xl text-center"><div className="flex flex-col items-center gap-4 py-10"><Zap className="h-8 w-8 animate-pulse text-primary" /><p className="text-[10px] font-bold tracking-[.3em] text-primary">DRAG X CALIBRATION ENGINE</p><p className="text-xs text-muted-foreground">VERIFYING CALIBRATION ACCESS…</p></div></Panel> : !active ? null : running ? <CalibrationReveal result={result} device={device} platform={platform} /> : result ? <Result result={result} notice={notice} files={files} loadingFiles={loadingFiles} onDownload={getFile} onCopy={copy} onReset={() => { setResult(null); setFiles([]); }} aim={aim} setAim={setAim} headshot={headshot} setHeadshot={setHeadshot} comment={comment} setComment={setComment} onFeedback={sendFeedback} /> : <CalibrationForm {...{ plan, expiresAt, now, username, setUsername, device, setDevice, platform, setPlatform, ram, setRam, refresh, setRefresh, resolution, setResolution, smallestWidth, setSmallestWidth, dpi, setDpi, fpsMode, setFpsMode, aimPrecision, setAimPrecision, run, autoDetect, autoDetecting, detectedSource, detectionMessage, dragProfile }} />}
   </main></div>;
 }

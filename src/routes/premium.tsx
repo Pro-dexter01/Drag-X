@@ -3,7 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check, KeyRound, LockKeyhole, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/dx";
-import { LanguageMenu } from "@/lib/i18n";
+import { AppHeader } from "@/components/app-header";
 import { PLANS, formatPrice, publicConfigQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/premium")({
@@ -27,7 +27,7 @@ function PremiumPage() {
   return (
     <div className="min-h-screen overflow-hidden bg-[#050505] text-white">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,92,0,.14),transparent_34%)]" />
-      <header className="relative mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8"><Logo /><LanguageMenu /></header>
+      <AppHeader />
       <main className="relative mx-auto max-w-6xl px-5 pb-20 sm:px-8">
         <section className="mx-auto max-w-3xl pt-10 text-center sm:pt-16">
           <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[.06] px-4 py-2 text-[10px] font-semibold tracking-[.22em] text-primary"><Sparkles className="h-3.5 w-3.5" /> DRAG X PREMIUM</div>

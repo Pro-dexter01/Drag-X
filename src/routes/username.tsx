@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Field, Logo, NeonButton, Panel, inputClass } from "@/components/dx";
-import { LanguageMenu } from "@/lib/i18n";
+import { AppHeader } from "@/components/app-header";
 import { saveUsername } from "@/lib/username.functions";
 
 export const Route = createFileRoute("/username")({
