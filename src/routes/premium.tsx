@@ -2,40 +2,25 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check, KeyRound, LockKeyhole, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Logo, NeonButton } from "@/components/dx";
-import { LanguageMenu, useI18n } from "@/lib/i18n";
+import { Logo } from "@/components/dx";
+import { LanguageMenu } from "@/lib/i18n";
 import { PLANS, formatPrice, publicConfigQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/premium")({
-  head: () => ({
-    meta: [
-      { title: "Premium — DRAG X" },
-      { name: "description", content: "Unlock advanced DRAG X Free Fire sensitivity calibration." },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Premium — DRAG X" }, { name: "description", content: "Unlock advanced DRAG X Free Fire sensitivity calibration." }] }),
   component: PremiumPage,
 });
 
-const FEATURES = [
-  "Device-aware calibration",
-  "Hardware-specific sensitivity",
-  "Personalized recommendations",
-  "Advanced calibration feedback",
-  "Automatic premium expiry",
-];
+const FEATURES = ["Device-aware calibration", "Hardware-specific sensitivity", "Personalized recommendations", "Advanced calibration feedback", "Automatic premium expiry"];
 
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
-  const { t } = useI18n();
 
   function contact(plan: (typeof PLANS)[number], price: string) {
     const number = data?.pricing.whatsapp_number ?? "";
     if (!number) return toast.error("Purchase contact is not configured yet.");
     const message = (data?.pricing.purchase_message || "DRAG X — I want the {plan} premium plan ({price}). Please send my payment instructions.")
-      .replaceAll("{plan}", plan.label)
-      .replaceAll("{price}", price)
-      .replaceAll("{user}", "DRAG X user")
-      .replaceAll("{duration}", plan.duration);
+      .replaceAll("{plan}", plan.label).replaceAll("{price}", price).replaceAll("{user}", "DRAG X user").replaceAll("{duration}", plan.duration);
     window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   }
 
@@ -63,9 +48,9 @@ function PremiumPage() {
         </section>
         <section className="mt-7 grid gap-4 sm:grid-cols-3">{[[ShieldCheck, "DEVICE-AWARE", "Calibration uses your device profile."], [LockKeyhole, "CONTROLLED ACCESS", "Premium activates only after confirmation."], [Check, "CLEAR EXPIRY", "Your access automatically expires when due."]].map(([Icon, title, copy]) => { const I = Icon as typeof ShieldCheck; return <div key={String(title)} className="rounded-2xl border border-white/8 bg-white/[.02] p-5"><I className="h-5 w-5 text-primary" /><p className="mt-4 text-[10px] font-black tracking-[.18em] text-white/55">{title as string}</p><p className="mt-2 text-xs leading-5 text-white/35">{copy as string}</p></div>; })}</section>
         {(data?.pricing.payment_instructions || data?.pricing.bank_details || data?.pricing.payment_links) && <section className="mt-10 rounded-3xl border border-white/10 bg-white/[.02] p-6 sm:p-8"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><LockKeyhole className="h-4 w-4" /></div><div><h2 className="text-sm font-bold tracking-widest">PAYMENT INFORMATION</h2><p className="mt-1 text-xs text-white/35">Follow the configured payment instructions after selecting a plan.</p></div></div><div className="mt-6 grid gap-5 md:grid-cols-2">{data?.pricing.payment_instructions && <div><p className="text-[10px] font-bold tracking-widest text-primary">INSTRUCTIONS</p><p className="mt-2 whitespace-pre-line text-sm leading-6 text-white/55">{data.pricing.payment_instructions}</p></div>}{data?.pricing.bank_details && <div><p className="text-[10px] font-bold tracking-widest text-primary">BANK / TRANSFER</p><p className="mt-2 whitespace-pre-line text-sm leading-6 text-white/55">{data.pricing.bank_details}</p></div>}{data?.pricing.payment_links && <div className="md:col-span-2"><p className="text-[10px] font-bold tracking-widest text-primary">PAYMENT LINKS</p><p className="mt-2 break-words whitespace-pre-line text-sm leading-6 text-white/55">{data.pricing.payment_links}</p></div>}</div></section>}
-        <section className="mt-10 flex flex-col items-center gap-4 text-center">
-          {data?.app.bypass_premium_enabled && <Link to="/bypass" className="group inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[.04] px-6 py-3 text-xs font-bold tracking-[.12em] text-primary transition hover:border-primary/50 hover:bg-primary/10"><KeyRound className="h-4 w-4" /> BYPASS PREMIUM <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>}
-          <p className="text-xs text-white/35">Use bypass access to continue through social access and access-key verification.</p>
+        <section className="mt-14 flex flex-col items-center gap-4 border-t border-white/[.07] pt-10 text-center">
+          <Link to="/bypass" className="group inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/[.06] px-7 py-4 text-xs font-black tracking-[.16em] text-primary transition hover:border-primary/70 hover:bg-primary/10"><KeyRound className="h-4 w-4" /> BYPASS PREMIUM <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
+          <p className="text-xs text-white/30">Use bypass access to continue through social access and access-key verification.</p>
         </section>
       </main>
     </div>
