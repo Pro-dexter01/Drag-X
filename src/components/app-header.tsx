@@ -1,8 +1,11 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import { BookOpen, Gauge, Menu, Target, X } from "lucide-react";
-import { useState } from "react";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { BookOpen, Gauge, LockKeyhole, Menu, Target, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/dx";
 import { LanguageMenu } from "@/lib/i18n";
+import { checkAccessKey } from "@/lib/access.functions";
+import { clearStoredAccessKey, getStoredAccessKey, getStoredAccessSession } from "@/lib/access-client";
 
 const items = [
   { to: "/username", label: "Calibration", icon: Gauge },
@@ -13,17 +16,55 @@ const items = [
 
 export function AppHeader() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [credentials, setCredentials] = useState(() => ({ key: getStoredAccessKey(), session: getStoredAccessSession() }));
+  const check = useQuery({
+    queryKey: ["access-status", credentials.key, credentials.session],
+    enabled: Boolean(credentials.key && credentials.session),
+    queryFn: async () => checkAccessKey({ data: { key: credentials.key!, sessionToken: credentials.session! } }),
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
+  });
+  const unlocked = check.data?.active === true;
+
+  useEffect(() => {
+    if (check.data && !check.data.active) {
+      clearStoredAccessKey();
+      setCredentials({ key: null, session: null });
+    }
+  }, [check.data]);
+
+  function openItem(to: string) {
+    setOpen(false);
+    if (!unlocked) {
+      navigate({ to: "/premium" });
+      return;
+    }
+    navigate({ to });
+  }
+
   const activePath = location.pathname;
+  const renderItem = ({ to, label, icon: Icon }: (typeof items)[number], mobile = false) => {
+    const active = activePath === to || (to === "/username" && ["/username", "/premium", "/calibrate"].includes(activePath)) || (to === "/tools" && ["/tools", "/weapon-stats", "/skill-combos", "/name-generator", "/guides"].includes(activePath));
+    const className = mobile
+      ? `flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] transition ${unlocked ? "text-white/55 hover:bg-primary/[.07] hover:text-primary" : "text-white/25"}`
+      : `inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] transition ${unlocked ? (active ? "bg-primary/10 text-primary" : "text-white/40 hover:bg-white/[.04] hover:text-white") : "text-white/25"}`;
+    if (!unlocked) return <button key={to} type="button" onClick={() => openItem(to)} className={className}><Icon className="h-4 w-4" />{label}<LockKeyhole className="ml-auto h-3 w-3" /></button>;
+    if (mobile) return <Link key={to} to={to} onClick={() => setOpen(false)} className={className}><Icon className="h-4 w-4" />{label}</Link>;
+    return <Link key={to} to={to} className={className}><Icon className="h-3.5 w-3.5" />{label}</Link>;
+  };
+
   return <header className="sticky top-3 z-50 mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#090909]/90 px-3 py-2.5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:px-4">
     <Logo />
     <nav className="hidden items-center gap-1 rounded-xl border border-white/[.07] bg-white/[.025] p-1 lg:flex" aria-label="DRAG X navigation">
-      {items.map(({ to, label, icon: Icon }) => { const active = activePath === to || (to === "/username" && ["/username", "/premium", "/calibrate"].includes(activePath)) || (to === "/tools" && ["/tools", "/weapon-stats", "/skill-combos", "/name-generator", "/guides"].includes(activePath)); return <Link key={to} to={to} className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] transition ${active ? "bg-primary/10 text-primary" : "text-white/40 hover:bg-white/[.04] hover:text-white"}`}><Icon className="h-3.5 w-3.5" />{label}</Link>; })}
+      {items.map(item => renderItem(item))}
     </nav>
     <div className="flex items-center gap-2">
       <div className="relative lg:hidden">
         <button type="button" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(v => !v)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/60 hover:text-white">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU</button>
-        {open && <div className="absolute right-0 top-11 w-52 rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-2xl">{items.map(({ to, label, icon: Icon }) => <Link key={to} to={to} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-white/55 hover:bg-primary/[.07] hover:text-primary"><Icon className="h-4 w-4" />{label}</Link>)}</div>}
+        {open && <div className="absolute right-0 top-11 w-56 rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-2xl">{items.map(item => renderItem(item, true))}</div>}
       </div>
       <LanguageMenu />
     </div>
