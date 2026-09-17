@@ -14,11 +14,8 @@ is `src/routes/__root.tsx`.
 | `users/index.tsx` | `/users` |
 | `users/$id.tsx` | `/users/:id` (dynamic — bare `$`, no curly braces) |
 | `posts/{-$category}.tsx` | `/posts/:category?` (optional segment) |
-| `files/$.tsx` | `/files/*` (splat — read via `_splat` param, never `*`) |
-| `_layout.tsx` | layout route (renders children via `<Outlet />`) |
+| `files/$.tsx` | `/files/*` (splat — read via `_splat`, never `*`) |
 | `_layout.tsx` | layout route (renders children via `<Outlet />`) |
 | `__root.tsx` | app shell — wraps every page; preserve `<Outlet />` |
 
 Drag X also uses file-based feature routes such as `/drag-test` and `/training`.
-
-`routeTree.gen.ts` is auto-generated. Don't edit it by hand.
