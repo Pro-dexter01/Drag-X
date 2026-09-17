@@ -33,5 +33,5 @@ function RootShell({ children }: { children: ReactNode }) { return <html lang="e
 function RootComponent() {
   const { queryClient } = Route.useRouteContext(); const router = useRouter();
   useEffect(() => { if (!isSupabaseConfigured()) return; const { data } = supabase.auth.onAuthStateChange((event) => { if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return; router.invalidate(); if (event !== "SIGNED_OUT") queryClient.invalidateQueries(); }); return () => data.subscription.unsubscribe(); }, [router, queryClient]);
-  return <QueryClientProvider client={queryClient}><I18nProvider><AudioProvider><Outlet /></AudioProvider></I18nProvider><Toaster position="top-center" /></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><AudioProvider><Outlet /></AudioProvider></I18nProvider><Toaster position="bottom-right" /></QueryClientProvider>;
 }
