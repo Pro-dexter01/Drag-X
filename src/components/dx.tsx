@@ -1,40 +1,58 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-
 import { cn } from "@/lib/utils";
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, showName = true }: { className?: string; showName?: boolean }) {
   return (
     <Link
       to="/"
-      className={cn("group inline-flex h-11 w-11 select-none items-center justify-center", className)}
+      className={cn("group inline-flex items-center gap-2.5 select-none", className)}
       aria-label="DRAG X"
     >
       <svg
-        viewBox="0 0 64 64"
-        role="img"
+        viewBox="0 0 72 72"
         aria-hidden="true"
-        className="h-full w-full overflow-visible drop-shadow-[0_0_12px_var(--color-neon)] transition-all duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_20px_var(--color-neon)]"
+        className="h-11 w-11 shrink-0 overflow-visible transition-transform duration-300 group-hover:scale-105"
       >
         <defs>
-          <linearGradient id="drag-x-icon" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="currentColor" />
-            <stop offset="0.5" stopColor="var(--color-neon-soft)" />
-            <stop offset="1" stopColor="currentColor" />
+          <linearGradient id="dx-logo-gradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ff4d00" />
+            <stop offset="0.5" stopColor="#ff8a00" />
+            <stop offset="1" stopColor="#ffd166" />
           </linearGradient>
+          <filter id="dx-logo-glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="2.8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
         <path
-          d="M10 10h18c12.7 0 22 8.7 22 22s-9.3 22-22 22H10V10Zm10 9v26h8c7 0 12-5 12-13s-5-13-12-13h-8Z"
-          fill="url(#drag-x-icon)"
+          d="M8 23 L27 24 L36 33 L45 24 L64 23 L49 38 L61 51 L43 49 L36 42 L29 49 L11 51 L23 38 Z"
+          fill="url(#dx-logo-gradient)"
+          filter="url(#dx-logo-glow)"
         />
         <path
-          d="M39 10h11l-8.5 14.2L52 34.5 43.5 49 36 36.2l-7.5 12.8H17l13-22.1L20 10h11l5.5 9.6L39 10Z"
+          d="M17 20 Q36 5 57 17 Q66 22 64 35 Q62 51 43 57 Q24 62 10 51"
           fill="none"
-          stroke="var(--color-neon-soft)"
+          stroke="url(#dx-logo-gradient)"
           strokeWidth="3.5"
-          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <path
+          d="M16 21 L28 22 M56 17 L62 21"
+          stroke="#ffd166"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          opacity=".9"
         />
       </svg>
+      {showName ? (
+        <span className="display text-lg font-bold tracking-[0.18em] text-foreground">
+          DRAG <span className="text-primary">X</span>
+        </span>
+      ) : null}
     </Link>
   );
 }
