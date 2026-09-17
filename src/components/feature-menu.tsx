@@ -11,6 +11,7 @@ const items = [
 export function FeatureMenu() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  if (location.pathname.startsWith("/admin")) return null;
   return <div className="relative">
     <button type="button" aria-label="Open DRAG X menu" onClick={() => setOpen(v => !v)} className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[.035] px-3 text-[9px] font-bold tracking-[.18em] text-white/60 transition hover:border-primary/30 hover:text-white sm:hidden">
       {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU
