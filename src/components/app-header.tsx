@@ -14,6 +14,17 @@ const items = [
   { to: "/tools", label: "Tools", icon: BookOpen },
 ] as const;
 
+const protectedPaths = new Set([
+  "/calibrate",
+  "/drag-test",
+  "/training",
+  "/tools",
+  "/weapon-stats",
+  "/skill-combos",
+  "/name-generator",
+  "/guides",
+]);
+
 export function AppHeader() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -36,6 +47,17 @@ export function AppHeader() {
     }
   }, [check.data]);
 
+  useEffect(() => {
+    if (!protectedPaths.has(location.pathname)) return;
+    if (!credentials.key || !credentials.session) {
+      void navigate({ to: "/premium", replace: true });
+      return;
+    }
+    if (!check.isPending && check.data && !check.data.active) {
+      void navigate({ to: "/premium", replace: true });
+    }
+  }, [location.pathname, credentials.key, credentials.session, check.isPending, check.data, navigate]);
+
   function openItem(to: string) {
     setOpen(false);
     if (!unlocked) {
@@ -56,7 +78,7 @@ export function AppHeader() {
     return <Link key={to} to={to} className={className}><Icon className="h-3.5 w-3.5" />{label}</Link>;
   };
 
-  return <header className="sticky top-3 z-50 mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#090909]/90 px-3 py-2.5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:px-4">
+  return <header className="sticky top-3 z-50 mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#090909]/90 px-3 py-2.5 shadow-2xl shadow-black/30 sm:px-4">
     <Logo />
     <nav className="hidden items-center gap-1 rounded-xl border border-white/[.07] bg-white/[.025] p-1 lg:flex" aria-label="DRAG X navigation">
       {items.map(item => renderItem(item))}
