@@ -9,45 +9,12 @@ export function Logo({ className, showName = true }: { className?: string; showN
       className={cn("group inline-flex items-center gap-2.5 select-none", className)}
       aria-label="DragX"
     >
-      <svg
-        viewBox="0 0 72 72"
+      <img
+        src="/favicon.svg"
+        alt=""
         aria-hidden="true"
-        className="h-11 w-11 shrink-0 overflow-visible transition-transform duration-300 group-hover:scale-105"
-      >
-        <defs>
-          <linearGradient id="dx-logo-gradient" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#ff4d00" />
-            <stop offset="0.5" stopColor="#ff8a00" />
-            <stop offset="1" stopColor="#ffd166" />
-          </linearGradient>
-          <filter id="dx-logo-glow" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="2.8" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <path
-          d="M8 23 L27 24 L36 33 L45 24 L64 23 L49 38 L61 51 L43 49 L36 42 L29 49 L11 51 L23 38 Z"
-          fill="url(#dx-logo-gradient)"
-          filter="url(#dx-logo-glow)"
-        />
-        <path
-          d="M17 20 Q36 5 57 17 Q66 22 64 35 Q62 51 43 57 Q24 62 10 51"
-          fill="none"
-          stroke="url(#dx-logo-gradient)"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M16 21 L28 22 M56 17 L62 21"
-          stroke="#ffd166"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          opacity=".9"
-        />
-      </svg>
+        className="h-11 w-11 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105"
+      />
       {showName ? (
         <span className="display flex items-baseline text-foreground font-black tracking-[0.04em]">
           <span className="text-[25px] leading-none">D</span>
