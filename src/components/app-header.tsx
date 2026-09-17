@@ -1,0 +1,38 @@
+import { Link, useLocation } from "@tanstack/react-router";
+import { ChevronDown, Gauge, Menu, Target, X } from "lucide-react";
+import { useState } from "react";
+import { Logo } from "@/components/dx";
+import { LanguageMenu } from "@/lib/i18n";
+
+const items = [
+  { to: "/username", label: "Calibration", icon: Gauge },
+  { to: "/drag-test", label: "Drag Test", icon: Target },
+  { to: "/training", label: "Training", icon: Target },
+] as const;
+
+export function AppHeader() {
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const activePath = location.pathname;
+
+  return (
+    <header className="sticky top-3 z-50 mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#090909]/90 px-3 py-2.5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:px-4">
+      <Logo />
+      <nav className="hidden items-center gap-1 rounded-xl border border-white/[.07] bg-white/[.025] p-1 md:flex" aria-label="DRAG X navigation">
+        {items.map(({ to, label, icon: Icon }) => {
+          const active = activePath === to || (to === "/username" && ["/username", "/premium", "/calibrate"].includes(activePath));
+          return <Link key={to} to={to} className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] transition ${active ? "bg-primary/10 text-primary" : "text-white/40 hover:bg-white/[.04] hover:text-white"}`}><Icon className="h-3.5 w-3.5" />{label}</Link>;
+        })}
+      </nav>
+      <div className="flex items-center gap-2">
+        <div className="md:hidden relative">
+          <button type="button" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(v => !v)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/60 hover:text-white">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU</button>
+          {open && <div className="absolute right-0 top-11 w-48 rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-2xl">
+            {items.map(({ to, label, icon: Icon }) => <Link key={to} to={to} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-white/55 hover:bg-primary/[.07] hover:text-primary"><Icon className="h-4 w-4" />{label}</Link>)}
+          </div>}
+        </div>
+        <LanguageMenu />
+      </div>
+    </header>
+  );
+}
