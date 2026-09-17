@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -8,7 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { adminMe } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin/login")({
-  head: () => ({ meta: [{ title: "Admin Login — DRAG X" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "DRAG X Admin" },
+      { name: "robots", content: "noindex,nofollow,noarchive" },
+    ],
+  }),
   component: AdminLogin,
 });
 
@@ -23,8 +28,14 @@ function AdminLogin() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
       if (error) throw error;
+
+      // Authentication alone is not enough. adminMe performs the server-side
+      // role check before this account is allowed into the control center.
       await me({});
       navigate({ to: "/admin", replace: true });
     } catch (error) {
@@ -32,7 +43,7 @@ function AdminLogin() {
       await supabase.auth.signOut();
       const message = error instanceof Error && /invalid login credentials/i.test(error.message)
         ? "Incorrect email or password."
-        : "Unable to sign in. Please check your credentials.";
+        : "This account is not authorized for the DRAG X admin panel.";
       toast.error(message);
     } finally {
       setBusy(false);
@@ -47,10 +58,18 @@ function AdminLogin() {
       <main className="flex flex-1 items-center justify-center px-4 pb-16">
         <Panel className="w-full max-w-md">
           <h1 className="display text-xl tracking-widest neon-text">ADMIN LOGIN</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Authorized personnel only. All actions are logged.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Private control center. Authorized administrator account required.
+          </p>
           <form onSubmit={submit} className="mt-6 space-y-4">
             <Field label="Email">
-              <input className={inputClass} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input
+                className={inputClass}
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </Field>
             <Field label="Password">
               <input
@@ -65,9 +84,6 @@ function AdminLogin() {
               {busy ? "Verifying…" : "Login"}
             </NeonButton>
           </form>
-          <Link to="/admin/register" className="mt-4 block text-xs tracking-widest text-muted-foreground uppercase hover:text-primary">
-            Create the first admin account
-          </Link>
         </Panel>
       </main>
     </div>
