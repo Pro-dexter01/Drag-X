@@ -48,22 +48,14 @@ export async function interpolateVideo(
 
   const filter = `minterpolate=fps=${targetFps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1`;
   const result = await engine.exec([
-    "-i",
-    inputName,
-    "-vf",
-    filter,
-    "-c:v",
-    "libx264",
-    "-preset",
-    "veryfast",
-    "-crf",
-    "18",
-    "-c:a",
-    "aac",
-    "-b:a",
-    "192k",
-    "-movflags",
-    "+faststart",
+    "-i", inputName,
+    "-vf", filter,
+    "-c:v", "libx264",
+    "-preset", "veryfast",
+    "-crf", "18",
+    "-c:a", "aac",
+    "-b:a", "192k",
+    "-movflags", "+faststart",
     outputName,
   ]);
 
@@ -78,5 +70,5 @@ export async function interpolateVideo(
   await engine.deleteFile(outputName).catch(() => undefined);
 
   onProgress?.(1);
-  return new Blob([data.buffer as ArrayBuffer], { type: "video/mp4" });
+  return new Blob([data], { type: "video/mp4" });
 }
