@@ -39,7 +39,7 @@ BEGIN
   IF NOT v_lock AND EXISTS (SELECT 1 FROM public.access_key_sessions s WHERE s.access_key_id = v_row.id AND s.device_token = p_device_token) THEN RAISE EXCEPTION 'This access key has already been used on this device'; END IF;
   v_exp := coalesce(v_row.expires_at, v_now + make_interval(hours => v_row.duration_hours));
   INSERT INTO public.access_key_sessions(access_key_id, device_token, session_token, created_at) VALUES(v_row.id, p_device_token, p_session_token, v_now);
-  UPDATE public.access_keys SET uses = uses + 1, activated_at = coalesce(activated_at, v_now), expires_at = v_exp, session_token = p_session_token, session_created_at = v_now, updated_at = v_now WHERE id = v_row.id;
+  UPDATE public.access_keys ak SET uses = ak.uses + 1, activated_at = coalesce(ak.activated_at, v_now), expires_at = v_exp, session_token = p_session_token, session_created_at = v_now, updated_at = v_now WHERE ak.id = v_row.id;
   RETURN QUERY SELECT v_row.id, v_row.plan, v_exp, p_session_token;
 END;
 $$;
