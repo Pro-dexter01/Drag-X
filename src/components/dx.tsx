@@ -2,20 +2,39 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import logoAsset from "@/assets/drag-x-official-logo.png.asset.json";
 
 export function Logo({ className }: { className?: string }) {
   return (
     <Link
       to="/"
-      className={cn("inline-flex h-12 w-36 select-none items-center sm:h-14 sm:w-44", className)}
+      className={cn("group inline-flex h-11 w-11 select-none items-center justify-center", className)}
       aria-label="DRAG X"
     >
-      <img
-        src={logoAsset.url}
-        alt="DRAG X"
-        className="h-full w-full object-contain object-left drop-shadow-[0_0_10px_var(--color-neon)]"
-      />
+      <svg
+        viewBox="0 0 64 64"
+        role="img"
+        aria-hidden="true"
+        className="h-full w-full overflow-visible drop-shadow-[0_0_12px_var(--color-neon)] transition-all duration-300 group-hover:scale-105 group-hover:drop-shadow-[0_0_20px_var(--color-neon)]"
+      >
+        <defs>
+          <linearGradient id="drag-x-icon" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="currentColor" />
+            <stop offset="0.5" stopColor="var(--color-neon-soft)" />
+            <stop offset="1" stopColor="currentColor" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M10 10h18c12.7 0 22 8.7 22 22s-9.3 22-22 22H10V10Zm10 9v26h8c7 0 12-5 12-13s-5-13-12-13h-8Z"
+          fill="url(#drag-x-icon)"
+        />
+        <path
+          d="M39 10h11l-8.5 14.2L52 34.5 43.5 49 36 36.2l-7.5 12.8H17l13-22.1L20 10h11l5.5 9.6L39 10Z"
+          fill="none"
+          stroke="var(--color-neon-soft)"
+          strokeWidth="3.5"
+          strokeLinejoin="round"
+        />
+      </svg>
     </Link>
   );
 }
