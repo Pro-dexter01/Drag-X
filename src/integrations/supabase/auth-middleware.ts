@@ -29,17 +29,14 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
-    const SUPABASE_URL = process.env['SUPABASE_URL'];
-    // The publishable key is safe for server-side Supabase client initialization.
-    // Use the same key already configured for the Vite client; keep the legacy
-    // Lovable-only SUPABASE_PUBLISHABLE_KEY name out of the runtime entirely.
-    const SUPABASE_PUBLISHABLE_KEY =
+    const supabaseUrl = process.env['SUPABASE_URL'];
+    const supabaseKey =
       process.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_ANON_KEY'];
 
-    if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+    if (!supabaseUrl || !supabaseKey) {
       const missing = [
-        ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
-        ...(!SUPABASE_PUBLISHABLE_KEY ? ['VITE_SUPABASE_PUBLISHABLE_KEY'] : []),
+        ...(!supabaseUrl ? ['SUPABASE_URL'] : []),
+        ...(!supabaseKey ? ['VITE_SUPABASE_PUBLISHABLE_KEY'] : []),
       ];
       const message = `Missing Supabase environment variable(s): ${missing.join(', ')}.`;
       console.error(`[Supabase] ${message}`);
@@ -71,9 +68,9 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Error('Unauthorized: Invalid token');
     }
 
-    const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    const supabase = createClient<Database>(supabaseUrl, supabaseKey, {
       global: {
-        fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
+        fetch: createSupabaseFetch(supabaseKey),
         headers: {
           Authorization: `Bearer ${token}`,
         },
