@@ -1,0 +1,41 @@
+name: One-shot calibration patch
+on:
+  push:
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch calibration form
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('src/routes/calibrate.tsx')
+          s=p.read_text()
+          s=s.replace('getStoredAccessKey }', 'getStoredAccessKey, getStoredAccessSession }')
+          s=s.replace('const k = getStoredAccessKey();', 'const k = getStoredAccessKey();\n    const sessionToken = getStoredAccessSession();')
+          s=s.replace('if (!k) { window.location.replace("/premium"); return; }', 'if (!k || !sessionToken) { window.location.replace("/premium"); return; }')
+          s=s.replace('check({ data: { key: k } })', 'check({ data: { key: k, sessionToken } })')
+          s=s.replace('key: accessKey, username: username.trim(), device: device.trim(), platform,', 'key: accessKey, sessionToken: getStoredAccessSession() || "", username: username.trim(), device: device.trim(), platform,')
+          s=s.replace('Apple / iPhone', 'iOS')
+          s=s.replace('platform === "IPHONE" ? "Apple hardware profile" : "Android hardware profile"', 'platform === "IPHONE" ? "iOS hardware profile" : "Android hardware profile"')
+          s=s.replace('Optional details strengthen the match. MobileAPI remains the primary hardware source.', 'Optional information only. Device lookup remains the primary hardware source.')
+          s=re.sub(r'(<Field[^>]*label=["\'](?:RAM|Ram|RAM \(GB\))["\'][\\s\\S]*?</Field>)', '', s, count=1)
+          s=re.sub(r'(<Field[^>]*label=["\'](?:REFRESH RATE|Refresh rate|Refresh Rate|REFRESH)["\'][\\s\\S]*?</Field>)', '', s, count=1)
+          s=re.sub(r'(<Field[^>]*label=["\'](?:SMALLEST WIDTH|Smallest width|Smallest Width)["\'][\\s\\S]*?</Field>)', r'{platform === "ANDROID" && (\1)}', s, count=1)
+          s=re.sub(r'(<Field[^>]*label=["\'](?:DPI|Dpi)["\'][\\s\\S]*?</Field>)', r'{platform === "ANDROID" && (\1)}', s, count=1)
+          p.write_text(s)
+          PY
+      - name: Commit patch and remove this workflow
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/routes/calibrate.tsx
+          git rm .github/workflows/one-shot-calibration-fix.yml
+          git diff --cached --quiet && exit 0
+          git commit -m 'fix: make calibration options optional and label iOS'
+          git push
