@@ -33,8 +33,8 @@ export function Logo({ className, showName = true }: { className?: string; showN
       {showName ? (
         <span className="leading-none">
           <span className="block text-[9px] font-semibold tracking-[0.32em] text-muted-foreground uppercase">Sensitivity Engine</span>
-          <span className="display mt-1 block text-[19px] font-black tracking-[0.12em] text-foreground">
-            Drag<span className="text-primary">X</span>
+          <span className="display mt-1 block text-[25px] font-black tracking-[0.08em] text-foreground">
+            D<span className="text-[18px] font-extrabold tracking-[0.02em]">rag</span><span className="text-primary text-[29px] font-black tracking-[-0.02em]">X</span>
           </span>
         </span>
       ) : null}
