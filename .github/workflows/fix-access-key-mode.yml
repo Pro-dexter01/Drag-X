@@ -1,0 +1,94 @@
+name: Fix access key mode
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/fix-access-key-mode.yml
+permissions:
+  contents: write
+jobs:
+  fix:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, 'fix access key mode')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Patch access key flow
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          def patch(path, fn):
+              p=Path(path); s=p.read_text(); n=fn(s); assert n!=s, f'No change made to {path}'; p.write_text(n)
+
+          patch('src/lib/schemas.ts', lambda s: s.replace(
+              'export const accessSessionTokenSchema=z.string().trim().min(16).max(128);',
+              'export const accessSessionTokenSchema=z.string().trim().min(16).max(128);\nexport const accessDeviceTokenSchema=z.string().trim().min(16).max(128);'
+          ).replace(
+              'bypass_premium_enabled:z.boolean().default(false)',
+              'bypass_premium_enabled:z.boolean().default(false),access_key_device_lock_enabled:z.boolean().default(false)'
+          ))
+
+          patch('src/lib/access.functions.ts', lambda s: s.replace(
+              'import { accessKeyCodeSchema, accessSessionTokenSchema, calibrateV2Schema, keyFeedbackSchema } from "./schemas";',
+              'import { accessKeyCodeSchema, accessSessionTokenSchema, accessDeviceTokenSchema, calibrateV2Schema, keyFeedbackSchema } from "./schemas";'
+          ).replace(
+              'sessionToken: accessSessionTokenSchema.parse((input as { sessionToken: string })?.sessionToken) }))',
+              'sessionToken: accessSessionTokenSchema.parse((input as { sessionToken: string })?.sessionToken), deviceToken: accessDeviceTokenSchema.parse((input as { deviceToken: string })?.deviceToken) }))', 1
+          ).replace(
+              'db.rpc("redeem_access_key", { p_code: data.key, p_session_token: data.sessionToken })',
+              'db.rpc("redeem_access_key", { p_code: data.key, p_session_token: data.sessionToken, p_device_token: data.deviceToken })'
+          ).replace(
+              '  .inputValidator((input: unknown) => ({ key: accessKeyCodeSchema.parse((input as { key: string })?.key), sessionToken: accessSessionTokenSchema.parse((input as { sessionToken: string })?.sessionToken) }))\n  .handler(async ({ data }) => {\n    const { getAdminClient } = await import("./dragx.server");\n    const db = await getAdminClient();\n    const { data: row, error } = await db.from("access_keys").select("plan,status,max_uses,uses,expires_at,session_token").eq("code", data.key).maybeSingle();\n    if (error || !row || row.status !== "ACTIVE" || row.session_token !== data.sessionToken || Number(row.uses) > Number(row.max_uses) || (row.expires_at && new Date(row.expires_at).getTime() <= Date.now())) return { active: false as const, message: "This access key is not valid for this device session.", expiresAt: null, plan: null, serverTime: new Date().toISOString() };\n    return { active: true as const, message: null, plan: row.plan as string, expiresAt: row.expires_at as string | null, serverTime: new Date().toISOString() };\n  });',
+              '  .inputValidator((input: unknown) => ({ key: accessKeyCodeSchema.parse((input as { key: string })?.key), sessionToken: accessSessionTokenSchema.parse((input as { sessionToken: string })?.sessionToken) }))\n  .handler(async ({ data }) => {\n    const { getAdminClient } = await import("./dragx.server");\n    const db = await getAdminClient();\n    const { data: row, error } = await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at").eq("code", data.key).maybeSingle();\n    const { data: session } = row ? await db.from("access_key_sessions").select("id").eq("access_key_id", row.id).eq("session_token", data.sessionToken).maybeSingle() : { data: null };\n    if (error || !row || !session || row.status !== "ACTIVE" || Number(row.uses) > Number(row.max_uses) || (row.expires_at && new Date(row.expires_at).getTime() <= Date.now())) return { active: false as const, message: "This access key session is no longer valid.", expiresAt: null, plan: null, serverTime: new Date().toISOString() };\n    return { active: true as const, message: null, plan: row.plan as string, expiresAt: row.expires_at as string | null, serverTime: new Date().toISOString() };\n  });'
+          ))
+
+          patch('src/lib/access-client.ts', lambda s: s + '''\n\nexport function getOrCreateDeviceToken(){\n  if(typeof window === "undefined") return "";\n  const key="dragx.device_token";\n  const existing=localStorage.getItem(key);\n  if(existing && existing.length>=16) return existing;\n  const token=crypto.randomUUID()+crypto.randomUUID();\n  localStorage.setItem(key,token);\n  return token;\n}\n''')
+
+          patch('src/routes/access-key.tsx', lambda s: s.replace(
+              'import { setStoredAccessKey } from "@/lib/access-client";',
+              'import { getOrCreateDeviceToken, setStoredAccessKey } from "@/lib/access-client";'
+          ).replace(
+              'redeem({data:{key:value,sessionToken}})',
+              'redeem({data:{key:value,sessionToken,deviceToken:getOrCreateDeviceToken()}})'
+          ).replace(
+              'This key is locked to the first device that redeems it.',
+              'Usage is shared across devices by default. Each successful use consumes one device slot.'
+          )
+          )
+
+          patch('src/lib/calibration-v3.server.ts', lambda s: s.replace(
+              'const{data:accessRow,error:accessError}=await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at,session_token").eq("code",input.accessKey).maybeSingle();\n if(accessError||!accessRow||accessRow.status!=="ACTIVE"||accessRow.session_token!==input.sessionToken||Number(accessRow.uses)>Number(accessRow.max_uses)||(accessRow.expires_at&&new Date(accessRow.expires_at).getTime()<=Date.now()))throw new Error("This access key is not valid for this device session.");',
+              'const{data:accessRow,error:accessError}=await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at").eq("code",input.accessKey).maybeSingle();\n const{data:accessSession}=accessRow?await db.from("access_key_sessions").select("id").eq("access_key_id",accessRow.id).eq("session_token",input.sessionToken).maybeSingle():{data:null};\n if(accessError||!accessRow||!accessSession||accessRow.status!=="ACTIVE"||Number(accessRow.uses)>Number(accessRow.max_uses)||(accessRow.expires_at&&new Date(accessRow.expires_at).getTime()<=Date.now()))throw new Error("This access key session is no longer valid.");'
+          ))
+
+          patch('src/routes/admin.settings.tsx', lambda s: s.replace(
+              '[siteName,setSiteName]=useState("DRAG X"),[tagline,setTagline]=useState(""),[engine,setEngine]=useState("v1.0"),[currencies,setCurrencies]=useState("NGN, USD, GHS, KES"),[maintenance,setMaintenance]=useState(false),[allowAdminRegistration,setAllowAdminRegistration]=useState(true),[bypassPremium,setBypassPremium]=useState(false);',
+              '[siteName,setSiteName]=useState("DRAG X"),[tagline,setTagline]=useState(""),[engine,setEngine]=useState("v1.0"),[currencies,setCurrencies]=useState("NGN, USD, GHS, KES"),[maintenance,setMaintenance]=useState(false),[allowAdminRegistration,setAllowAdminRegistration]=useState(true),[bypassPremium,setBypassPremium]=useState(false),[accessKeyDeviceLock,setAccessKeyDeviceLock]=useState(false);'
+          ).replace(
+              'setBypassPremium(Boolean(d.bypass_premium_enabled));',
+              'setBypassPremium(Boolean(d.bypass_premium_enabled));setAccessKeyDeviceLock(Boolean(d.access_key_device_lock_enabled));'
+          ).replace(
+              'bypass_premium_enabled:bypassPremium});',
+              'bypass_premium_enabled:bypassPremium,access_key_device_lock_enabled:accessKeyDeviceLock});'
+          ).replace(
+              '<Toggle checked={bypassPremium} onChange={setBypassPremium} title="Bypass Premium" body="When ON, the Social Access Key route becomes available. When OFF, bypass entry points are hidden and direct access is blocked."/>',
+              '<Toggle checked={bypassPremium} onChange={setBypassPremium} title="Bypass Premium" body="When ON, the Social Access Key route becomes available. When OFF, bypass entry points are hidden and direct access is blocked."/><Toggle checked={accessKeyDeviceLock} onChange={setAccessKeyDeviceLock} title="Lock access keys to one device" body="OFF by default: max uses means max devices. Turn ON only when every use of a key must stay on the same device."/>'
+          ))
+
+          patch('src/routes/__root.tsx', lambda s: s.replace('<Toaster position="top-center" />','<Toaster position="bottom-right" />'))
+          PY
+      - name: Build
+        run: npm install && npm run build
+      - name: Commit fixes and remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src supabase/migrations .github/workflows/fix-access-key-mode.yml
+          git commit -m "fix access key mode" || exit 0
+          git rm .github/workflows/fix-access-key-mode.yml
+          git commit -m "chore: remove temporary access key workflow"
+          git push
