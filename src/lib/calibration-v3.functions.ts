@@ -16,6 +16,7 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
       resolutionHeight:data.resolutionHeight,
       fpsMode:data.fpsMode,
       aimPrecision:data.aimPrecision,
+      dragProfile:data.dragProfile,
       accessKey:data.key,
       sessionToken:data.sessionToken,
       username:data.username,
