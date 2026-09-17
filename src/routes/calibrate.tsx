@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Apple, Check, Gauge, Smartphone, Zap, ScanLine } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -12,24 +12,38 @@ import type { CalibrationResult, DevicePlatform } from "@/lib/engine-v3";
 import { detectDevice } from "@/lib/device-detection";
 import { LanguageMenu } from "@/lib/i18n";
 
-export const Route = createFileRoute("/calibrate")({ ssr: false, head: () => ({ meta: [{ title: "Device Calibration — DRAG X" }, { name: "description", content: "Hardware-aware Free Fire sensitivity calibration." }] }), component: CalibratePage });
+export const Route = createFileRoute("/calibrate")({ ssr: false, head: () => ({ meta: [{ title: "DRAG X Calibration Engine" }, { name: "description", content: "Hardware-aware Free Fire sensitivity calibration." }] }), component: CalibratePage });
 
 function CalibratePage() {
   const check = useServerFn(checkAccessKey), calibrate = useServerFn(runCalibrationV3), feedback = useServerFn(submitCalibrationFeedback), recommended = useServerFn(publicRecommendedSettings), download = useServerFn(downloadExternalSettings);
-  const [accessKey, setAccessKey] = useState<string | null>(null), [checking, setChecking] = useState(true), [expiresAt, setExpiresAt] = useState<number | null>(null), [plan, setPlan] = useState<string | null>(null), [lockMessage, setLockMessage] = useState<string | null>(null);
+  const [accessKey, setAccessKey] = useState<string | null>(null), [checking, setChecking] = useState(true), [expiresAt, setExpiresAt] = useState<number | null>(null), [plan, setPlan] = useState<string | null>(null);
   const [username, setUsername] = useState(""), [device, setDevice] = useState(""), [platform, setPlatform] = useState<DevicePlatform>("ANDROID"), [ram, setRam] = useState(""), [refresh, setRefresh] = useState(""), [smallestWidth, setSmallestWidth] = useState(""), [dpi, setDpi] = useState(""), [resolution, setResolution] = useState(""), [fpsMode, setFpsMode] = useState<"NORMAL" | "ENHANCED" | "HIGH">("ENHANCED"), [aimPrecision, setAimPrecision] = useState<"DEFAULT" | "PRECISE ON SCOPE" | "FULL CONTROL">("DEFAULT");
   const [autoDetecting, setAutoDetecting] = useState(false), [detectedSource, setDetectedSource] = useState<"client-hints" | "user-agent" | null>(null), [detectionMessage, setDetectionMessage] = useState<string | null>(null);
   const [running, setRunning] = useState(false), [result, setResult] = useState<CalibrationResult | null>(null), [calibrationId, setCalibrationId] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null), [now, setNow] = useState(Date.now()), [files, setFiles] = useState<any[]>([]), [loadingFiles, setLoadingFiles] = useState(false);
   const [aim, setAim] = useState<"TOO LOW" | "GOOD" | "TOO HIGH" | null>(null), [headshot, setHeadshot] = useState<"WORSE" | "SAME" | "BETTER" | null>(null), [comment, setComment] = useState("");
 
   const verify = useCallback(async () => {
-    const k = getStoredAccessKey(); setAccessKey(k); if (!k) { setChecking(false); return; }
-    try { const r = await check({ data: { key: k } }); if (r.active) { setExpiresAt(r.expiresAt ? new Date(r.expiresAt).getTime() : null); setPlan(r.plan); setLockMessage(null); } else { clearStoredAccessKey(); setAccessKey(null); setExpiresAt(null); setLockMessage(r.message); } }
-    catch { setLockMessage("We could not verify your access right now."); } finally { setChecking(false); }
+    const k = getStoredAccessKey();
+    if (!k) { window.location.replace("/premium"); return; }
+    setAccessKey(k);
+    try {
+      const r = await check({ data: { key: k } });
+      if (r.active) {
+        setExpiresAt(r.expiresAt ? new Date(r.expiresAt).getTime() : null);
+        setPlan(r.plan);
+      } else {
+        clearStoredAccessKey();
+        window.location.replace("/premium");
+      }
+    } catch {
+      toast.error("We could not verify your access right now.");
+      window.location.replace("/premium");
+    } finally { setChecking(false); }
   }, [check]);
   useEffect(() => { void verify(); }, [verify]);
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
   const active = Boolean(accessKey && expiresAt && expiresAt > now);
+  useEffect(() => { if (!checking && accessKey && expiresAt && expiresAt <= now) { clearStoredAccessKey(); window.location.replace("/premium"); } }, [checking, accessKey, expiresAt, now]);
 
   async function autoDetect() {
     setAutoDetecting(true); setDetectionMessage(null);
@@ -56,7 +70,7 @@ function CalibratePage() {
   async function run() {
     if (username.trim().length < 3) return toast.error("Enter a username first.");
     if (!device.trim()) return toast.error("Detect your device or enter the model manually.");
-    if (!accessKey) return;
+    if (!accessKey || !active) return toast.error("Your calibration access has expired.");
     const r = ram.trim() ? Number(ram) : null, hz = refresh.trim() ? Number(refresh) : null, sw = smallestWidth.trim() ? Number(smallestWidth) : null, d = dpi.trim() ? Number(dpi) : null;
     let rw: number | null = null, rh: number | null = null;
     const rm = resolution.trim().match(/^(\d{3,5})\s*[x×]\s*(\d{3,5})$/);
@@ -81,7 +95,7 @@ function CalibratePage() {
   function copy() { if (!result) return; const s = result.sensitivity; navigator.clipboard.writeText([`DRAG X — ${result.device}`, `General: ${s.general}`, `Red Dot: ${s.red_dot}`, `2X Scope: ${s.scope_2x}`, `4X Scope: ${s.scope_4x}`, `Sniper Scope: ${s.sniper}`, `Free Look: ${s.free_look}`, `Aim Precision: ${result.aim_precision}`, `FPS baseline: ${result.fps_recommendation.recommended}`].join("\n")).then(() => toast.success("Settings copied.")); }
 
   return <div className="min-h-screen bg-background"><header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo /><LanguageMenu /></header><main className="mx-auto max-w-4xl px-4 pb-20">
-    {checking ? <Panel><p className="font-mono text-sm">VERIFYING ACCESS…</p></Panel> : !active ? <Panel className="text-center"><h1 className="display text-2xl neon-text">{lockMessage ? "ACCESS EXPIRED" : "PREMIUM CALIBRATION"}</h1><p className="mt-3 text-sm text-muted-foreground">{lockMessage ?? "Unlock premium or enter a valid access key to continue."}</p><div className="mt-6 flex justify-center gap-3"><Link to="/premium"><NeonButton>PREMIUM</NeonButton></Link><Link to="/access-key"><NeonButton variant="outline">ACCESS KEY</NeonButton></Link></div></Panel> : running ? <CalibrationReveal result={result} device={device} platform={platform} /> : result ? <Result result={result} notice={notice} files={files} loadingFiles={loadingFiles} onDownload={getFile} onCopy={copy} onReset={() => { setResult(null); setFiles([]); }} aim={aim} setAim={setAim} headshot={headshot} setHeadshot={setHeadshot} comment={comment} setComment={setComment} onFeedback={sendFeedback} /> : <CalibrationForm {...{ plan, expiresAt, now, username, setUsername, device, setDevice, platform, setPlatform, ram, setRam, refresh, setRefresh, resolution, setResolution, smallestWidth, setSmallestWidth, dpi, setDpi, fpsMode, setFpsMode, aimPrecision, setAimPrecision, run, autoDetect, autoDetecting, detectedSource, detectionMessage }} />}
+    {checking ? <Panel className="mx-auto max-w-3xl text-center"><div className="flex flex-col items-center gap-4 py-10"><Zap className="h-8 w-8 animate-pulse text-primary" /><p className="text-[10px] font-bold tracking-[.3em] text-primary">DRAG X CALIBRATION ENGINE</p><p className="text-xs text-muted-foreground">VERIFYING CALIBRATION ACCESS…</p></div></Panel> : !active ? null : running ? <CalibrationReveal result={result} device={device} platform={platform} /> : result ? <Result result={result} notice={notice} files={files} loadingFiles={loadingFiles} onDownload={getFile} onCopy={copy} onReset={() => { setResult(null); setFiles([]); }} aim={aim} setAim={setAim} headshot={headshot} setHeadshot={setHeadshot} comment={comment} setComment={setComment} onFeedback={sendFeedback} /> : <CalibrationForm {...{ plan, expiresAt, now, username, setUsername, device, setDevice, platform, setPlatform, ram, setRam, refresh, setRefresh, resolution, setResolution, smallestWidth, setSmallestWidth, dpi, setDpi, fpsMode, setFpsMode, aimPrecision, setAimPrecision, run, autoDetect, autoDetecting, detectedSource, detectionMessage }} />}
   </main></div>;
 }
 
