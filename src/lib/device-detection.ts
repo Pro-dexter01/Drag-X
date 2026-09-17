@@ -1,15 +1,19 @@
 export type DetectedDevice = {
   model: string;
+  brand?: string;
   platform: "ANDROID" | "IPHONE";
   source: "client-hints" | "user-agent";
+  ramGb?: number | null;
+  resolution?: string | null;
+  refreshHz?: number | null;
+  dpi?: number | null;
+  pixelRatio?: number | null;
 };
 
+type UAData = { model?: string; platform?: string; mobile?: boolean };
 type NavigatorWithUAData = Navigator & {
-  userAgentData?: {
-    platform?: string;
-    mobile?: boolean;
-    getHighEntropyValues?: (hints: string[]) => Promise<{ model?: string; platform?: string }>;
-  };
+  deviceMemory?: number;
+  userAgentData?: UAData & { getHighEntropyValues?: (hints: string[]) => Promise<UAData> };
 };
 
 function cleanModel(value: string | undefined) {
@@ -19,41 +23,51 @@ function cleanModel(value: string | undefined) {
 }
 
 function modelFromUserAgent(ua: string) {
-  // iPhone/iPad do not expose a marketing model through the browser UA.
   if (/iPhone/i.test(ua)) return "iPhone";
   if (/iPad/i.test(ua)) return "iPad";
-
   const android = ua.match(/Android[^;)]*;\s*(?:[a-z]{2}[-_][A-Z]{2};\s*)?(?:wv;\s*)?(?:[^;]+;\s*)?([^;)]+?)(?:\s+Build[ /][^;)]+)?[;)]/i);
   const candidate = cleanModel(android?.[1]);
   if (candidate && !/^(Build|wv|Mobile|Tablet)$/i.test(candidate)) return candidate;
-
   return "";
+}
+
+function brandFromModel(model: string) {
+  const first = model.trim().split(/\s+/)[0]?.toUpperCase();
+  if (!first) return undefined;
+  const known: Record<string, string> = { SAMSUNG: "Samsung", SM: "Samsung", OPPO: "OPPO", ONEPLUS: "OnePlus", REALME: "realme", VIVO: "vivo", XIAOMI: "Xiaomi", REDMI: "Redmi", POCO: "POCO", TECNO: "TECNO", INFINIX: "Infinix", HUAWEI: "Huawei", HONOR: "HONOR", GOOGLE: "Google", ASUS: "ASUS", MOTOROLA: "Motorola", SONY: "Sony", NOKIA: "Nokia", LENOVO: "Lenovo", ZTE: "ZTE" };
+  return known[first] ?? undefined;
+}
+
+function currentDisplay() {
+  const width = Math.round(window.screen.width * (window.devicePixelRatio || 1));
+  const height = Math.round(window.screen.height * (window.devicePixelRatio || 1));
+  return width > 0 && height > 0 ? `${width}x${height}` : null;
 }
 
 export async function detectDevice(): Promise<DetectedDevice | null> {
   if (typeof navigator === "undefined") return null;
-
   const nav = navigator as NavigatorWithUAData;
   const ua = navigator.userAgent || "";
   const isApple = /iPhone|iPad|iPod/i.test(ua) || /iOS/i.test(nav.userAgentData?.platform || "");
+  const ramGb = typeof nav.deviceMemory === "number" ? nav.deviceMemory : null;
+  const resolution = typeof window !== "undefined" ? currentDisplay() : null;
+  const pixelRatio = typeof window !== "undefined" ? window.devicePixelRatio || 1 : null;
 
   if (isApple) {
-    return { model: /iPad/i.test(ua) ? "iPad" : "iPhone", platform: "IPHONE", source: "user-agent" };
+    return { model: /iPad/i.test(ua) ? "iPad" : "iPhone", brand: "Apple", platform: "IPHONE", source: "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio };
   }
 
   const platform = /Android/i.test(ua) || /Android/i.test(nav.userAgentData?.platform || "") ? "ANDROID" : null;
   if (!platform) return null;
 
   try {
-    const data = nav.userAgentData?.getHighEntropyValues
-      ? await nav.userAgentData.getHighEntropyValues(["model", "platform"])
-      : null;
+    const data = nav.userAgentData?.getHighEntropyValues ? await nav.userAgentData.getHighEntropyValues(["model", "platform"]) : null;
     const model = cleanModel(data?.model) || modelFromUserAgent(ua);
-    if (model) return { model, platform: "ANDROID", source: data?.model ? "client-hints" : "user-agent" };
+    if (model) return { model, brand: brandFromModel(model), platform: "ANDROID", source: data?.model ? "client-hints" : "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio };
   } catch {
     // Fall through to the standard user-agent parser.
   }
 
   const model = modelFromUserAgent(ua);
-  return model ? { model, platform: "ANDROID", source: "user-agent" } : null;
+  return model ? { model, brand: brandFromModel(model), platform: "ANDROID", source: "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio } : null;
 }
