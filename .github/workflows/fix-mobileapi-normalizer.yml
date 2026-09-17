@@ -1,0 +1,84 @@
+name: Fix MobileAPI normalizer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  patch:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, 'fix: preserve full MobileAPI device specs')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch normalizer
+        shell: python
+        run: |
+          from pathlib import Path
+          p = Path('src/lib/dragx.server.ts')
+          s = p.read_text()
+          start = s.index('export function normalizeApiPayload(')
+          end = s.index('\nfunction collectDeviceCandidates', start)
+          new = r'''export function normalizeApiPayload(payload: unknown, fallbackKey: string): DeviceProfile {
+  const selected = selectBestDevicePayload(payload, fallbackKey) as Record<string, unknown>;
+  const { brand: fallbackBrand, model: fallbackModel } = splitBrandModel(fallbackKey);
+
+  const pick = (...keys: string[]) => deepFind(selected, (k) => keys.some((x) => k === x || k.includes(x)));
+  const clean = (v: unknown) => str(v);
+  const firstString = (...keys: string[]) => clean(pick(...keys));
+  const firstNumber = (...keys: string[]) => num(pick(...keys));
+
+  let ram = firstNumber('ram_gb', 'ram', 'ram_capacity', 'memory_size', 'memory', 'internal_memory');
+  if (ram !== null && ram > 64) ram = Math.round(ram / 1024);
+
+  let refresh = firstNumber('refresh_hz', 'refresh_rate', 'display_refresh_rate', 'screen_refresh_rate');
+  const touch = firstNumber('touch_sampling_hz', 'touch_sampling', 'sampling_rate', 'touch_rate');
+  let year = firstNumber('release_year', 'release_date', 'announced', 'year');
+
+  if (year !== null && year > 2100) year = new Date(year).getFullYear();
+
+  const resolution = firstString('resolution', 'display_resolution', 'screen_resolution');
+  const os = firstString('os', 'operating_system', 'platform_os', 'android_version', 'ios_version');
+  const chipset = firstString('chipset', 'soc', 'cpu_chipset', 'platform');
+  const cpu = firstString('cpu_model', 'cpu_name', 'cpu', 'processor');
+  const gpu = firstString('gpu_model', 'gpu_name', 'gpu', 'graphics');
+  const brand = firstString('brand', 'manufacturer') ?? fallbackBrand;
+  const model = firstString('model', 'device_name', 'marketing_name', 'name') ?? fallbackModel;
+
+  return {
+    brand,
+    model,
+    ram_gb: ram,
+    chipset,
+    cpu,
+    gpu,
+    resolution,
+    refresh_hz: refresh !== null && refresh >= 30 && refresh <= 240 ? Math.round(refresh) : null,
+    os,
+    touch_sampling_hz: touch !== null && touch >= 60 && touch <= 2000 ? Math.round(touch) : null,
+    year: year !== null && year > 2000 && year < 2100 ? Math.round(year) : null,
+  };
+}
+'''
+          p.write_text(s[:start] + new + s[end:])
+
+      - name: Verify build
+        run: |
+          npm install
+          npm run build
+
+      - name: Commit and clean up
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/lib/dragx.server.ts
+          git diff --cached --quiet || git commit -m 'fix: preserve full MobileAPI device specs'
+          git push
+          rm -f .github/workflows/fix-mobileapi-normalizer.yml
+          git add .github/workflows/fix-mobileapi-normalizer.yml
+          git diff --cached --quiet || git commit -m 'chore: remove one-shot workflow'
+          git push
