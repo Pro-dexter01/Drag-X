@@ -18,6 +18,7 @@ export const checkAccessKey = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { getAdminClient } = await import("./dragx.server");
     const db = await getAdminClient();
+    await db.rpc("expire_access_keys");
     const { data: row, error } = await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at").eq("code", data.key).maybeSingle();
     const { data: session } = row ? await db.from("access_key_sessions").select("id").eq("access_key_id", row.id).eq("session_token", data.sessionToken).maybeSingle() : { data: null };
     if (error || !row || !session || row.status !== "ACTIVE" || Number(row.uses) > Number(row.max_uses) || (row.expires_at && new Date(row.expires_at).getTime() <= Date.now())) return { active: false as const, message: "This access key session is no longer valid.", expiresAt: null, plan: null, serverTime: new Date().toISOString() };
