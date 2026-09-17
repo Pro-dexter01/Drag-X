@@ -6,36 +6,53 @@ export function Logo({ className, showName = true }: { className?: string; showN
   return (
     <Link
       to="/"
-      className={cn("group inline-flex items-center gap-3 select-none", className)}
+      className={cn("group inline-flex items-center gap-2.5 select-none", className)}
       aria-label="DragX"
     >
-      <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/8 shadow-[0_0_28px_-10px_var(--color-neon)] transition-all duration-300 group-hover:border-primary/60 group-hover:shadow-[0_0_34px_-8px_var(--color-neon)]">
-        <span className="absolute inset-1 rounded-[9px] border border-primary/15" />
-        <svg viewBox="0 0 44 44" aria-hidden="true" className="relative h-7 w-7 overflow-visible">
-          <defs>
-            <linearGradient id="dragx-logo-gradient" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#ff4d00" />
-              <stop offset="0.55" stopColor="#ff8a00" />
-              <stop offset="1" stopColor="#ffd166" />
-            </linearGradient>
-            <filter id="dragx-logo-glow" x="-60%" y="-60%" width="220%" height="220%">
-              <feGaussianBlur stdDeviation="1.8" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-          <path d="M5 12 L17 13 L22 18 L27 13 L39 12 L29 22 L37 31 L26 30 L22 26 L18 30 L7 31 L15 22 Z" fill="url(#dragx-logo-gradient)" filter="url(#dragx-logo-glow)" />
-          <path d="M10 11 Q22 3 34 10" fill="none" stroke="url(#dragx-logo-gradient)" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </span>
+      <svg
+        viewBox="0 0 72 72"
+        aria-hidden="true"
+        className="h-11 w-11 shrink-0 overflow-visible transition-transform duration-300 group-hover:scale-105"
+      >
+        <defs>
+          <linearGradient id="dx-logo-gradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ff4d00" />
+            <stop offset="0.5" stopColor="#ff8a00" />
+            <stop offset="1" stopColor="#ffd166" />
+          </linearGradient>
+          <filter id="dx-logo-glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="2.8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <path
+          d="M8 23 L27 24 L36 33 L45 24 L64 23 L49 38 L61 51 L43 49 L36 42 L29 49 L11 51 L23 38 Z"
+          fill="url(#dx-logo-gradient)"
+          filter="url(#dx-logo-glow)"
+        />
+        <path
+          d="M17 20 Q36 5 57 17 Q66 22 64 35 Q62 51 43 57 Q24 62 10 51"
+          fill="none"
+          stroke="url(#dx-logo-gradient)"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M16 21 L28 22 M56 17 L62 21"
+          stroke="#ffd166"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          opacity=".9"
+        />
+      </svg>
       {showName ? (
-        <span className="leading-none">
-          <span className="block text-[9px] font-semibold tracking-[0.32em] text-muted-foreground uppercase">Sensitivity Engine</span>
-          <span className="display mt-1 block text-[25px] font-black tracking-[0.08em] text-foreground">
-            D<span className="text-[18px] font-extrabold tracking-[0.02em]">rag</span><span className="text-primary text-[29px] font-black tracking-[-0.02em]">X</span>
-          </span>
+        <span className="display flex items-baseline text-foreground font-black tracking-[0.04em]">
+          <span className="text-[25px] leading-none">D</span>
+          <span className="text-[17px] font-extrabold leading-none tracking-[0.01em]">ʀᴀɢ</span>
+          <span className="text-[25px] leading-none text-primary">X</span>
         </span>
       ) : null}
     </Link>
