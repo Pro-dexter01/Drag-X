@@ -29,7 +29,9 @@ function NameGenerator() {
   const base = useMemo(() => cleanWords(query).slice(0, 16), [query]);
   const words = base.split(" ").filter(Boolean);
   const compact = words.join("") || "DRAGX";
-  const safeSpaceName = words.length > 1 ? words.join(INVISIBLE_SPACE) : `${compact.slice(0, Math.max(1, Math.floor(compact.length / 2)))}${INVISIBLE_SPACE}${compact.slice(Math.max(1, Math.floor(compact.length / 2)))}`;
+  const safeSpaceName = words.length > 1
+    ? words.join(INVISIBLE_SPACE)
+    : `${compact.slice(0, Math.max(1, Math.floor(compact.length / 2)))}${INVISIBLE_SPACE}${compact.slice(Math.max(1, Math.floor(compact.length / 2)))}`;
   const variants = useMemo(() => [
     { label: "CLEAN", note: "Plain and safest", value: compact },
     { label: "SMALL CAPS", note: "Short capital-letter style", value: smallCaps(compact) },
@@ -38,8 +40,6 @@ function NameGenerator() {
     { label: "MINIMAL", note: "Simple symbols", value: `乂${compact}乂` },
     { label: "BRACKET", note: "Compact framed style", value: `『${compact}』` },
   ], [compact, safeSpaceName, words]);
-
-  const filtered = variants.filter(item => `${item.label} ${item.note} ${item.value}`.toLowerCase().includes(query.trim().toLowerCase()) || query.trim() === "");
   const [copied, setCopied] = useState<string | null>(null);
 
   async function copy(value: string, label: string) {
@@ -80,7 +80,7 @@ function NameGenerator() {
           </div>
 
           <div className="mt-7 space-y-2">
-            {filtered.map(item => (
+            {variants.map(item => (
               <div key={item.label} className="flex items-center gap-4 rounded-2xl border border-white/[.07] bg-white/[.018] p-4 transition hover:border-primary/25">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/[.06] text-primary"><Type className="h-4 w-4" /></div>
                 <div className="min-w-0 flex-1">
