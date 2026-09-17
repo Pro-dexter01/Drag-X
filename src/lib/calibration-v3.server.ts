@@ -11,16 +11,14 @@ export async function resolveDeviceV3(raw:string){const db=await getAdminClient(
 
 export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:{averageSpeed:number;averageDistance:number;averageDuration:number;consistency:number;samples:number}|null;accessKey:string;sessionToken:string;username:string}){
  const db=await getAdminClient();
- const{data:accessRow,error:accessError}=await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at,session_token").eq("code",input.accessKey).maybeSingle();
- if(accessError||!accessRow||accessRow.status!=="ACTIVE"||accessRow.session_token!==input.sessionToken||Number(accessRow.uses)>Number(accessRow.max_uses)||(accessRow.expires_at&&new Date(accessRow.expires_at).getTime()<=Date.now()))throw new Error("This access key is not valid for this device session.");
- await registerPublicUsername(input.username);
- const resolved=await resolveDeviceV3(input.device);const{data:app}=await db.from("app_settings").select("engine_version").eq("id",true).maybeSingle();
+ const{data:accessRow,error:accessError}=await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at").eq("code",input.accessKey).maybeSingle();
+ const{data:accessSession}=accessRow?await db.from("access_key_sessions").select("id").eq("access_key_id",accessRow.id).eq("session_token",input.sessionToken).maybeSingle():{data:null};
+ if(accessError||!accessRow||!accessSession||accessRow.status!=="ACTIVE"||Number(accessRow.uses)>Number(accessRow.max_uses)||(accessRow.expires_at&&new Date(accessRow.expires_at).getTime()<=Date.now()))throw new Error("This access key session is no longer valid.");
+ await registerPublicUsername(input.username);const resolved=await resolveDeviceV3(input.device);const{data:app}=await db.from("app_settings").select("engine_version").eq("id",true).maybeSingle();
  const{data:exactPattern}=await db.from("device_patterns").select("sensitivity,samples,drs").eq("normalized_key",resolved.key).order("samples",{ascending:false}).limit(1).maybeSingle();
  const learnedPattern=exactPattern&&Number(exactPattern.samples)>=3?(exactPattern.sensitivity as Sensitivity):null;
  const{data:patternRows}=await db.from("device_patterns").select("normalized_key,sensitivity,samples,drs").gte("samples",1).order("samples",{ascending:false}).limit(150);
- const keys=[...new Set((patternRows??[]).map((x:any)=>x.normalized_key).filter(Boolean))];
- const deviceMap=new Map<string,any>();
- if(keys.length){const{data:devices}=await db.from("devices").select("normalized_key,brand,model,specs").in("normalized_key",keys.slice(0,150));for(const d of devices??[])deviceMap.set(d.normalized_key,d);}
+ const keys=[...new Set((patternRows??[]).map((x:any)=>x.normalized_key).filter(Boolean))];const deviceMap=new Map<string,any>();if(keys.length){const{data:devices}=await db.from("devices").select("normalized_key,brand,model,specs").in("normalized_key",keys.slice(0,150));for(const d of devices??[])deviceMap.set(d.normalized_key,d);}
  const similarPatterns:SimilarPattern[]=(patternRows??[]).map((row:any)=>{const d=deviceMap.get(row.normalized_key);return{sensitivity:row.sensitivity as Sensitivity,samples:Number(row.samples??1),drs:row.drs==null?null:Number(row.drs),profile:d?{...EMPTY,...normalizeMobileApiPayload(d.specs??{},row.normalized_key)}:null,label:d?.brand&&d?.model?`${d.brand} ${d.model}`:row.normalized_key};});
  const isAndroid=input.platform==="ANDROID";
  const result=calibrate({deviceLabel:input.device,profileData:resolved.profile,platform:input.platform,ramGb:isAndroid?input.ramGb:null,refreshHz:isAndroid?input.refreshHz:null,smallestWidth:isAndroid?input.smallestWidth:null,dpi:isAndroid?input.dpi:null,resolutionWidth:input.resolutionWidth,resolutionHeight:input.resolutionHeight,fpsMode:input.fpsMode,aimPrecision:input.aimPrecision,learnedPattern,similarPatterns,dataSource:resolved.source,engineVersion:(app?.engine_version as string)||undefined});
