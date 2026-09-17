@@ -17,6 +17,7 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
       fpsMode:data.fpsMode,
       aimPrecision:data.aimPrecision,
       accessKey:data.key,
+      sessionToken:data.sessionToken,
       username:data.username,
     });
   });
