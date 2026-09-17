@@ -5,17 +5,22 @@ import { adminMe } from "@/lib/admin.functions";
 export const Route = createFileRoute("/admin")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    // /admin itself is no longer an admin entry point. The private entry is /x.
-    if (location.pathname === "/admin") throw redirect({ to: "/x" });
-    // Legacy login/register endpoints are deliberately disabled; use /x/login and /x/register.
-    if (location.pathname === "/admin/login" || location.pathname === "/admin/register") throw redirect({ to: "/x/login" });
+    // Login and first-admin registration must remain reachable without an
+    // authenticated admin session. The previous implementation redirected
+    // these routes into /x, while /x redirected back to /admin, creating a
+    // redirect loop and making the admin area appear broken.
+    const pathname = location.pathname.replace(/\/+$/, "") || "/";
+    if (pathname === "/admin/login" || pathname === "/admin/register") return;
+
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/x/login" });
+    if (error || !data.user) throw redirect({ to: "/admin/login" });
+
     try {
       await adminMe();
     } catch (guardError) {
       console.error("Admin authorization failed", guardError);
-      throw redirect({ to: "/x/login" });
+      await supabase.auth.signOut();
+      throw redirect({ to: "/admin/login" });
     }
   },
   head: () => ({
