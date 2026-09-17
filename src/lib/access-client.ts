@@ -1,5 +1,6 @@
 const KEY_STORAGE = "dragx.access_key";
 const SESSION_STORAGE = "dragx.access_session";
+const DEVICE_STORAGE = "dragx.device_token";
 
 export function getStoredAccessKey(): string | null {
   if (typeof window === "undefined") return null;
@@ -9,6 +10,15 @@ export function getStoredAccessKey(): string | null {
 export function getStoredAccessSession(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(SESSION_STORAGE);
+}
+
+export function getOrCreateDeviceToken(): string {
+  if (typeof window === "undefined") return "";
+  const existing = window.localStorage.getItem(DEVICE_STORAGE);
+  if (existing && existing.length >= 16) return existing;
+  const token = crypto.randomUUID() + crypto.randomUUID();
+  window.localStorage.setItem(DEVICE_STORAGE, token);
+  return token;
 }
 
 export function setStoredAccessKey(code: string, sessionToken?: string) {
