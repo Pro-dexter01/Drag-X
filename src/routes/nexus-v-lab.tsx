@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
-  AudioLines, ChevronDown, Crop, Download, Film, FlipHorizontal, FlipVertical,
-  Gauge, Layers3, Maximize2, Menu, MoreHorizontal, MousePointer2, Music2,
-  Pause, Play, Plus, RotateCcw, Scissors, Settings2, Sparkles, Split,
-  Square, Trash2, Undo2, Redo2, Upload, Volume2, VolumeX, WandSparkles, X
+  ArrowLeftRight, AudioLines, AudioWaveform, Brush, Captions, ChevronDown, Clapperboard, Crop,
+  Database, Download, Eraser, Film, FlipHorizontal, FlipVertical, Gauge, GaugeIcon, Image,
+  Layers3, Maximize2, Menu, MoreHorizontal, MousePointer2, Music2, Palette, Pause, Play, Plus,
+  RotateCcw, ScanSearch, Scissors, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Split,
+  Square, Sticker, Trash2, Type, Undo2, Redo2, Upload, Volume2, VolumeX, Wand2, WandSparkles, X
 } from "lucide-react";
 import { renderNexusVideoV2, type SpeedPoint } from "@/lib/nexus-render-v2";
 import { listNexusProjects, requestNexusPersistentStorage, type NexusProject } from "@/lib/nexus-storage";
