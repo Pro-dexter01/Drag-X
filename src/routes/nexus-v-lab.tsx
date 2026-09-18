@@ -23,7 +23,8 @@ type Tool =
   | "CAPTIONS" | "TRACKING" | "REMOVE_BG" | "RETOUCH" | "TRANSFORM" | "STABILIZE" | "KEYFRAMES"
   | "STOCK" | "SOUND_FX" | "VOICE" | "ENHANCE";
 type Effect = "NONE" | "GLOW" | "RGB" | "GLITCH" | "SHAKE" | "BLUR" | "CHROMA" | "VIGNETTE" | "GRAIN" | "WARP" | "ZOOM" | "FLASH" | "BLOOM" | "SCAN" | "NOISE" | "PIXEL" | "EDGE" | "INVERT" | "SEPIA" | "THERMAL" | "DREAM" | "TILT";
-type Clip = { id: string; name: string; start: number; end: number; sourceStart: number; sourceEnd: number; color: string };\ntype EffectLayer = { id: string; effect: Effect; enabled: boolean; opacity: number };
+type Clip = { id: string; name: string; start: number; end: number; sourceStart: number; sourceEnd: number; color: string };
+type EffectLayer = { id: string; effect: Effect; enabled: boolean; opacity: number };
 
 const beginnerTools: { id: Tool; label: string }[] = [
   ["MEDIA","Media"],["EDIT","Edit"],["AUDIO","Audio"],["TEXT","Text"],["STICKERS","Stickers"],
@@ -61,7 +62,8 @@ function NexusVLab() {
   const [clips,setClips] = useState<Clip[]>([]);
   const [sceneThumbs,setSceneThumbs] = useState<string[]>([]);
   const [activeClip,setActiveClip] = useState<string|null>(null);
-  const [effect,setEffect] = useState<Effect>("NONE");\n  const [effectStack,setEffectStack] = useState<EffectLayer[]>([]);
+  const [effect,setEffect] = useState<Effect>("NONE");
+  const [effectStack,setEffectStack] = useState<EffectLayer[]>([]);
   const [speed,setSpeed] = useState(1);
   const [speedRamp,setSpeedRamp] = useState<SpeedPoint[]>([{position:0,speed:1},{position:.35,speed:1},{position:.55,speed:2},{position:.75,speed:.5},{position:1,speed:1}]);
   const [volume,setVolume] = useState(100);
@@ -180,7 +182,10 @@ function NexusVLab() {
     const t=playhead/100*duration;
     setKeyframes(k=>[...k.filter(x=>Math.abs(x.time-t)>.03),{time:t,value:scale}].sort((a,b)=>a.time-b.time));
   };
-  const updateRamp=(index:number,patch:Partial<SpeedPoint>)=>setSpeedRamp(r=>r.map((p,i)=>i===index?{...p,...patch}:p));\n  const selectEffect=(next:Effect)=>{setEffect(next);if(next!=="NONE")setEffectStack(current=>current.some(x=>x.effect===next)?current:[...current,{id:crypto.randomUUID(),effect:next,enabled:true,opacity:100}]);};\n  const updateEffectLayer=(id:string,patch:Partial<EffectLayer>)=>setEffectStack(current=>current.map(x=>x.id===id?{...x,...patch}:x));\n  const removeEffectLayer=(id:string)=>setEffectStack(current=>{const next=current.filter(x=>x.id!==id);setEffect(next.length?next[next.length-1].effect:"NONE");return next;});
+  const updateRamp=(index:number,patch:Partial<SpeedPoint>)=>setSpeedRamp(r=>r.map((p,i)=>i===index?{...p,...patch}:p));
+  const selectEffect=(next:Effect)=>{setEffect(next);if(next!=="NONE")setEffectStack(current=>current.some(x=>x.effect===next)?current:[...current,{id:crypto.randomUUID(),effect:next,enabled:true,opacity:100}]);};
+  const updateEffectLayer=(id:string,patch:Partial<EffectLayer>)=>setEffectStack(current=>current.map(x=>x.id===id?{...x,...patch}:x));
+  const removeEffectLayer=(id:string)=>setEffectStack(current=>{const next=current.filter(x=>x.id!==id);setEffect(next.length?next[next.length-1].effect:"NONE");return next;});
 
   const process=async(mode:"export"|"enhance")=>{
     if(!file)return;
