@@ -309,12 +309,6 @@ function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveCl
   const dragTrim=useRef<"left"|"right"|null>(null);
   useEffect(()=>{const mv=(e:PointerEvent)=>{if(!dragTrim.current||!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(100,((e.clientX-r.left)/r.width)*100));setClips(current=>current.map(clip=>{if(clip.id!==activeClip)return clip;if(dragTrim.current==="left")return {...clip,start:Math.min(p,clip.end-1)};return {...clip,end:Math.max(p,clip.start+1)}}));};const up=()=>dragTrim.current=null;window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)}},[activeClip,timelineRef]);
   return <div className="bg-[#000000] border-t border-white/[.08] min-h-0">
-    <div className="h-8 flex items-center gap-1 px-2 border-b border-white/[.10] overflow-x-auto nx-scroll">
-      {[
-        ["SELECT","Select"],["SPLIT","Split"],["TRIM","Trim"],["SPEED","Speed"],["VOLUME","Volume"],["TEXT","Text"],["ANIMATION","Animation"],["ADJUST","Adjust"],["EFFECTS","Effects"],["TRANSITIONS","Transitions"],["FILTERS","Filters"],["CAPTIONS","Captions"],["MASK","Mask"],["KEYFRAME","Keyframe"],["DUPLICATE","Duplicate"],["DELETE","Delete"]
-      ].map(([id,label])=><button key={id} onClick={()=>{if(id==="SPLIT")split(); if(id==="TRIM")setTrimMode(!trimMode)}} className={`shrink-0 px-2.5 py-1.5 rounded text-[6px] font-black tracking-[.05em] ${id==="TRIM"&&trimMode?"bg-white/15 text-white":"bg-white/[.035] text-white/55 hover:text-white"}`}>{label}</button>)}
-      <span className="ml-auto shrink-0 text-[7px] text-white/30">{duration.toFixed(2)}s</span>
-    </div>
     <div ref={timelineRef} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onMediaDrop(e.clientX)}} className="relative h-[157px] overflow-hidden">
       <div className="absolute left-0 right-0 top-0 h-7 border-b border-white/[.05] bg-[#050505]">{[0,25,50,75,100].map(p=><span key={p} className="absolute top-2 text-[7px] text-white/35" style={{left:`${p}%`}}>{(duration*p/100).toFixed(1)}s</span>)}</div>
       <div className="absolute left-0 right-0 top-7 bottom-0">
