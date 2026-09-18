@@ -90,6 +90,8 @@ function NexusVLab() {
   const [error,setError] = useState("");
   const [mobilePanel,setMobilePanel] = useState(false);
   const [mediaDragging,setMediaDragging] = useState(false);
+  const [isMobile,setIsMobile] = useState(false);
+  useEffect(()=>{const update=()=>setIsMobile(window.innerWidth<768);update();window.addEventListener("resize",update);return()=>window.removeEventListener("resize",update)},[]);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
@@ -194,6 +196,7 @@ function NexusVLab() {
   };
 
   if(!file)return <Landing projects={projects} onPick={()=>fileRef.current?.click()} onOpen={openProject} fileRef={fileRef} onChoose={chooseFile}/>;
+  if(isMobile) return <MobileEditor file={file} src={src} output={output} videoRef={videoRef} duration={duration} playhead={playhead} seek={seek} playing={playing} setPlaying={setPlaying} muted={muted} setMuted={setMuted} split={split} tool={tool} setTool={setTool} effect={effect} setEffect={setEffect} speed={speed} setSpeed={setSpeed} volume={volume} setVolume={setVolume} adjustment={adjustment} setAdjustment={setAdjustment} text={text} setText={setText} keyframes={keyframes} addKeyframe={addKeyframe} setKeyframes={setKeyframes} processing={processing} progress={progress} process={process}/>;
 
   const visualStyle={
     opacity:opacity/100,
@@ -279,6 +282,76 @@ function NexusVLab() {
   </main>;
 }
 
+function MobileEditor(p:any){
+  const [panel,setPanel]=useState("");
+  const [graphStyle,setGraphStyle]=useState("CAPCUT");
+  const [graphPreset,setGraphPreset]=useState("Smooth");
+  const [dragIndex,setDragIndex]=useState<number|null>(null);
+  const graphRef=useRef<HTMLDivElement>(null);
+  const tools=[
+    ["LAYERS","Layers",Layers3],["EDIT","Split",Scissors],["SPEED","Speed",GaugeIcon],["AUDIO","Volume",Volume2],
+    ["FILTERS","Filters",Palette],["ADJUST","Adjust",SlidersHorizontal],["TEXT","Text",Type],["STICKERS","Stickers",Sticker],
+    ["EFFECTS","Effects",Wand2],["TRANSITIONS","Trans",ArrowLeftRight],["AUDIO","Audio",Music2],["GRAPH","Graph",SlidersHorizontal]
+  ] as const;
+  const capcut=["Smooth","Fast","Ease In","Ease Out","Ease In-Out","Bounce"];
+  const alight=["Linear","Bezier","Overshoot","Elastic","Spring","Custom"];
+  const presets=graphStyle==="CAPCUT"?capcut:alight;
+  const applyPreset=(name:string)=>{
+    setGraphPreset(name);
+    const t=p.duration||1;
+    const shapes:Record<string,{time:number;value:number}[]>={
+      "Smooth":[{time:0,value:100},{time:t*.5,value:115},{time:t,value:100}],
+      "Fast":[{time:0,value:100},{time:t*.25,value:140},{time:t,value:100}],
+      "Ease In":[{time:0,value:100},{time:t*.7,value:110},{time:t,value:125}],
+      "Ease Out":[{time:0,value:100},{time:t*.3,value:125},{time:t,value:125}],
+      "Ease In-Out":[{time:0,value:100},{time:t*.5,value:135},{time:t,value:100}],
+      "Bounce":[{time:0,value:100},{time:t*.45,value:135},{time:t*.7,value:105},{time:t,value:100}],
+      "Linear":[{time:0,value:100},{time:t,value:130}],
+      "Bezier":[{time:0,value:100},{time:t*.35,value:115},{time:t*.7,value:150},{time:t,value:130}],
+      "Overshoot":[{time:0,value:100},{time:t*.55,value:155},{time:t*.75,value:120},{time:t,value:130}],
+      "Elastic":[{time:0,value:100},{time:t*.3,value:145},{time:t*.5,value:92},{time:t*.72,value:138},{time:t,value:130}],
+      "Spring":[{time:0,value:100},{time:t*.35,value:150},{time:t*.6,value:108},{time:t,value:130}],
+      "Custom":[{time:0,value:100},{time:t,value:130}]
+    };
+    p.setKeyframes(shapes[name]??shapes.Custom);
+  };
+  const onGraphPointer=(e:React.PointerEvent)=>{
+    if(dragIndex===null||!graphRef.current)return;
+    const r=graphRef.current.getBoundingClientRect();
+    const time=Math.max(0,Math.min(p.duration,((e.clientX-r.left)/r.width)*p.duration));
+    const value=Math.max(50,Math.min(200,200-((e.clientY-r.top)/r.height)*150));
+    p.setKeyframes(p.keyframes.map((k:any,i:number)=>i===dragIndex?{time,value}:k).sort((a:any,b:any)=>a.time-b.time));
+  };
+  const graph=panel==="GRAPH"?(
+    <div className="absolute inset-0 z-50 bg-[#080306] flex flex-col">
+      <div className="h-12 shrink-0 border-b border-white/[.08] flex items-center px-3 gap-3"><button data-nx-ghost="true" onClick={()=>setPanel("")} className="text-xl text-[#d7d0cc]">‹</button><b className="text-[10px] tracking-[.16em]">GRAPH EDITOR</b><span className="ml-auto text-[7px] text-[#9da2a9]/[.55]">{graphStyle==="CAPCUT"?"CAPCUT MODE":"ALIGHT MOTION MODE"}</span></div>
+      <div className="px-3 pt-3"><div className="grid grid-cols-2 rounded-lg bg-[#12080d] p-1 border border-white/[.08]"><button data-nx-ghost="true" onClick={()=>setGraphStyle("CAPCUT")} className={"rounded-md py-2 text-[8px] font-bold "+(graphStyle==="CAPCUT"?"bg-[#521631] text-white":"text-[#8f8790]")}>CAPCUT GRAPHS</button><button data-nx-ghost="true" onClick={()=>setGraphStyle("ALIGHT")} className={"rounded-md py-2 text-[8px] font-bold "+(graphStyle==="ALIGHT"?"bg-[#521631] text-white":"text-[#8f8790]")}>ALIGHT MOTION</button></div></div>
+      <div className="px-3 pt-2 text-[7px] text-[#9da2a9]/[.55]">Tap a graph to apply it, or drag points to create your own.</div>
+      <div ref={graphRef} onPointerMove={onGraphPointer} onPointerUp={()=>setDragIndex(null)} className="mx-3 mt-3 h-48 rounded-xl border border-[#737981]/[.16] bg-[#050204] nx-grid relative touch-none overflow-hidden">
+        <svg viewBox="0 0 300 160" className="absolute inset-0 w-full h-full">
+          {p.keyframes.length>1&&<path d={p.keyframes.map((k:any,i:number)=>{const x=k.time/Math.max(.001,p.duration)*280+10;const y=145-((k.value-50)/150)*120;return (i?"L":"M")+" "+x+" "+y}).join(" ")} fill="none" stroke="#9a6574" strokeWidth="2.5"/>}
+          {p.keyframes.map((k:any,i:number)=>{const x=k.time/Math.max(.001,p.duration)*280+10;const y=145-((k.value-50)/150)*120;return <circle key={i} cx={x} cy={y} r="6" fill={i===dragIndex?"#eee4dd":"#9a6574"} stroke="#eee4dd" strokeWidth="1.5" onPointerDown={e=>{e.stopPropagation();setDragIndex(i)}}/>})}
+        </svg>
+        <span className="absolute left-3 bottom-2 text-[7px] text-[#9da2a9]/[.5]">DRAG POINTS · {graphPreset.toUpperCase()}</span>
+      </div>
+      <div className="px-3 pt-3 flex gap-2 overflow-x-auto nx-scroll">{presets.map(name=><button key={name} data-nx-ghost="true" onClick={()=>applyPreset(name)} className={"shrink-0 rounded-lg border px-3 py-2 text-[7px] "+(graphPreset===name?"border-[#9a6574] bg-[#241019] text-white":"border-white/[.08] text-[#aeb3b9]")}>{name}</button>)}</div>
+      <div className="mt-auto p-3 grid grid-cols-3 gap-2"><button onClick={p.addKeyframe} className="rounded-lg py-2 text-[7px] font-bold">ADD KEY</button><button onClick={()=>p.setKeyframes(p.keyframes.slice(0,-1))} className="rounded-lg py-2 text-[7px] font-bold">DELETE</button><button onClick={()=>applyPreset("Custom")} className="rounded-lg py-2 text-[7px] font-bold">CREATE GRAPH</button></div>
+    </div>
+  ):null;
+  return <main className="fixed inset-0 z-40 bg-[#050204] text-[#e5e7eb] flex flex-col overflow-hidden">
+    {graph}
+    <header className="h-12 shrink-0 border-b border-white/[.08] bg-[#0a0306] flex items-center px-3 gap-3"><b className="text-[11px] tracking-[.18em]">NEXUS</b><span className="truncate text-[8px] text-[#9da2a9]/[.55]">{p.file.name}</span><button onClick={()=>void p.process("export")} className="ml-auto rounded-md px-3 py-1.5 text-[7px] font-black">EXPORT</button></header>
+    <section className="flex-1 min-h-0 flex flex-col">
+      <div className="flex-1 min-h-0 flex items-center justify-center bg-[#090407] p-3"><video ref={p.videoRef} src={p.output??p.src??undefined} muted={p.muted} playsInline className="max-w-full max-h-full object-contain"/></div>
+      <div className="h-11 shrink-0 border-y border-white/[.08] flex items-center justify-center gap-4"><button data-nx-ghost="true" onClick={()=>{if(p.videoRef.current){if(p.videoRef.current.paused){void p.videoRef.current.play();p.setPlaying(true)}else{p.videoRef.current.pause();p.setPlaying(false)}}}}>{p.playing?<Pause className="h-4 w-4"/>:<Play className="h-4 w-4"/>}</button><button data-nx-ghost="true" onClick={()=>p.setMuted(!p.muted)}>{p.muted?<VolumeX className="h-4 w-4"/>:<Volume2 className="h-4 w-4"/>}</button><span className="text-[8px] text-[#9da2a9]/[.55]">{(p.duration*p.playhead/100).toFixed(2)}s / {p.duration.toFixed(2)}s</span></div>
+      <div className="h-28 shrink-0 p-2 bg-[#080306] border-b border-white/[.08]"><div className="relative h-16 rounded-lg border border-[#737981]/[.14] bg-[#11060a] overflow-hidden" onPointerDown={e=>p.seek(Math.max(0,Math.min(100,(e.nativeEvent.offsetX/e.currentTarget.clientWidth)*100)))}><div className="absolute inset-y-0 left-0 bg-[#9a6574]/[.18]" style={{width:p.playhead+"%"}}/><div className="absolute top-0 bottom-0 w-px bg-[#d5b9c1]" style={{left:p.playhead+"%"}}/><span className="absolute left-2 top-2 truncate max-w-[80%] text-[7px]">{p.file.name}</span></div></div>
+      <div className="h-20 shrink-0 flex items-center gap-1 overflow-x-auto px-2 bg-[#0b0508] border-t border-white/[.08] nx-scroll">{tools.map(([id,label,Icon])=><button key={label} data-nx-ghost="true" onClick={()=>id==="GRAPH"?setPanel("GRAPH"):setPanel(label)} className={"shrink-0 w-[58px] h-16 rounded-lg flex flex-col items-center justify-center gap-1 "+(panel===label?"bg-[#241019]":"")}><Icon className="h-4 w-4"/><span className="text-[7px]">{label}</span></button>)}</div>
+    </section>
+    {panel&&panel!=="GRAPH"&&<div className="absolute left-0 right-0 bottom-20 z-40 max-h-[45%] overflow-y-auto rounded-t-2xl border border-white/[.08] bg-[#10060b] p-4 nx-scroll"><div className="flex items-center justify-between mb-3"><b className="text-[9px] tracking-[.15em]">{panel}</b><button data-nx-ghost="true" onClick={()=>setPanel("")} className="text-lg">×</button></div>{panel==="Split"&&<button onClick={p.split} className="w-full rounded-lg py-3 text-[8px] font-black">SPLIT AT PLAYHEAD</button>}{panel==="Speed"&&<label className="text-[8px]">SPEED<input type="range" min="25" max="400" value={p.speed*100} onChange={e=>p.setSpeed(Number(e.target.value)/100)} className="w-full mt-3"/></label>}{panel==="Volume"&&<label className="text-[8px]">VOLUME<input type="range" min="0" max="200" value={p.volume} onChange={e=>p.setVolume(Number(e.target.value))} className="w-full mt-3"/></label>}{panel==="Adjust"&&<div className="space-y-3">{[["Exposure","exposure"],["Brightness","brightness"],["Contrast","contrast"],["Saturation","saturation"],["Temperature","temperature"],["Tint","tint"]].map(([label,key])=><label key={key} className="block text-[8px]">{label}<input type="range" min="-100" max="100" value={p.adjustment[key]??0} onChange={e=>p.setAdjustment((prev:any)=>({...prev,[key]:Number(e.target.value)}))} className="w-full mt-2"/></label>)}</div>}{panel==="Text"&&<textarea value={p.text} onChange={e=>p.setText(e.target.value)} placeholder="Type text overlay" className="w-full h-24 rounded-lg bg-[#050204] border border-white/[.1] p-3 text-xs"/>}{panel==="Effects"&&<div className="grid grid-cols-2 gap-2">{effects.slice(0,12).map(e=><button key={e} onClick={()=>p.setEffect(e)} className="rounded-lg py-2 text-[7px]">{effectNames[e]}</button>)}</div>}</div>}
+    {p.processing&&<div className="absolute top-14 left-3 right-3 z-50 rounded-lg border border-white/[.1] bg-[#160b10] px-3 py-2 text-[7px]">RENDERING · {Math.round(p.progress*100)}%</div>}
+  </main>;
+}
+
 function ToolGlyph({tool}:{tool:Tool}){const glyphs:Record<Tool,any>={MEDIA:Image,EDIT:Clapperboard,AUDIO:AudioWaveform,TEXT:Type,STICKERS:Sticker,EFFECTS:Wand2,TRANSITIONS:ArrowLeftRight,FILTERS:Palette,ADJUST:SlidersHorizontal,COLOR:Palette,TRANSFORM:Maximize2,SPEED:GaugeIcon,ANIMATION:WandSparkles,MASK:ScanSearch,LAYERS:Layers3,GRAPH:SlidersHorizontal,CAPTIONS:Captions,TRACKING:ScanSearch,REMOVE_BG:Eraser,RETOUCH:Brush,STABILIZE:ShieldCheck,KEYFRAMES:DiamondIcon,STOCK:Database,SOUND_FX:Music2,VOICE:AudioLines,ENHANCE:Sparkles};const Icon=glyphs[tool]??Sparkles;return <span className="nx-tool-icon"><Icon className="h-3.5 w-3.5" strokeWidth={1.7}/></span>;}
 function DiamondIcon({className}:{className?:string}){return <span className={className}>◇</span>;}
 function RenderBattery({progress,mode}:{progress:number;mode:string}){const pct=Math.round(Math.max(0,Math.min(1,progress))*100);return <div className="mb-3 rounded-xl border border-[#737981]/[.16] bg-[#0b0307] p-3"><div className="flex items-center justify-between mb-2"><span className="text-[7px] font-black tracking-[.18em] text-[#c7cbd1]/[.68]">{mode}</span><span className="text-[9px] font-black text-white">{pct}%</span></div><div className="flex items-center gap-1.5"><div className="flex-1 h-5 rounded-[5px] border border-white/15 p-0.5 flex gap-0.5 overflow-hidden">{Array.from({length:20}).map((_,i)=><span key={i} className={i<Math.ceil(pct/5)?"flex-1 rounded-[2px] bg-[#241019]":"flex-1 rounded-[2px] bg-[#241019]/[.06]"}/>)}</div><span className="w-1.5 h-2.5 rounded-r-sm bg-[#3a3335]/30"/></div><p className="mt-2 text-[6px] text-[#9da3aa]/[.34]">NEXUS PROCESSING</p></div>;}
@@ -309,7 +382,7 @@ function Inspector(p:any){
 }
 
 function AdjustmentPanel({p,scopes=false}:{p:any;scopes?:boolean}){
-  const R=({label,key,min=-100,max=100}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3">{label}<div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={p.adjustment[key]??0} onChange={e=>p.setAdjustment({...p.adjustment,[key]:Number(e.target.value)})} className="w-full accent-[#9da2a9]"/><span className="w-8 text-right text-[#e5e7eb]/[.72]">{Math.round(p.adjustment[key]??0)}</span></div></label>;
+  const R=({label,key,min=-100,max=100}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3">{label}<div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={p.adjustment[key]??0} onChange={e=>p.setAdjustment((prev:any)=>({...prev,[key]:Number(e.target.value)}))} className="w-full accent-[#9da2a9]"/><span className="w-8 text-right text-[#e5e7eb]/[.72]">{Math.round(p.adjustment[key]??0)}</span></div></label>;
   return <div className="space-y-4"><p className="text-[8px] font-black tracking-[.18em] text-[#c7cbd1]/[.72]">ADJUSTMENT</p><div className="space-y-1"><R label="EXPOSURE" key="exposure" min={-100} max={100}/><R label="BRIGHTNESS" key="brightness"/><R label="CONTRAST" key="contrast"/><R label="SATURATION" key="saturation"/><R label="VIBRANCE" key="vibrance"/><R label="TEMPERATURE" key="temperature"/><R label="TINT" key="tint"/></div><p className="pt-2 text-[8px] font-black tracking-[.18em] text-[#c7cbd1]/[.72]">LIGHT</p><R label="HIGHLIGHTS" key="highlights"/><R label="SHADOWS" key="shadows"/><R label="WHITES" key="whites"/><R label="BLACKS" key="blacks"/><p className="pt-2 text-[8px] font-black tracking-[.18em] text-[#c7cbd1]/[.72]">DETAIL / KOLORO STRUCTURE</p><R label="STRUCTURE · KOLORO" key="structure"/><R label="CLARITY" key="clarity"/><R label="TEXTURE" key="texture"/><R label="DEHAZE" key="dehaze"/><R label="SHARPNESS" key="sharpness" min={0} max={100}/><p className="pt-2 text-[8px] font-black tracking-[.18em] text-[#c7cbd1]/[.72]">FINISH</p><R label="FADE" key="fade" min={0} max={100}/><R label="VIGNETTE" key="vignette" min={0} max={100}/><R label="GRAIN" key="grain" min={0} max={100}/><p className="pt-2 text-[8px] font-black tracking-[.18em] text-[#c7cbd1]/[.72]">RGB / COLOR CHANNELS</p><R label="RED" key="red"/><R label="GREEN" key="green"/><R label="BLUE" key="blue"/><p className="pt-2 text-[8px] font-black tracking-[.18em] text-[#c7cbd1]/[.72]">TONAL / AFTER EFFECTS STYLE</p><R label="LIFT" key="lift"/><R label="GAMMA" key="gamma"/><R label="GAIN" key="gain"/><R label="MIDTONES" key="midtones"/>{scopes&&<><p className="pt-2 text-[8px] font-black tracking-[.18em] text-[#c7cbd1]/[.72]">SCOPES</p><ColorScopes videoRef={p.videoRef}/></>}</div>;
 }
 
