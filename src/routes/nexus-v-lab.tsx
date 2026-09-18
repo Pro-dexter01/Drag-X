@@ -27,20 +27,20 @@ type Effect = "NONE" | "GLOW" | "RGB" | "GLITCH" | "SHAKE" | "BLUR" | "CHROMA" |
 type Clip = { id: string; name: string; start: number; end: number; sourceStart: number; sourceEnd: number; color: string };
 type EffectLayer = { id: string; effect: Effect; enabled: boolean; opacity: number };
 
-const beginnerTools: { id: Tool; label: string }[] = [
+const beginnerTools: { id: Tool; label: string }[] = ([
   ["MEDIA","Media"],["EDIT","Edit"],["AUDIO","Audio"],["TEXT","Text"],["STICKERS","Stickers"],
   ["EFFECTS","Effects"],["TRANSITIONS","Transitions"],["FILTERS","Filters"],["ADJUST","Adjust"],
   ["TRANSFORM","Transform"],["SPEED","Speed"],["ANIMATION","Animation"],["CAPTIONS","Captions"],
   ["MASK","Mask"],["REMOVE_BG","Remove BG"],["RETOUCH","Retouch"],["STABILIZE","Stabilize"],
   ["ENHANCE","Enhance"],["VOICE","Voice"],["SOUND_FX","Sound FX"],["STOCK","Stock"],
-].map(([id,label]) => ({id:id as Tool,label}));
+] as const).map(([id,label]) => ({id:id as Tool,label}));
 
-const advancedTools: { id: Tool; label: string }[] = [
+const advancedTools: { id: Tool; label: string }[] = ([
   ["TRANSFORM","Transform"],["KEYFRAMES","Keyframes"],["GRAPH","Graph Editor"],["MASK","Advanced Mask"],
   ["TRACKING","Tracking"],["LAYERS","Compositing"],["COLOR","Color"],
   ["EFFECTS","Advanced Effects"],["ANIMATION","Motion"],["CAPTIONS","Text Animation"],
   ["AUDIO","Advanced Audio"],["ENHANCE","Advanced Enhance"],
-].map(([id,label]) => ({id:id as Tool,label}));
+] as const).map(([id,label]) => ({id:id as Tool,label}));
 
 const tools = beginnerTools;
 
@@ -146,11 +146,15 @@ function NexusVLab() {
     if(!keyframes.length) return scale;
     const t=playhead/100*duration;
     const sorted=[...keyframes].sort((a,b)=>a.time-b.time);
-    if(t<=sorted[0].time) return sorted[0].value;
-    if(t>=sorted.at(-1)!.time) return sorted.at(-1)!.value;
+    const first=sorted[0],last=sorted[sorted.length-1];
+    if(!first||!last) return scale;
+    if(t<=first.time) return first.value;
+    if(t>=last.time) return last.value;
     for(let i=1;i<sorted.length;i++){
-      if(t<=sorted[i].time){
-        const a=sorted[i-1],b=sorted[i],q=(t-a.time)/Math.max(.001,b.time-a.time);
+      const a=sorted[i-1],b=sorted[i];
+      if(!a||!b) continue;
+      if(t<=b.time){
+        const q=(t-a.time)/Math.max(.001,b.time-a.time);
         return a.value+(b.value-a.value)*q;
       }
     }
@@ -190,7 +194,7 @@ function NexusVLab() {
   const updateRamp=(index:number,patch:Partial<SpeedPoint>)=>setSpeedRamp(r=>r.map((p,i)=>i===index?{...p,...patch}:p));
   const selectEffect=(next:Effect)=>{setEffect(next);if(next!=="NONE")setEffectStack(current=>current.some(x=>x.effect===next)?current:[...current,{id:crypto.randomUUID(),effect:next,enabled:true,opacity:100}]);};
   const updateEffectLayer=(id:string,patch:Partial<EffectLayer>)=>setEffectStack(current=>current.map(x=>x.id===id?{...x,...patch}:x));
-  const removeEffectLayer=(id:string)=>setEffectStack(current=>{const next=current.filter(x=>x.id!==id);setEffect(next.length?next[next.length-1].effect:"NONE");return next;});
+  const removeEffectLayer=(id:string)=>setEffectStack(current=>{const next=current.filter(x=>x.id!==id);const last=next[next.length-1];setEffect(last?.effect??"NONE");return next;});
 
   const process=async(mode:"export"|"enhance")=>{
     if(!file)return;
@@ -279,7 +283,7 @@ function NexusVLab() {
         <section className="min-w-0 min-h-0 bg-[#050204] flex flex-col">
           <div className="h-7 shrink-0 border-b border-[#737981]/[.16] flex items-center justify-between px-4 text-[6px] text-[#969ca4]/[.55]"><span>{tool} / {subTool.toUpperCase()}</span><span>FIT · 100% · {Math.round(duration)}s</span></div>
           <div className="flex-1 min-h-0 flex items-center justify-center bg-[#090407] px-3 py-2 relative">
-            <video ref={videoRef} src={output??src} muted={muted} className={`max-h-full max-w-full object-contain ${effect==="SHAKE"?"nx-shake":""}`} style={visualStyle} onLoadedMetadata={e=>setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>setPlayhead(duration?e.currentTarget.currentTime/duration*100:0)} onEnded={()=>setPlaying(false)}/>{(tool==="GRAPH"||tool==="KEYFRAMES")&&<div className="absolute left-3 right-3 bottom-2 h-[190px] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><GraphWorkspace keyframes={keyframes} duration={duration} add={addKeyframe} setKeyframes={setKeyframes} playhead={playhead}/></div>}{(tool==="COLOR"||tool==="ADJUST")&&<div className="absolute left-3 bottom-2 w-[430px] max-w-[calc(100%-24px)] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><div className="text-[7px] font-black tracking-[.16em] mb-2">LIVE COLOR LAB</div><ColorScopes videoRef={videoRef}/></div>}
+            <video ref={videoRef} src={output??src??undefined} muted={muted} className={`max-h-full max-w-full object-contain ${effect==="SHAKE"?"nx-shake":""}`} style={visualStyle} onLoadedMetadata={e=>setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>setPlayhead(duration?e.currentTarget.currentTime/duration*100:0)} onEnded={()=>setPlaying(false)}/>{(tool==="GRAPH"||tool==="KEYFRAMES")&&<div className="absolute left-3 right-3 bottom-2 h-[190px] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><GraphWorkspace keyframes={keyframes} duration={duration} add={addKeyframe} setKeyframes={setKeyframes} playhead={playhead}/></div>}{(tool==="COLOR"||tool==="ADJUST")&&<div className="absolute left-3 bottom-2 w-[430px] max-w-[calc(100%-24px)] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><div className="text-[7px] font-black tracking-[.16em] mb-2">LIVE COLOR LAB</div><ColorScopes videoRef={videoRef}/></div>}
             {text&&<div className="absolute pointer-events-none text-4xl font-black drop-shadow-[0_0_20px_rgba(255,255,255,.25)]">{text}</div>}
             
           </div>
@@ -354,7 +358,7 @@ function MobileEditor(p:any){
       "Spring":[{time:0,value:100},{time:t*.35,value:150},{time:t*.6,value:108},{time:t,value:130}],
       "Custom":[{time:0,value:100},{time:t,value:130}]
     };
-    p.setKeyframes(shapes[name]??shapes.Custom);
+    p.setKeyframes(shapes[name]??shapes["Custom"]);
   };
   const onGraphPointer=(e:React.PointerEvent)=>{
     if(dragIndex===null||!graphRef.current)return;
@@ -388,7 +392,7 @@ function MobileEditor(p:any){
       <div className="h-28 shrink-0 p-2 bg-[#080306] border-b border-white/[.08]"><div className="relative h-16 rounded-lg border border-[#737981]/[.14] bg-[#11060a] overflow-hidden" onPointerDown={e=>p.seek(Math.max(0,Math.min(100,(e.nativeEvent.offsetX/e.currentTarget.clientWidth)*100)))}><div className="absolute inset-y-0 left-0 bg-[#9a6574]/[.18]" style={{width:p.playhead+"%"}}/><div className="absolute top-0 bottom-0 w-px bg-[#d5b9c1]" style={{left:p.playhead+"%"}}/><span className="absolute left-2 top-2 truncate max-w-[80%] text-[7px]">{p.file.name}</span></div></div>
       <div className="h-20 shrink-0 flex items-center gap-1 overflow-x-auto px-2 bg-[#0b0508] border-t border-white/[.08] nx-scroll nx-mobile-toolbar"><button data-nx-ghost="true" onClick={()=>setPanel("Auto Edit")} className={"nx-mobile-tool shrink-0 flex flex-col items-center justify-center gap-1 "+(panel==="Auto Edit"?"nx-mobile-tool-active":"")}><Sparkles className="h-4 w-4"/><span className="text-[7px]">Auto Edit</span></button>{tools.map(([id,label,Icon])=><button key={label} data-nx-ghost="true" onClick={()=>id==="GRAPH"?setPanel("GRAPH"):setPanel(label)} className={"nx-mobile-tool shrink-0 flex flex-col items-center justify-center gap-1 "+(panel===label?"nx-mobile-tool-active":"")}><Icon className="h-4 w-4"/><span className="text-[7px]">{label}</span></button>)}</div>
     </section>
-    {panel&&panel!=="GRAPH"&&<div className="absolute left-0 right-0 bottom-20 z-40 max-h-[45%] overflow-y-auto rounded-t-2xl border border-white/[.08] bg-[#10060b] p-4 nx-scroll"><div className="flex items-center justify-between mb-3"><b className="text-[9px] tracking-[.15em]">{panel}</b><button data-nx-ghost="true" onClick={()=>setPanel("")} className="text-lg">×</button></div>{panel==="Auto Edit"&&<div className="grid grid-cols-2 gap-2">{["Beat Sync","Smart Cuts","Auto Captions","Highlights"].map(x=><button key={x} onClick={()=>setPanel(x)} className="rounded-lg py-3 text-[7px] font-bold border border-white/[.08]">{x}</button>)}</div>}{panel==="Split"&&<button onClick={p.split} className="w-full rounded-lg py-3 text-[8px] font-black">SPLIT AT PLAYHEAD</button>}{panel==="Speed"&&<label className="text-[8px]">SPEED<input type="range" min="25" max="400" value={p.speed*100} onChange={e=>p.setSpeed(Number(e.target.value)/100)} className="w-full mt-3"/></label>}{panel==="Volume"&&<label className="text-[8px]">VOLUME<input type="range" min="0" max="200" value={p.volume} onChange={e=>p.setVolume(Number(e.target.value))} className="w-full mt-3"/></label>}{panel==="Adjust"&&<div className="space-y-3">{[["Exposure","exposure"],["Brightness","brightness"],["Contrast","contrast"],["Saturation","saturation"],["Temperature","temperature"],["Tint","tint"]].map(([label,key])=><label key={key} className="block text-[8px]">{label}<input type="range" min="-100" max="100" value={p.adjustment[key]??0} onChange={e=>p.setAdjustment((prev:any)=>({...prev,[key]:Number(e.target.value)}))} className="w-full mt-2"/></label>)}</div>}{panel==="Text"&&<textarea value={p.text} onChange={e=>p.setText(e.target.value)} placeholder="Type text overlay" className="w-full h-24 rounded-lg bg-[#050204] border border-white/[.1] p-3 text-xs"/>}{panel==="Effects"&&<div className="grid grid-cols-2 gap-2">{effects.slice(0,12).map(e=><button key={e} onClick={()=>p.setEffect(e)} className="rounded-lg py-2 text-[7px]">{effectNames[e]}</button>)}</div>}</div>}
+    {panel&&panel!=="GRAPH"&&<div className="absolute left-0 right-0 bottom-20 z-40 max-h-[45%] overflow-y-auto rounded-t-2xl border border-white/[.08] bg-[#10060b] p-4 nx-scroll"><div className="flex items-center justify-between mb-3"><b className="text-[9px] tracking-[.15em]">{panel}</b><button data-nx-ghost="true" onClick={()=>setPanel("")} className="text-lg">×</button></div>{panel==="Auto Edit"&&<div className="grid grid-cols-2 gap-2">{["Beat Sync","Smart Cuts","Auto Captions","Highlights"].map(x=><button key={x} onClick={()=>setPanel(x)} className="rounded-lg py-3 text-[7px] font-bold border border-white/[.08]">{x}</button>)}</div>}{panel==="Split"&&<button onClick={p.split} className="w-full rounded-lg py-3 text-[8px] font-black">SPLIT AT PLAYHEAD</button>}{panel==="Speed"&&<label className="text-[8px]">SPEED<input type="range" min="25" max="400" value={p.speed*100} onChange={e=>p.setSpeed(Number(e.target.value)/100)} className="w-full mt-3"/></label>}{panel==="Volume"&&<label className="text-[8px]">VOLUME<input type="range" min="0" max="200" value={p.volume} onChange={e=>p.setVolume(Number(e.target.value))} className="w-full mt-3"/></label>}{panel==="Adjust"&&<div className="space-y-3">{([["Exposure","exposure"],["Brightness","brightness"],["Contrast","contrast"],["Saturation","saturation"],["Temperature","temperature"],["Tint","tint"]] as const).map(([label,key])=><label key={key} className="block text-[8px]">{label}<input type="range" min="-100" max="100" value={p.adjustment[key]??0} onChange={e=>p.setAdjustment((prev:any)=>({...prev,[key]:Number(e.target.value)}))} className="w-full mt-2"/></label>)}</div>}{panel==="Text"&&<textarea value={p.text} onChange={e=>p.setText(e.target.value)} placeholder="Type text overlay" className="w-full h-24 rounded-lg bg-[#050204] border border-white/[.1] p-3 text-xs"/>}{panel==="Effects"&&<div className="grid grid-cols-2 gap-2">{effects.slice(0,12).map(e=><button key={e} onClick={()=>p.setEffect(e)} className="rounded-lg py-2 text-[7px]">{effectNames[e]}</button>)}</div>}</div>}
     {p.processing&&<div className="absolute top-14 left-3 right-3 z-50 rounded-lg border border-white/[.1] bg-[#160b10] px-3 py-2 text-[7px]">RENDERING · {Math.round(p.progress*100)}%</div>}
   </main>;
 }
@@ -404,7 +408,7 @@ function Inspector(p:any){
   if(p.tool==="LAYERS") return <div className="space-y-3"><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">COMPOSITING</p><label className="block text-[8px] text-[#aeb3b9]/[.60]">BLEND MODE<select value={p.blendMode} onChange={e=>p.setBlendMode(e.target.value)} className="mt-1 w-full rounded-lg border border-[#737981]/[.16] bg-[#11060a] p-2 text-[8px] text-white"><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="darken">Darken</option><option value="lighten">Lighten</option></select></label><R label="COMPOSITE OPACITY" value={p.opacity??100} min={0} max={100} set={p.setOpacity}/><Btn onClick={()=>p.setSubTool("Track Matte")}>TRACK MATTE / ALPHA</Btn><Btn onClick={()=>p.setSubTool("Precompose")}>PRECOMPOSE / GROUP</Btn><p className="text-[7px] leading-4 text-[#969ca4]/[.55]">Blend modes and opacity render directly into the exported clip.</p></div>;
   if(p.tool==="TRACKING") return <div className="space-y-3"><p className="text-[8px] leading-5 text-[#bfc4ca]/[.58]">Advanced motion analysis workspace.</p><Btn onClick={()=>p.setSubTool("Point Track")}>POINT TRACK</Btn><Btn onClick={()=>p.setSubTool("Planar Track")}>PLANAR TRACK</Btn><Btn onClick={()=>p.setSubTool("Object Track")}>OBJECT TRACK</Btn><Btn onClick={()=>p.setSubTool("Stabilize Track")}>TRACK + STABILIZE</Btn></div>;
   if(p.tool==="KEYFRAMES") return <GraphEditor keyframes={p.keyframes} add={p.addKeyframe} duration={p.duration} setKeyframes={p.setKeyframes}/>;
-  if(p.tool==="EFFECTS") return <div className="space-y-4"><div><div className="flex items-center justify-between mb-2"><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">EFFECT STACK</p><span className="text-[6px] text-[#969ca4]">{p.effectStack.length} LAYERS</span></div><div className="space-y-1.5">{p.effectStack.length?p.effectStack.map((layer:any,i:number)=><div key={layer.id} className="rounded-lg border border-[#737981]/[.12] bg-[#160b10]/30 p-2"><div className="flex items-center gap-2"><button onClick={()=>p.updateEffectLayer(layer.id,{enabled:!layer.enabled})} className="w-7 h-7 rounded border text-[7px]">{layer.enabled?"ON":"OFF"}</button><span className="flex-1 text-[8px] font-semibold">{effectNames[layer.effect]}</span><button onClick={()=>p.removeEffectLayer(layer.id)} className="w-7 h-7 rounded border text-[8px]">×</button></div><div className="flex items-center gap-2 mt-2"><input type="range" min={0} max={100} value={layer.opacity} onChange={e=>p.updateEffectLayer(layer.id,{opacity:Number(e.target.value)})} className="w-full accent-[#9da2a9]"/><span className="w-7 text-right text-[7px]">{layer.opacity}</span></div><p className="mt-1 text-[6px] text-[#7f858d]">Layer {i+1} · applied in render order</p></div>):<p className="text-[7px] text-[#7f858d]">Choose an effect below to add it to the stack.</p>}</div></div><PresetPanel title="ADD EFFECT" items={effects.map(e=>({id:e,label:effectNames[e]}))} src={p.src} active={p.effect} onSelect={(id:string)=>p.setEffect(id as Effect)}/></div>;
+  if(p.tool==="EFFECTS") return <div className="space-y-4"><div><div className="flex items-center justify-between mb-2"><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">EFFECT STACK</p><span className="text-[6px] text-[#969ca4]">{p.effectStack.length} LAYERS</span></div><div className="space-y-1.5">{p.effectStack.length?p.effectStack.map((layer:any,i:number)=><div key={layer.id} className="rounded-lg border border-[#737981]/[.12] bg-[#160b10]/30 p-2"><div className="flex items-center gap-2"><button onClick={()=>p.updateEffectLayer(layer.id,{enabled:!layer.enabled})} className="w-7 h-7 rounded border text-[7px]">{layer.enabled?"ON":"OFF"}</button><span className="flex-1 text-[8px] font-semibold">{effectNames[layer.effect]}</span><button onClick={()=>p.removeEffectLayer(layer.id)} className="w-7 h-7 rounded border text-[8px]">×</button></div><div className="flex items-center gap-2 mt-2"><input type="range" min={0} max={100} value={layer.opacity} onChange={e=>p.updateEffectLayer(layer.id,{opacity:Number(e.target.value)})} className="w-full accent-[#9da2a9]"/><span className="w-7 text-right text-[7px]">{layer.opacity}</span></div><p className="mt-1 text-[6px] text-[#7f858d]">Layer {i+1} · applied in render order</p></div>):<p className="text-[7px] text-[#7f858d]">Choose an effect below to add it to the stack.</p>}</div></div><PresetPanel title="ADD EFFECT" items={effects.map(e=>({id:e,label:effectNames[e]??e}))} src={p.src} active={p.effect} onSelect={(id:string)=>p.setEffect(id as Effect)}/></div>;
   if(p.tool==="ADJUST") return <AdjustmentPanel p={p} scopes/>;
   if(p.tool==="COLOR") return <AdjustmentPanel p={p} scopes/>;
   if(p.tool==="SPEED") return <div><R label="BASE SPEED" value={p.speed*100} min={25} max={400} set={(v:number)=>p.setSpeed(v/100)}/><p className="text-[8px] font-black tracking-[.18em] text-[#bfc4ca]/[.58] mb-2">SPEED GRAPH / VELOCITY CURVE</p><SpeedGraph ramp={p.ramp} update={p.updateRamp}/><p className="mt-2 text-[8px] text-[#bfc4ca]/[.58]">Drag graph points vertically to change velocity and horizontally to change timing. This graph is used by the render engine.</p></div>;
@@ -433,12 +437,12 @@ function ColorScopes({videoRef}:{videoRef:RefObject<HTMLVideoElement|null>}){
       const v=videoRef.current;
       if(v&&v.readyState>=2){
         const w=96,h=54; const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
-        if(x){x.drawImage(v,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+        if(x){x.drawImage(v,0,0,w,h);const d=x.getImageData(0,0,w,h).data; const px=(index:number)=>d[index]??0;
           refs.current.forEach((cv,i)=>{if(!cv)return;const g=cv.getContext("2d");if(!g)return;g.clearRect(0,0,cv.width,cv.height);g.fillStyle="#050505";g.fillRect(0,0,cv.width,cv.height);g.strokeStyle="#73798120";for(let q=1;q<4;q++){g.beginPath();g.moveTo(0,q*cv.height/4);g.lineTo(cv.width,q*cv.height/4);g.stroke()}g.strokeStyle="#9a6574";g.globalAlpha=.65;g.beginPath();
             if(i===0){for(let px=0;px<w;px++){let sum=0;for(let py=0;py<h;py++){const k=(py*w+px)*4;sum+=.2126*d[k]+.7152*d[k+1]+.0722*d[k+2]}const lum=sum/h;g.lineTo(px/w*cv.width,cv.height-(lum/255)*cv.height)}}
-            else if(i===1){for(let px=0;px<w;px++){let rr=0,gg=0,bb=0;for(let py=0;py<h;py++){const k=(py*w+px)*4;rr+=d[k];gg+=d[k+1];bb+=d[k+2]}const val=[rr,gg,bb][i-1]/(h*255);g.lineTo(px/w*cv.width,cv.height-val*cv.height)}}
+            else if(i===1){for(let px=0;px<w;px++){let rr=0,gg=0,bb=0;for(let py=0;py<h;py++){const k=(py*w+px)*4;rr+=d[k];gg+=d[k+1];bb+=d[k+2]}const val=(i===1?rr:i===2?gg:bb)/(h*255);g.lineTo(px/w*cv.width,cv.height-val*cv.height)}}
             else if(i===2){for(let py=0;py<h;py++)for(let px=0;px<w;px++){const k=(py*w+px)*4;const mx=Math.max(d[k],d[k+1],d[k+2]),mn=Math.min(d[k],d[k+1],d[k+2]);if(mx-mn>20){const yy=(mx+mn)/510;g.lineTo((d[k+1]-d[k]+255)/510*cv.width,cv.height-yy*cv.height)}}}
-            else {const bins=new Array(16).fill(0);for(let n=0;n<d.length;n+=4)bins[Math.min(15,Math.floor((d[n]+d[n+1]+d[n+2])/3/256*16))]++;const m=Math.max(...bins);for(let b=0;b<16;b++){const bh=bins[b]/m*cv.height;g.moveTo((b+.5)/16*cv.width,cv.height);g.lineTo((b+.5)/16*cv.width,cv.height-bh)}}g.stroke();g.globalAlpha=1;});
+            else {const bins=new Array(16).fill(0);for(let n=0;n<d.length;n+=4)bins[Math.min(15,Math.floor((d[n]+d[n+1]+d[n+2])/3/256*16))]++;const m=Math.max(...bins);for(let b=0;b<16;b++){const bh=(bins[b]??0)/m*cv.height;g.moveTo((b+.5)/16*cv.width,cv.height);g.lineTo((b+.5)/16*cv.width,cv.height-bh)}}g.stroke();g.globalAlpha=1;});
         }
       } raf=requestAnimationFrame(draw);
     };raf=requestAnimationFrame(draw);return()=>cancelAnimationFrame(raf);
@@ -455,6 +459,7 @@ function SpeedGraph({ramp,update}:{ramp:SpeedPoint[];update:(i:number,p:Partial<
 }
 
 function TransformPanel({p,advanced}:{p:any;advanced:boolean}){
+  const Btn=({children,onClick,active}:any)=><button onClick={onClick} className={`w-full rounded-lg border px-3 py-2 text-[8px] font-bold tracking-widest ${active?"border-[#9a6574]/30 bg-[#241019]/10 text-[#e5e7eb]":"border-[#737981]/[.12] bg-[#160b10]/20 text-[#e5e7eb]/[.72]"}`}>{children}</button>;
   const R=({label,value,min=-100,max=100,set}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3">{label}<div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="w-full accent-[#9da2a9]"/><span className="w-10 text-right text-[#e5e7eb]/[.72]">{Math.round(value)}</span></div></label>;
   return <div className="space-y-3">
     <div><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">TRANSFORM {advanced?"· ADVANCED":"· QUICK"}</p><p className="mt-1 text-[7px] text-[#969ca4]/[.52]">{advanced?"Professional transform controls with keyframe-ready properties.":"Fast CapCut/InShot-style transform controls."}</p></div>
@@ -674,7 +679,7 @@ function ToolDock({tool,setTool,level,setLevel,autoEditOpen,setAutoEditOpen}:{to
       <span className="ml-auto text-[6px] text-[#7f858d]/[.42]">ALL TOOLS AVAILABLE</span>
     </div>
     <div className="flex-1 flex items-center gap-1.5 px-2 overflow-x-auto nx-scroll">
-      <button data-nx-ghost="true" onClick={()=>setAutoEditOpen(v=>!v)} className="nx-auto-edit shrink-0 h-[52px] min-w-[82px] rounded-md flex flex-col items-center justify-center gap-0.5 font-black">
+      <button data-nx-ghost="true" onClick={()=>setAutoEditOpen(!autoEditOpen)} className="nx-auto-edit shrink-0 h-[52px] min-w-[82px] rounded-md flex flex-col items-center justify-center gap-0.5 font-black">
         <Sparkles className="h-4 w-4"/><span className="nx-tool-label !text-[#24191d]">Auto Edit</span>
       </button>
       {items.map(t=><button key={`${level}-${t.id}-${t.label}`} data-nx-ghost="true" title={t.label} onClick={()=>setTool(t.id)} className={`nx-tool shrink-0 rounded-md flex flex-col items-center justify-center gap-0.5 text-[#bfc4ca] ${tool===t.id?"active":"hover:bg-[#2f3237]"}`}><ToolGlyph tool={t.id}/><span className="nx-tool-label">{t.label}</span></button>)}
