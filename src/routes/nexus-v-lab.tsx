@@ -303,6 +303,7 @@ function NexusVLab() {
             targetFps={targetFps} setTargetFps={setTargetFps} enhance={enhance} setEnhance={setEnhance}
             compression={compression} setCompression={setCompression} onRender={()=>void process("export")} onEnhance={()=>void process("enhance")} videoRef={videoRef} processing={processing} progress={progress}
           />
+          </div>
         </aside>
       </div>
 
