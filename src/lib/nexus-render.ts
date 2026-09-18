@@ -37,7 +37,8 @@ export type NexusProcessOptions = {
   enhance?: boolean;
   scale?: number;
   targetFps?: number;
-  interpolation?: boolean;\n  durationSeconds?: number;
+  interpolation?: boolean;
+  durationSeconds?: number;
   compression?: "SOCIAL" | "BALANCED" | "HIGH_QUALITY";
 };
 
