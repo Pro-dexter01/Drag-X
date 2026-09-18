@@ -163,11 +163,12 @@ function NexusVLab() {
   };
   const split=()=>{
     if(!active)return;
-    const local=(playhead-active.start)/Math.max(.001,active.end-active.start);
-    const cut=active.start+local*(active.end-active.start);
-    if(cut<=active.start+.5||cut>=active.end-.5)return;
-    const a={...active,id:crypto.randomUUID(),end:cut};
-    const b={...active,id:crypto.randomUUID(),start:cut};
+    const local=Math.max(0,Math.min(1,(playhead-active.start)/Math.max(.001,active.end-active.start)));
+    const cutTimeline=active.start+local*(active.end-active.start);
+    const cutSource=active.sourceStart+local*(active.sourceEnd-active.sourceStart);
+    if(cutTimeline<=active.start+.5||cutTimeline>=active.end-.5)return;
+    const a={...active,id:crypto.randomUUID(),end:cutTimeline,sourceEnd:cutSource};
+    const b={...active,id:crypto.randomUUID(),start:cutTimeline,sourceStart:cutSource};
     setClips(c=>c.flatMap(x=>x.id===active.id?[a,b]:[x]));setActiveClip(b.id);
   };
   const addKeyframe=()=>{
