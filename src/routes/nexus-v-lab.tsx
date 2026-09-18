@@ -334,23 +334,23 @@ function PresetPanel({title,items,src,active,onSelect}:{title:string;items:{id:s
   return <div><div className="flex items-center justify-between mb-2"><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">{title}</p><span className="text-[6px] text-[#92979e]">PREVIEW</span></div><div className="grid grid-cols-2 gap-2">{items.map(item=><button key={item.id} onClick={()=>onSelect(item.id)} className={`group rounded-lg overflow-hidden border text-left ${active===item.id?"border-[#2a0b15] bg-[#12060b]":"border-white/[.08] bg-[#202226]"}`}><div className="h-16 relative bg-[#12070b]">{src?<video src={src} muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover opacity-80"/>:<div className="absolute inset-0 bg-[#12060b]"/>}<div className="absolute inset-0 bg-gradient-to-br from-transparent via-[#ffffff]/[.04] to-[#000000]/40"/><span className="absolute bottom-1 left-1 rounded bg-[#111214]/70 px-1 py-0.5 text-[6px] text-[#d4d7dc]">{item.label}</span></div><div className="px-2 py-1.5 text-[7px] font-semibold text-[#c7cbd1] truncate">{item.label}</div></button>)}</div></div>;
 }
 function Landing({projects,onPick,onOpen,fileRef,onChoose}:{projects:any[];onPick:()=>void;onOpen:(id:string)=>void;fileRef:any;onChoose:(f?:File)=>void}){
-  return <main className="h-screen overflow-hidden bg-[#050204] text-[#e5e7eb] flex flex-col">
-    <header className="h-14 shrink-0 border-b border-[#737981]/[.12] px-5 flex items-center justify-between bg-[#0b0307]">
-      <div><b className="text-[12px] tracking-[.2em]">NEXUS</b><p className="text-[6px] tracking-[.25em] text-[#9da2a9]/[.55]">VIDEO CREATIVE WORKSPACE</p></div>
-      <a href="/tools" className="text-[7px] tracking-[.14em] text-[#9da2a9]/[.55]">EXIT</a>
+  return <main className="h-screen overflow-hidden bg-[#030204] text-[#eef0f3] flex flex-col">
+    <header className="h-14 shrink-0 border-b border-[#9aa0a8]/[.16] px-5 flex items-center justify-between bg-[#070609] shadow-[0_10px_40px_rgba(0,0,0,.45)]">
+      <div><b className="text-[12px] tracking-[.2em] text-[#eef0f3]">NEXUS</b><p className="text-[6px] tracking-[.25em] text-[#aeb4bc]/[.65]">VIDEO CREATIVE WORKSPACE</p></div>
+      <a href="/tools" className="text-[7px] tracking-[.14em] text-[#c7cbd1]/[.72] hover:text-white">EXIT</a>
     </header>
-    <section className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-8">
+    <section className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-8 bg-[radial-gradient(circle_at_50%_45%,#18090f_0%,#07050a_34%,#030204_72%)]">
       <div className="w-full max-w-5xl h-full max-h-[620px] grid lg:grid-cols-[1.35fr_.65fr] gap-3">
-        <button onClick={onPick} className="min-h-0 rounded-2xl border border-[#737981]/[.16] bg-[#090407] flex flex-col items-center justify-center hover:border-[#2a0b15]/70 transition-colors">
-          <div className="h-14 w-14 rounded-2xl bg-[#24272b] flex items-center justify-center mb-5"><Plus className="h-7 w-7"/></div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Create a new project</h1>
-          <p className="mt-2 text-xs text-[#9da2a9]/[.55]">Import MP4, MOV or WebM · up to 650 MB</p>
-          <span className="mt-6 rounded-lg bg-[#2a0b15] px-5 py-3 text-[8px] font-black tracking-[.16em] text-[#000000]">IMPORT MEDIA</span>
+        <button onClick={onPick} className="group min-h-0 rounded-2xl border border-[#8b9199]/[.24] bg-[linear-gradient(145deg,#16181c,#0c0e11_55%,#070609)] flex flex-col items-center justify-center shadow-[0_24px_70px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.08)] hover:border-[#c7cbd1]/[.48] hover:shadow-[0_24px_80px_rgba(0,0,0,.62),inset_0_1px_0_rgba(255,255,255,.13)] transition-all duration-200">
+          <div className="h-16 w-16 rounded-2xl bg-[linear-gradient(145deg,#4a4f56,#25282d)] border border-[#d2d5da]/[.22] flex items-center justify-center mb-5 shadow-[0_10px_28px_rgba(0,0,0,.5)] group-hover:brightness-110"><Plus className="h-7 w-7 text-[#f0f2f4]"/></div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#f0f2f4]">Create a new project</h1>
+          <p className="mt-2 text-xs text-[#b7bcc3]/[.72]">Import MP4, MOV or WebM · up to 650 MB</p>
+          <span className="mt-6 rounded-lg border border-[#d6d9de]/[.34] bg-[linear-gradient(180deg,#646a72,#3b3f45)] px-6 py-3 text-[8px] font-black tracking-[.16em] text-[#f5f6f7] shadow-[0_8px_24px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.22)] group-hover:brightness-110">IMPORT MEDIA</span>
         </button>
-        <aside className="rounded-2xl border border-[#737981]/[.16] bg-[#0b0307] p-4 min-h-0 overflow-hidden">
-          <p className="text-[7px] font-black tracking-[.2em] text-[#9da2a9]/[.55]">RECENT PROJECTS</p>
-          <div className="mt-3 space-y-2">{projects.length?projects.map(p=><button key={p.id} onClick={()=>onOpen(p.id)} className="w-full text-left rounded-lg border border-[#737981]/[.12] bg-[#24272b] p-3"><p className="truncate text-[9px] text-[#d7dade]/[.82]">{p.name}</p><p className="text-[7px] text-[#9da2a9]/[.55]">{(p.fileSize/1048576).toFixed(1)} MB</p></button>):<p className="text-[8px] leading-5 text-[#969ca4]/[.55]">Projects saved on this device appear here.</p>}</div>
-          <div className="mt-4 text-[7px] text-[#9da3aa]/[.34]">Fast local editing · professional timeline workflow</div>
+        <aside className="rounded-2xl border border-[#7d838b]/[.2] bg-[linear-gradient(145deg,#111317,#090a0d)] p-4 min-h-0 overflow-hidden shadow-[0_20px_55px_rgba(0,0,0,.45)]">
+          <p className="text-[7px] font-black tracking-[.2em] text-[#c7cbd1]/[.72]">RECENT PROJECTS</p>
+          <div className="mt-3 space-y-2">{projects.length?projects.map(p=><button key={p.id} onClick={()=>onOpen(p.id)} className="w-full text-left rounded-lg border border-[#7d838b]/[.18] bg-[#24272b] hover:bg-[#30343a] p-3 transition-colors"><p className="truncate text-[9px] text-[#e1e3e6]/[.88]">{p.name}</p><p className="text-[7px] text-[#aeb4bc]/[.62]">{(p.fileSize/1048576).toFixed(1)} MB</p></button>):<p className="text-[8px] leading-5 text-[#aeb4bc]/[.62]">Projects saved on this device appear here.</p>}</div>
+          <div className="mt-4 text-[7px] text-[#aeb4bc]/[.42]">Fast local editing · professional timeline workflow</div>
         </aside>
       </div>
     </section>
