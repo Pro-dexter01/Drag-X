@@ -277,7 +277,7 @@ function NexusVLab() {
             <button onClick={()=>setPlayhead(0)} className="h-7 px-2 rounded-md bg-[#3a3335] border border-[#737981]/25 text-[7px]">00:00</button>
             <span className="text-[8px] text-[#bfc4ca]/[.58]">{duration?(duration*playhead/100).toFixed(2):"0.00"}s</span>
           </div>
-          <ToolDock tool={tool} setTool={setTool} level={editingLevel} setLevel={setEditingLevel}/>
+          <ToolDock tool={tool} setTool={setTool} level={editingLevel} setLevel={setEditingLevel} autoEditOpen={autoEditOpen} setAutoEditOpen={setAutoEditOpen}/>
         </section>
 
         <aside className="min-w-0 border-l border-[#737981]/[.14] bg-[#090407] p-3 overflow-y-auto nx-scroll"><div className="flex items-center justify-between mb-3"><div><p className="text-[8px] font-black tracking-[.2em] text-[#c7cbd1]/[.68]">{tool}</p><p className="text-[7px] text-[#969ca4]/[.55] mt-1">{subTool}</p></div></div>{processing&&<RenderBattery progress={progress} mode={tool==="ENHANCE"?"ENHANCING":"RENDERING"}/>} {!processing&&output&&<div className="mb-3 rounded-lg border border-[#737981]/[.16] bg-[#160b10]/20 px-3 py-2 text-[7px] text-[#9da2a9]/[.55]">PROCESS COMPLETE · READY</div>}<Inspector src={src} tool={tool} subTool={subTool} setSubTool={setSubTool}
@@ -640,7 +640,7 @@ function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveCl
     </div>
   </div>;
 }
-function ToolDock({tool,setTool,level,setLevel}:{tool:Tool;setTool:(x:Tool)=>void;level:"BEGINNER"|"ADVANCED";setLevel:(x:"BEGINNER"|"ADVANCED")=>void}){
+function ToolDock({tool,setTool,level,setLevel,autoEditOpen,setAutoEditOpen}:{tool:Tool;setTool:(x:Tool)=>void;level:"BEGINNER"|"ADVANCED";setLevel:(x:"BEGINNER"|"ADVANCED")=>void;autoEditOpen:boolean;setAutoEditOpen:(x:boolean)=>void}){
   const items=level==="BEGINNER"?beginnerTools:advancedTools;
   return <div className="h-[76px] shrink-0 border-y border-white/[.08] bg-[#0b0508] flex flex-col">
     <div className="h-7 shrink-0 flex items-center gap-1 px-2 border-b border-white/[.06]">
