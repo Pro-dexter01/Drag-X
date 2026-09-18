@@ -43,7 +43,7 @@ export type NexusRenderOptions = {
   mirrorX?: boolean;
   mirrorY?: boolean;
   blur?: number;
-  effect?: string;
+  effect?: string;\n  chromaColor?: string;\n  chromaSimilarity?: number;\n  chromaBlend?: number;
   scale?: number;
   upscale?: number;
   targetFps?: number;
@@ -113,7 +113,7 @@ function buildVisualFilters(o: NexusRenderOptions) {
   if (o.blur) filters.push(`gblur=sigma=${clamp(Number(o.blur), 0, 20)}`);
   if (o.mirrorX) filters.push("hflip");
   if (o.mirrorY) filters.push("vflip");
-  if (o.effect && effectFilters[o.effect]) filters.push(effectFilters[o.effect]);
+  if (o.effect === "CHROMA") {\n    const hex = String(o.chromaColor || "#00ff00").replace("#","");\n    const rgb = hex.length === 6 ? hex : "00ff00";\n    const similarity = clamp(Number(o.chromaSimilarity ?? 0.28), 0.01, 0.99);\n    const blend = clamp(Number(o.chromaBlend ?? 0.08), 0, 1);\n    filters.push(`colorkey=0x${rgb}:${similarity}:${blend}`);\n  } else if (o.effect && effectFilters[o.effect]) filters.push(effectFilters[o.effect]);
   if (o.enhance) {
     filters.push("hqdn3d=0.8:0.8:4:4");
     filters.push("unsharp=5:5:0.85:5:5:0");
