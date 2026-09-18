@@ -30,10 +30,23 @@ export type NexusRenderOptions = {
   speedRamp?: SpeedPoint[];
   volume?: number;
   muted?: boolean;
+  exposure?: number;
   brightness?: number;
   contrast?: number;
   saturation?: number;
+  vibrance?: number;
+  temperature?: number;
+  tint?: number;
   hue?: number;
+  whites?: number;
+  blacks?: number;
+  sharpness?: number;
+  fade?: number;
+  vignette?: number;
+  grain?: number;
+  red?: number;
+  green?: number;
+  blue?: number;
   shadows?: number;
   highlights?: number;
   clarity?: number;
@@ -95,24 +108,44 @@ function atempoChain(speed: number) {
 
 function buildVisualFilters(o: NexusRenderOptions) {
   const filters: string[] = [];
+  const exposure = Number(o.exposure || 0);
   const b = Number(o.brightness || 0);
   const c = Number(o.contrast || 0);
   const s = Number(o.saturation || 0);
+  const vibrance = Number(o.vibrance || 0);
+  const temperature = Number(o.temperature || 0);
+  const tint = Number(o.tint || 0);
   const h = Number(o.hue || 0);
   const shadows = Number(o.shadows || 0);
   const highlights = Number(o.highlights || 0);
+  const whites = Number(o.whites || 0);
+  const blacks = Number(o.blacks || 0);
   const clarity = Number(o.clarity || 0);
   const texture = Number(o.texture || 0);
   const dehaze = Number(o.dehaze || 0);
+  const sharpness = Number(o.sharpness || 0);
+  const fade = Number(o.fade || 0);
+  const vignette = Number(o.vignette || 0);
+  const grain = Number(o.grain || 0);
+  const red = Number(o.red || 0);
+  const green = Number(o.green || 0);
+  const blue = Number(o.blue || 0);
 
-  if (b || c || s) filters.push(`eq=brightness=${b / 100}:contrast=${1 + c / 100}:saturation=${1 + s / 100}`);
+  if (exposure || b || c || s || vibrance) filters.push(`eq=brightness=${(b + exposure * 0.55) / 100}:contrast=${1 + c / 100}:saturation=${1 + s / 100}:gamma=${1 + vibrance / 500}`);
   if (h) filters.push(`hue=h=${h}`);
+  if (temperature || tint) filters.push(`colorbalance=rs=${clamp(temperature / 200, -1, 1)}:gs=${clamp(tint / 250, -1, 1)}:bs=${clamp(-temperature / 200, -1, 1)}`);
+  if (whites || blacks) filters.push(`curves=all='0/${clamp(-blacks / 250, 0, 0.18)} ${clamp(0.75 - whites / 500, 0.55, 0.9)}/${clamp(0.75 + whites / 350, 0.6, 1)} 1/${clamp(1 + whites / 400, 0.82, 1)}'`);
+  if (red || green || blue) filters.push(`colorchannelmixer=rr=${1 + red / 100}:gg=${1 + green / 100}:bb=${1 + blue / 100}`);
   if (shadows || highlights) {
     filters.push(`curves=all='0/0 ${clamp(0.25 + shadows / 400, 0.05, 0.45)}/${clamp(0.25 + shadows / 300, 0.05, 0.65)} ${clamp(0.75 - highlights / 400, 0.55, 0.95)}/${clamp(0.75 - highlights / 300, 0.35, 0.95)} 1/1'`);
   }
   if (clarity) filters.push(`unsharp=5:5:${clamp(clarity / 100, 0, 1.5)}`);
   if (texture) filters.push(`unsharp=3:3:${clamp(texture / 120, 0, 1.2)}`);
   if (dehaze) filters.push(`eq=contrast=${1 + clamp(dehaze / 180, -0.5, 0.8)}:brightness=${clamp(dehaze / 1200, -0.2, 0.2)}`);
+  if (sharpness) filters.push(`unsharp=5:5:${clamp(sharpness / 80, 0, 1.8)}`);
+  if (fade) filters.push(`eq=contrast=${1 - fade / 180}:brightness=${fade / 700}`);
+  if (vignette) filters.push(`vignette=PI/${clamp(4 - vignette / 25, 1, 4)}`);
+  if (grain) filters.push(`noise=alls=${clamp(grain / 3, 0, 32)}:allf=t+u`);
   if (o.blur) filters.push(`gblur=sigma=${clamp(Number(o.blur), 0, 20)}`);
   if (o.mirrorX) filters.push("hflip");
   if (o.mirrorY) filters.push("vflip");
