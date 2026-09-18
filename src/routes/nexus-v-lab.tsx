@@ -89,6 +89,7 @@ function NexusVLab() {
   const [progress,setProgress] = useState(0);
   const [error,setError] = useState("");
   const [mobilePanel,setMobilePanel] = useState(false);
+  const [autoEditOpen,setAutoEditOpen] = useState(false);
   const [mediaDragging,setMediaDragging] = useState(false);
   const [isMobile,setIsMobile] = useState(false);
   useEffect(()=>{const update=()=>setIsMobile(window.innerWidth<768);update();window.addEventListener("resize",update);return()=>window.removeEventListener("resize",update)},[]);
@@ -205,7 +206,7 @@ function NexusVLab() {
     clipPath:mask==="RECT"?"inset(5% round 10px)":mask==="CIRCLE"?"circle(42% at 50% 50%)":"none",
   };
 
-  return <main className="h-screen max-h-screen overflow-hidden bg-[#050204] text-[#e5e7eb] nx-shell-glow">
+  return <main className="h-screen max-h-screen overflow-hidden bg-[#050204] text-[#e5e7eb] nx-shell-glow nx-desktop-shell">
     <style>{`
       :root{--nx-wine:#16070c;--nx-wine-2:#0b0307;--nx-wine-3:#241019;--nx-pearl:#bdb6b2;--nx-pearl-hi:#ded6cf;--nx-cream:#eee4d9;--nx-metal:#81797a;--nx-accent:#7a4d5a}
       .nx-shell-glow{box-shadow:inset 0 1px 0 #c7cbd114,0 0 50px #5b173022}
@@ -224,8 +225,26 @@ function NexusVLab() {
       .nx-button-surface:hover{filter:brightness(1.07);transform:translateY(-1px)}
       .nx-button-surface:active{filter:brightness(.91);transform:translateY(1px) scale(.985)}
       @keyframes nxshake{0%,100%{translate:0}50%{translate:3px -2px}} .nx-shake{animation:nxshake .12s infinite}
+      /* NEXUS editor redesign: distinct desktop chrome + touch-first mobile workspace. */
+      .nx-desktop-shell{background:radial-gradient(circle at 50% 0%,rgba(78,27,45,.18),transparent 38%),#050204}
+      .nx-desktop-toolbar{background:linear-gradient(180deg,#14070d,#0a0306);border-color:rgba(207,190,195,.12)!important}
+      .nx-panel-title{font-size:7px;letter-spacing:.18em;font-weight:900;color:#d7d0d3}
+      .nx-section-card{background:linear-gradient(180deg,rgba(28,11,18,.92),rgba(10,4,7,.96));border:1px solid rgba(202,191,196,.11);border-radius:10px}
+      .nx-metal-line{height:1px;background:linear-gradient(90deg,transparent,rgba(229,222,224,.32),transparent)}
+      .nx-auto-edit{background:linear-gradient(135deg,#d8d2d0,#9e8a91 48%,#5d3d49);color:#20181b;border:1px solid rgba(239,232,229,.55);box-shadow:0 8px 24px rgba(70,25,43,.32),inset 0 1px 0 rgba(255,255,255,.65)}
+      .nx-auto-edit:hover{filter:brightness(1.08);transform:translateY(-1px)}
+      .nx-mobile-toolbar{background:linear-gradient(180deg,#12070c,#080306)}
+      .nx-mobile-tool{min-width:62px;height:58px;border:1px solid rgba(219,209,213,.07);background:rgba(25,10,16,.72);border-radius:12px}
+      .nx-mobile-tool-active{background:linear-gradient(180deg,#3a1828,#1c0a12);border-color:rgba(218,178,190,.42);box-shadow:0 6px 18px rgba(77,23,47,.3)}
+      .nx-mobile-sheet{background:linear-gradient(180deg,#180910,#0b0407 72%);border:1px solid rgba(218,205,211,.13);box-shadow:0 -20px 55px rgba(0,0,0,.58)}
+      .nx-graph-grid{background-image:linear-gradient(rgba(196,182,190,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(196,182,190,.08) 1px,transparent 1px);background-size:24px 24px}
+      @media(max-width:767px){
+        .nx-mobile-editor{font-family:Inter,system-ui,sans-serif}
+        .nx-mobile-preview{background:radial-gradient(circle at 50% 50%,#241019,#090407 72%)}
+        .nx-mobile-timeline{background:#070306;border-top:1px solid rgba(214,199,205,.1)}
+      }
     `}</style>
-    <header className="h-[44px] shrink-0 border-b border-[#737981]/[.12] bg-[#0a0306]">
+    <header className="h-[44px] shrink-0 border-b border-[#737981]/[.12] bg-[#0a0306] nx-desktop-toolbar">
       <div className="h-9 flex items-center gap-4 px-3">
         <div className="flex items-center gap-2 shrink-0"><div className="h-7 w-7 rounded-md bg-[#3a3335] border border-[#737981]/25 flex items-center justify-center"><Film className="h-3.5 w-3.5"/></div><b className="text-[10px] tracking-[.18em]">NEXUS</b></div>
         <nav className="flex items-center gap-4 text-[8px] text-[#c7cbd1]/[.68]">
@@ -277,6 +296,14 @@ function NexusVLab() {
 
       <Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),sourceStart:0,sourceEnd:100,color:"#9a6574"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} split={split} duration={duration} sceneThumbs={sceneThumbs} />
     </div>
+    {autoEditOpen&&<div className="fixed left-1/2 bottom-[270px] -translate-x-1/2 z-50 w-[360px] nx-section-card p-4 shadow-2xl">
+      <div className="flex items-center justify-between"><div><p className="nx-panel-title">AUTO EDIT</p><p className="text-[7px] text-[#969ca4]/[.55] mt-1">Assisted workflow — review before rendering.</p></div><button data-nx-ghost="true" onClick={()=>setAutoEditOpen(false)} className="text-lg">×</button></div>
+      <div className="nx-metal-line my-3"/>
+      <div className="grid grid-cols-2 gap-2">
+        {["Beat Sync","Smart Cuts","Auto Captions","Highlight Reel"].map(x=><button key={x} data-nx-ghost="true" onClick={()=>setSubTool(x)} className="rounded-lg border border-white/[.08] bg-[#14070d] px-3 py-3 text-[7px] text-[#d7d0d3] hover:border-[#9a6574]/60">{x}</button>)}
+      </div>
+      <button onClick={()=>{setSubTool("Auto Edit");setAutoEditOpen(false)}} className="mt-3 w-full rounded-lg py-2.5 text-[8px] font-black tracking-[.12em]">PREPARE AUTO EDIT</button>
+    </div>}
     <input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={e=>chooseFile(e.target.files?.[0])}/>
     {error&&<div className="fixed bottom-3 right-3 z-50 max-w-sm rounded-xl border border-red-300/20 bg-[#1b0c0c] px-4 py-3 text-[9px] text-red-100">{error}</div>}
   </main>;
@@ -323,11 +350,11 @@ function MobileEditor(p:any){
     p.setKeyframes(p.keyframes.map((k:any,i:number)=>i===dragIndex?{time,value}:k).sort((a:any,b:any)=>a.time-b.time));
   };
   const graph=panel==="GRAPH"?(
-    <div className="absolute inset-0 z-50 bg-[#080306] flex flex-col">
+    <div className="absolute inset-0 z-50 bg-[#080306] flex flex-col nx-mobile-editor">
       <div className="h-12 shrink-0 border-b border-white/[.08] flex items-center px-3 gap-3"><button data-nx-ghost="true" onClick={()=>setPanel("")} className="text-xl text-[#d7d0cc]">‹</button><b className="text-[10px] tracking-[.16em]">GRAPH EDITOR</b><span className="ml-auto text-[7px] text-[#9da2a9]/[.55]">{graphStyle==="CAPCUT"?"CAPCUT MODE":"ALIGHT MOTION MODE"}</span></div>
       <div className="px-3 pt-3"><div className="grid grid-cols-2 rounded-lg bg-[#12080d] p-1 border border-white/[.08]"><button data-nx-ghost="true" onClick={()=>setGraphStyle("CAPCUT")} className={"rounded-md py-2 text-[8px] font-bold "+(graphStyle==="CAPCUT"?"bg-[#521631] text-white":"text-[#8f8790]")}>CAPCUT GRAPHS</button><button data-nx-ghost="true" onClick={()=>setGraphStyle("ALIGHT")} className={"rounded-md py-2 text-[8px] font-bold "+(graphStyle==="ALIGHT"?"bg-[#521631] text-white":"text-[#8f8790]")}>ALIGHT MOTION</button></div></div>
       <div className="px-3 pt-2 text-[7px] text-[#9da2a9]/[.55]">Tap a graph to apply it, or drag points to create your own.</div>
-      <div ref={graphRef} onPointerMove={onGraphPointer} onPointerUp={()=>setDragIndex(null)} className="mx-3 mt-3 h-48 rounded-xl border border-[#737981]/[.16] bg-[#050204] nx-grid relative touch-none overflow-hidden">
+      <div ref={graphRef} onPointerMove={onGraphPointer} onPointerUp={()=>setDragIndex(null)} className="mx-3 mt-3 h-52 rounded-2xl border border-[#737981]/[.16] bg-[#050204] nx-graph-grid relative touch-none overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,.04)]">
         <svg viewBox="0 0 300 160" className="absolute inset-0 w-full h-full">
           {p.keyframes.length>1&&<path d={p.keyframes.map((k:any,i:number)=>{const x=k.time/Math.max(.001,p.duration)*280+10;const y=145-((k.value-50)/150)*120;return (i?"L":"M")+" "+x+" "+y}).join(" ")} fill="none" stroke="#9a6574" strokeWidth="2.5"/>}
           {p.keyframes.map((k:any,i:number)=>{const x=k.time/Math.max(.001,p.duration)*280+10;const y=145-((k.value-50)/150)*120;return <circle key={i} cx={x} cy={y} r="6" fill={i===dragIndex?"#eee4dd":"#9a6574"} stroke="#eee4dd" strokeWidth="1.5" onPointerDown={e=>{e.stopPropagation();setDragIndex(i)}}/>})}
@@ -345,9 +372,9 @@ function MobileEditor(p:any){
       <div className="flex-1 min-h-0 flex items-center justify-center bg-[#090407] p-3"><video ref={p.videoRef} src={p.output??p.src??undefined} muted={p.muted} playsInline className="max-w-full max-h-full object-contain" onLoadedMetadata={e=>p.setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>p.setPlayhead(p.duration?p.videoRef.current?.currentTime/p.duration*100:0)} onEnded={()=>p.setPlaying(false)}/></div>
       <div className="h-11 shrink-0 border-y border-white/[.08] flex items-center justify-center gap-4"><button data-nx-ghost="true" onClick={()=>{if(p.videoRef.current){if(p.videoRef.current.paused){void p.videoRef.current.play();p.setPlaying(true)}else{p.videoRef.current.pause();p.setPlaying(false)}}}}>{p.playing?<Pause className="h-4 w-4"/>:<Play className="h-4 w-4"/>}</button><button data-nx-ghost="true" onClick={()=>p.setMuted(!p.muted)}>{p.muted?<VolumeX className="h-4 w-4"/>:<Volume2 className="h-4 w-4"/>}</button><span className="text-[8px] text-[#9da2a9]/[.55]">{(p.duration*p.playhead/100).toFixed(2)}s / {p.duration.toFixed(2)}s</span></div>
       <div className="h-28 shrink-0 p-2 bg-[#080306] border-b border-white/[.08]"><div className="relative h-16 rounded-lg border border-[#737981]/[.14] bg-[#11060a] overflow-hidden" onPointerDown={e=>p.seek(Math.max(0,Math.min(100,(e.nativeEvent.offsetX/e.currentTarget.clientWidth)*100)))}><div className="absolute inset-y-0 left-0 bg-[#9a6574]/[.18]" style={{width:p.playhead+"%"}}/><div className="absolute top-0 bottom-0 w-px bg-[#d5b9c1]" style={{left:p.playhead+"%"}}/><span className="absolute left-2 top-2 truncate max-w-[80%] text-[7px]">{p.file.name}</span></div></div>
-      <div className="h-20 shrink-0 flex items-center gap-1 overflow-x-auto px-2 bg-[#0b0508] border-t border-white/[.08] nx-scroll">{tools.map(([id,label,Icon])=><button key={label} data-nx-ghost="true" onClick={()=>id==="GRAPH"?setPanel("GRAPH"):setPanel(label)} className={"shrink-0 w-[58px] h-16 rounded-lg flex flex-col items-center justify-center gap-1 "+(panel===label?"bg-[#241019]":"")}><Icon className="h-4 w-4"/><span className="text-[7px]">{label}</span></button>)}</div>
+      <div className="h-20 shrink-0 flex items-center gap-1 overflow-x-auto px-2 bg-[#0b0508] border-t border-white/[.08] nx-scroll nx-mobile-toolbar"><button data-nx-ghost="true" onClick={()=>setPanel("Auto Edit")} className={"nx-mobile-tool shrink-0 flex flex-col items-center justify-center gap-1 "+(panel==="Auto Edit"?"nx-mobile-tool-active":"")}><Sparkles className="h-4 w-4"/><span className="text-[7px]">Auto Edit</span></button>{tools.map(([id,label,Icon])=><button key={label} data-nx-ghost="true" onClick={()=>id==="GRAPH"?setPanel("GRAPH"):setPanel(label)} className={"nx-mobile-tool shrink-0 flex flex-col items-center justify-center gap-1 "+(panel===label?"nx-mobile-tool-active":"")}><Icon className="h-4 w-4"/><span className="text-[7px]">{label}</span></button>)}</div>
     </section>
-    {panel&&panel!=="GRAPH"&&<div className="absolute left-0 right-0 bottom-20 z-40 max-h-[45%] overflow-y-auto rounded-t-2xl border border-white/[.08] bg-[#10060b] p-4 nx-scroll"><div className="flex items-center justify-between mb-3"><b className="text-[9px] tracking-[.15em]">{panel}</b><button data-nx-ghost="true" onClick={()=>setPanel("")} className="text-lg">×</button></div>{panel==="Split"&&<button onClick={p.split} className="w-full rounded-lg py-3 text-[8px] font-black">SPLIT AT PLAYHEAD</button>}{panel==="Speed"&&<label className="text-[8px]">SPEED<input type="range" min="25" max="400" value={p.speed*100} onChange={e=>p.setSpeed(Number(e.target.value)/100)} className="w-full mt-3"/></label>}{panel==="Volume"&&<label className="text-[8px]">VOLUME<input type="range" min="0" max="200" value={p.volume} onChange={e=>p.setVolume(Number(e.target.value))} className="w-full mt-3"/></label>}{panel==="Adjust"&&<div className="space-y-3">{[["Exposure","exposure"],["Brightness","brightness"],["Contrast","contrast"],["Saturation","saturation"],["Temperature","temperature"],["Tint","tint"]].map(([label,key])=><label key={key} className="block text-[8px]">{label}<input type="range" min="-100" max="100" value={p.adjustment[key]??0} onChange={e=>p.setAdjustment((prev:any)=>({...prev,[key]:Number(e.target.value)}))} className="w-full mt-2"/></label>)}</div>}{panel==="Text"&&<textarea value={p.text} onChange={e=>p.setText(e.target.value)} placeholder="Type text overlay" className="w-full h-24 rounded-lg bg-[#050204] border border-white/[.1] p-3 text-xs"/>}{panel==="Effects"&&<div className="grid grid-cols-2 gap-2">{effects.slice(0,12).map(e=><button key={e} onClick={()=>p.setEffect(e)} className="rounded-lg py-2 text-[7px]">{effectNames[e]}</button>)}</div>}</div>}
+    {panel&&panel!=="GRAPH"&&<div className="absolute left-0 right-0 bottom-20 z-40 max-h-[45%] overflow-y-auto rounded-t-2xl border border-white/[.08] bg-[#10060b] p-4 nx-scroll"><div className="flex items-center justify-between mb-3"><b className="text-[9px] tracking-[.15em]">{panel}</b><button data-nx-ghost="true" onClick={()=>setPanel("")} className="text-lg">×</button></div>{panel==="Auto Edit"&&<div className="grid grid-cols-2 gap-2">{["Beat Sync","Smart Cuts","Auto Captions","Highlights"].map(x=><button key={x} onClick={()=>setPanel(x)} className="rounded-lg py-3 text-[7px] font-bold border border-white/[.08]">{x}</button>)}</div>}{panel==="Split"&&<button onClick={p.split} className="w-full rounded-lg py-3 text-[8px] font-black">SPLIT AT PLAYHEAD</button>}{panel==="Speed"&&<label className="text-[8px]">SPEED<input type="range" min="25" max="400" value={p.speed*100} onChange={e=>p.setSpeed(Number(e.target.value)/100)} className="w-full mt-3"/></label>}{panel==="Volume"&&<label className="text-[8px]">VOLUME<input type="range" min="0" max="200" value={p.volume} onChange={e=>p.setVolume(Number(e.target.value))} className="w-full mt-3"/></label>}{panel==="Adjust"&&<div className="space-y-3">{[["Exposure","exposure"],["Brightness","brightness"],["Contrast","contrast"],["Saturation","saturation"],["Temperature","temperature"],["Tint","tint"]].map(([label,key])=><label key={key} className="block text-[8px]">{label}<input type="range" min="-100" max="100" value={p.adjustment[key]??0} onChange={e=>p.setAdjustment((prev:any)=>({...prev,[key]:Number(e.target.value)}))} className="w-full mt-2"/></label>)}</div>}{panel==="Text"&&<textarea value={p.text} onChange={e=>p.setText(e.target.value)} placeholder="Type text overlay" className="w-full h-24 rounded-lg bg-[#050204] border border-white/[.1] p-3 text-xs"/>}{panel==="Effects"&&<div className="grid grid-cols-2 gap-2">{effects.slice(0,12).map(e=><button key={e} onClick={()=>p.setEffect(e)} className="rounded-lg py-2 text-[7px]">{effectNames[e]}</button>)}</div>}</div>}
     {p.processing&&<div className="absolute top-14 left-3 right-3 z-50 rounded-lg border border-white/[.1] bg-[#160b10] px-3 py-2 text-[7px]">RENDERING · {Math.round(p.progress*100)}%</div>}
   </main>;
 }
@@ -623,6 +650,9 @@ function ToolDock({tool,setTool,level,setLevel}:{tool:Tool;setTool:(x:Tool)=>voi
       <span className="ml-auto text-[6px] text-[#7f858d]/[.42]">ALL TOOLS AVAILABLE</span>
     </div>
     <div className="flex-1 flex items-center gap-1.5 px-2 overflow-x-auto nx-scroll">
+      <button data-nx-ghost="true" onClick={()=>setAutoEditOpen(v=>!v)} className="nx-auto-edit shrink-0 h-[52px] min-w-[82px] rounded-md flex flex-col items-center justify-center gap-0.5 font-black">
+        <Sparkles className="h-4 w-4"/><span className="nx-tool-label !text-[#24191d]">Auto Edit</span>
+      </button>
       {items.map(t=><button key={`${level}-${t.id}-${t.label}`} data-nx-ghost="true" title={t.label} onClick={()=>setTool(t.id)} className={`nx-tool shrink-0 rounded-md flex flex-col items-center justify-center gap-0.5 text-[#bfc4ca] ${tool===t.id?"active":"hover:bg-[#2f3237]"}`}><ToolGlyph tool={t.id}/><span className="nx-tool-label">{t.label}</span></button>)}
     </div>
   </div>;
