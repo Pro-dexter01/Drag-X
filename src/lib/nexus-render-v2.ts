@@ -30,6 +30,13 @@ export type NexusRenderOptions = {
   speedRamp?: SpeedPoint[];
   volume?: number;
   muted?: boolean;
+  pan?: number;
+  bass?: number;
+  treble?: number;
+  compress?: number;
+  audioFadeIn?: number;
+  audioFadeOut?: number;
+  normalizeAudio?: boolean;
   exposure?: number;
   brightness?: number;
   contrast?: number;
@@ -58,6 +65,9 @@ export type NexusRenderOptions = {
   texture?: number;
   dehaze?: number;
   opacity?: number;
+  blendMode?: string;
+  maskType?: "NONE"|"RECT"|"CIRCLE";
+  maskFeather?: number;
   mirrorX?: boolean;
   mirrorY?: boolean;
   blur?: number;
@@ -193,6 +203,16 @@ function buildVisualFilters(o: NexusRenderOptions) {
   }
   if (o.scale && o.scale !== 100) filters.push(`scale=iw*${o.scale / 100}:ih*${o.scale / 100}:flags=lanczos`);
   if (o.upscale && o.upscale !== 100) filters.push(`scale=iw*${o.upscale / 100}:ih*${o.upscale / 100}:flags=lanczos`);
+  if (o.maskType === "RECT") {
+    const feather = clamp(Number(o.maskFeather || 0) / 25, 0, 4);
+    filters.push(feather > 0 ? `format=yuva420p,geq=a='if(between(X,W*.05,W*.95)*between(Y,H*.05,H*.95),255,0)':r='r(X,Y)':g='g(X,Y)':b='b(X,Y)'` : "format=yuva420p,crop=iw*.9:ih*.9");
+  } else if (o.maskType === "CIRCLE") {
+    filters.push("format=yuva420p,geq=a='if(lte(hypot(X-W/2,Y-H/2),min(W,H)*.45),255,0)':r='r(X,Y)':g='g(X,Y)':b='b(X,Y)'");
+  }
+  if (o.blendMode && o.blendMode !== "normal") {
+    const mode = ["multiply","screen","overlay","darken","lighten"].includes(o.blendMode) ? o.blendMode : "normal";
+    if (mode !== "normal") filters.push(`blend=all_mode=${mode}`);
+  }
   if (o.opacity !== undefined && o.opacity < 100) filters.push(`format=yuva420p,colorchannelmixer=aa=${clamp(o.opacity / 100, 0, 1)}`);
   return filters;
 }
