@@ -47,6 +47,11 @@ export type NexusRenderOptions = {
   red?: number;
   green?: number;
   blue?: number;
+  structure?: number;
+  lift?: number;
+  gamma?: number;
+  gain?: number;
+  midtones?: number;
   shadows?: number;
   highlights?: number;
   clarity?: number;
@@ -130,15 +135,22 @@ function buildVisualFilters(o: NexusRenderOptions) {
   const red = Number(o.red || 0);
   const green = Number(o.green || 0);
   const blue = Number(o.blue || 0);
+  const structure = Number(o.structure || 0);
+  const lift = Number(o.lift || 0);
+  const gamma = Number(o.gamma || 0);
+  const gain = Number(o.gain || 0);
+  const midtones = Number(o.midtones || 0);
 
   if (exposure || b || c || s || vibrance) filters.push(`eq=brightness=${(b + exposure * 0.55) / 100}:contrast=${1 + c / 100}:saturation=${1 + s / 100}:gamma=${1 + vibrance / 500}`);
   if (h) filters.push(`hue=h=${h}`);
   if (temperature || tint) filters.push(`colorbalance=rs=${clamp(temperature / 200, -1, 1)}:gs=${clamp(tint / 250, -1, 1)}:bs=${clamp(-temperature / 200, -1, 1)}`);
   if (whites || blacks) filters.push(`curves=all='0/${clamp(-blacks / 250, 0, 0.18)} ${clamp(0.75 - whites / 500, 0.55, 0.9)}/${clamp(0.75 + whites / 350, 0.6, 1)} 1/${clamp(1 + whites / 400, 0.82, 1)}'`);
   if (red || green || blue) filters.push(`colorchannelmixer=rr=${1 + red / 100}:gg=${1 + green / 100}:bb=${1 + blue / 100}`);
+  if (lift || gamma || gain || midtones) filters.push(`colorlevels=rimin=${clamp(0.0 - lift / 500, 0, 0.25)}:gimin=${clamp(0.0 - lift / 500, 0, 0.25)}:bimin=${clamp(0.0 - lift / 500, 0, 0.25)}:romin=${clamp(0.0 + gain / 500, 0, 0.25)}:gomin=${clamp(0.0 + gain / 500, 0, 0.25)}:bomin=${clamp(0.0 + gain / 500, 0, 0.25)}`);
   if (shadows || highlights) {
     filters.push(`curves=all='0/0 ${clamp(0.25 + shadows / 400, 0.05, 0.45)}/${clamp(0.25 + shadows / 300, 0.05, 0.65)} ${clamp(0.75 - highlights / 400, 0.55, 0.95)}/${clamp(0.75 - highlights / 300, 0.35, 0.95)} 1/1'`);
   }
+  if (structure) { filters.push(`unsharp=7:7:${clamp(structure / 75, 0, 2.2)}`); filters.push(`eq=contrast=${1 + clamp(structure / 500, 0, 0.22)}`); }
   if (clarity) filters.push(`unsharp=5:5:${clamp(clarity / 100, 0, 1.5)}`);
   if (texture) filters.push(`unsharp=3:3:${clamp(texture / 120, 0, 1.2)}`);
   if (dehaze) filters.push(`eq=contrast=${1 + clamp(dehaze / 180, -0.5, 0.8)}:brightness=${clamp(dehaze / 1200, -0.2, 0.2)}`);
