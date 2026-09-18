@@ -20,18 +20,27 @@ const MAX = 650 * 1024 * 1024;
 type Tool =
   | "MEDIA" | "EDIT" | "AUDIO" | "TEXT" | "STICKERS" | "EFFECTS" | "TRANSITIONS"
   | "FILTERS" | "ADJUST" | "COLOR" | "SPEED" | "ANIMATION" | "MASK" | "LAYERS" | "GRAPH"
-  | "CAPTIONS" | "TRACKING" | "REMOVE_BG" | "RETOUCH" | "STABILIZE" | "KEYFRAMES"
+  | "CAPTIONS" | "TRACKING" | "REMOVE_BG" | "RETOUCH" | "TRANSFORM" | "STABILIZE" | "KEYFRAMES"
   | "STOCK" | "SOUND_FX" | "VOICE" | "ENHANCE";
 type Effect = "NONE" | "GLOW" | "RGB" | "GLITCH" | "SHAKE" | "BLUR" | "CHROMA" | "VIGNETTE" | "GRAIN" | "WARP" | "ZOOM" | "FLASH" | "BLOOM" | "SCAN" | "NOISE" | "PIXEL" | "EDGE" | "INVERT" | "SEPIA" | "THERMAL" | "DREAM" | "TILT";
 type Clip = { id: string; name: string; start: number; end: number; color: string };
 
-const tools: { id: Tool; label: string }[] = [
+const beginnerTools: { id: Tool; label: string }[] = [
   ["MEDIA","Media"],["EDIT","Edit"],["AUDIO","Audio"],["TEXT","Text"],["STICKERS","Stickers"],
   ["EFFECTS","Effects"],["TRANSITIONS","Transitions"],["FILTERS","Filters"],["ADJUST","Adjust"],
-  ["SPEED","Speed"],["ANIMATION","Animation"],["CAPTIONS","Captions"],["MASK","Mask"],
-  ["REMOVE_BG","Remove BG"],["RETOUCH","Retouch"],["STABILIZE","Stabilize"],["ENHANCE","Enhance"],
-  ["VOICE","Voice"],["SOUND_FX","Sound FX"],["STOCK","Stock"],
+  ["TRANSFORM","Transform"],["SPEED","Speed"],["ANIMATION","Animation"],["CAPTIONS","Captions"],
+  ["MASK","Mask"],["REMOVE_BG","Remove BG"],["RETOUCH","Retouch"],["STABILIZE","Stabilize"],
+  ["ENHANCE","Enhance"],["VOICE","Voice"],["SOUND_FX","Sound FX"],["STOCK","Stock"],
 ].map(([id,label]) => ({id:id as Tool,label}));
+
+const advancedTools: { id: Tool; label: string }[] = [
+  ["TRANSFORM","Transform"],["KEYFRAMES","Keyframes"],["GRAPH","Graph Editor"],["MASK","Advanced Mask"],
+  ["TRACKING","Tracking"],["LAYERS","Compositing"],["COLOR","Color"],["ADJUST","Advanced Adjust"],
+  ["EFFECTS","Advanced Effects"],["ANIMATION","Motion"],["CAPTIONS","Text Animation"],
+  ["AUDIO","Advanced Audio"],["ENHANCE","Advanced Enhance"],
+].map(([id,label]) => ({id:id as Tool,label}));
+
+const tools = beginnerTools;
 
 const effects: Effect[] = ["GLOW","RGB","GLITCH","SHAKE","BLUR","CHROMA","VIGNETTE","GRAIN","WARP","ZOOM","FLASH","BLOOM","SCAN","NOISE","PIXEL","EDGE","INVERT","SEPIA","THERMAL","DREAM","TILT"];
 const effectNames: Record<string,string> = { GLOW:"Glow",RGB:"RGB Split",GLITCH:"Glitch",SHAKE:"Shake",BLUR:"Blur",CHROMA:"Chromatic",VIGNETTE:"Vignette",GRAIN:"Film Grain",WARP:"Warp",ZOOM:"Zoom Punch",FLASH:"Flash",BLOOM:"Bloom",SCAN:"Scanlines",NOISE:"Noise",PIXEL:"Pixelate",EDGE:"Edge",INVERT:"Invert",SEPIA:"Sepia",THERMAL:"Thermal",DREAM:"Dream",TILT:"Tilt Shift" };
@@ -41,6 +50,7 @@ function NexusVLab() {
   const [src,setSrc] = useState<string|null>(null);
   const [output,setOutput] = useState<string|null>(null);
   const [tool,setTool] = useState<Tool>("EDIT");
+  const [editingLevel,setEditingLevel] = useState<"BEGINNER"|"ADVANCED">("BEGINNER");
   const [subTool,setSubTool] = useState("Select");
   const [projects,setProjects] = useState<Omit<NexusProject,"file">[]>([]);
   const [mediaCollapsed,setMediaCollapsed] = useState(false);
@@ -59,6 +69,7 @@ function NexusVLab() {
   const [adjustment,setAdjustment] = useState({exposure:0,brightness:0,contrast:0,saturation:0,vibrance:0,temperature:0,tint:0,highlights:0,shadows:0,whites:0,blacks:0,clarity:0,texture:0,dehaze:0,sharpness:0,fade:0,vignette:0,grain:0,red:0,green:0,blue:0,structure:0,lift:0,gamma:0,gain:0,midtones:0});
   const [blur,setBlur] = useState(0);
   const [scale,setScale] = useState(100);
+  const [posX,setPosX] = useState(0); const [posY,setPosY] = useState(0); const [rotation,setRotation] = useState(0); const [scaleX,setScaleX] = useState(100); const [scaleY,setScaleY] = useState(100); const [anchorX,setAnchorX] = useState(0); const [anchorY,setAnchorY] = useState(0); const [skew,setSkew] = useState(0); const [flipX,setFlipX] = useState(false); const [flipY,setFlipY] = useState(false);
   const [upscale,setUpscale] = useState(100);
   const [opacity,setOpacity] = useState(100);
   const [targetFps,setTargetFps] = useState(60);
@@ -185,7 +196,7 @@ function NexusVLab() {
   const visualStyle={
     opacity:opacity/100,
     filter:`brightness(${100+(adjustment.exposure*0.55)+adjustment.brightness}%) contrast(${100+adjustment.contrast}%) saturate(${100+adjustment.saturation+adjustment.vibrance*0.35}%) hue-rotate(${adjustment.tint*0.25}deg) blur(${blur}px)`,
-    transform:`scale(${currentAnimatedScale/100}) ${effect==="ZOOM"?"scale(1.05)":""} ${effect==="SHAKE"?"translate(2px,-2px)":""}`,
+    transform:`translate(${posX/4}px,${posY/4}px) scale(${(currentAnimatedScale*scaleX)/10000},${scaleY/100}) rotate(${rotation}deg) skew(${skew}deg) ${effect==="ZOOM"?"scale(1.05)":""} ${effect==="SHAKE"?"translate(2px,-2px)":""}`,
     clipPath:mask==="RECT"?"inset(5% round 10px)":mask==="CIRCLE"?"circle(42% at 50% 50%)":"none",
   };
 
@@ -242,7 +253,7 @@ function NexusVLab() {
             <button onClick={()=>setPlayhead(0)} className="h-7 px-2 rounded-md bg-[#3a3335] border border-[#737981]/25 text-[7px]">00:00</button>
             <span className="text-[8px] text-[#bfc4ca]/[.58]">{duration?(duration*playhead/100).toFixed(2):"0.00"}s</span>
           </div>
-          <ToolDock tool={tool} setTool={setTool}/>
+          <ToolDock tool={tool} setTool={setTool} level={editingLevel} setLevel={setEditingLevel}/>
         </section>
 
         <aside className="min-w-0 border-l border-[#737981]/[.14] bg-[#090407] p-3 overflow-y-auto nx-scroll"><div className="flex items-center justify-between mb-3"><div><p className="text-[8px] font-black tracking-[.2em] text-[#c7cbd1]/[.68]">{tool}</p><p className="text-[7px] text-[#969ca4]/[.55] mt-1">{subTool}</p></div></div>{processing&&<RenderBattery progress={progress} mode={tool==="ENHANCE"?"ENHANCING":"RENDERING"}/>} {!processing&&output&&<div className="mb-3 rounded-lg border border-[#737981]/[.16] bg-[#160b10]/20 px-3 py-2 text-[7px] text-[#9da2a9]/[.55]">PROCESS COMPLETE · READY</div>}<Inspector src={src} tool={tool} subTool={subTool} setSubTool={setSubTool}
@@ -252,7 +263,7 @@ function NexusVLab() {
             volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted}
             text={text} setText={setText} mask={mask} setMask={setMask} maskFeather={maskFeather} setMaskFeather={setMaskFeather}
             chromaKey={chromaKey} setChromaKey={setChromaKey} chromaColor={chromaColor} setChromaColor={setChromaColor} chromaSimilarity={chromaSimilarity} setChromaSimilarity={setChromaSimilarity} chromaBlend={chromaBlend} setChromaBlend={setChromaBlend} backgroundRemoved={backgroundRemoved} setBackgroundRemoved={setBackgroundRemoved}
-            scale={scale} setScale={setScale} upscale={upscale} setUpscale={setUpscale} keyframes={keyframes} addKeyframe={addKeyframe} playhead={playhead} duration={duration} opacity={opacity} setOpacity={setOpacity}
+            scale={scale} setScale={setScale} posX={posX} setPosX={setPosX} posY={posY} setPosY={setPosY} rotation={rotation} setRotation={setRotation} scaleX={scaleX} setScaleX={setScaleX} scaleY={scaleY} setScaleY={setScaleY} anchorX={anchorX} setAnchorX={setAnchorX} anchorY={anchorY} setAnchorY={setAnchorY} skew={skew} setSkew={setSkew} flipX={flipX} setFlipX={setFlipX} flipY={flipY} setFlipY={setFlipY} upscale={upscale} setUpscale={setUpscale} keyframes={keyframes} addKeyframe={addKeyframe} playhead={playhead} duration={duration} opacity={opacity} setOpacity={setOpacity}
             targetFps={targetFps} setTargetFps={setTargetFps} enhance={enhance} setEnhance={setEnhance}
             compression={compression} setCompression={setCompression} onRender={()=>void process("export")} onEnhance={()=>void process("enhance")} videoRef={videoRef} processing={processing} progress={progress}
           />
@@ -266,13 +277,17 @@ function NexusVLab() {
   </main>;
 }
 
-function ToolGlyph({tool}:{tool:Tool}){const glyphs:Record<Tool,any>={MEDIA:Image,EDIT:Clapperboard,AUDIO:AudioWaveform,TEXT:Type,STICKERS:Sticker,EFFECTS:Wand2,TRANSITIONS:ArrowLeftRight,FILTERS:Palette,ADJUST:SlidersHorizontal,COLOR:Palette,SPEED:GaugeIcon,ANIMATION:WandSparkles,MASK:ScanSearch,LAYERS:Layers3,GRAPH:SlidersHorizontal,CAPTIONS:Captions,TRACKING:ScanSearch,REMOVE_BG:Eraser,RETOUCH:Brush,STABILIZE:ShieldCheck,KEYFRAMES:DiamondIcon,STOCK:Database,SOUND_FX:Music2,VOICE:AudioLines,ENHANCE:Sparkles};const Icon=glyphs[tool]??Sparkles;return <span className="nx-tool-icon"><Icon className="h-3.5 w-3.5" strokeWidth={1.7}/></span>;}
+function ToolGlyph({tool}:{tool:Tool}){const glyphs:Record<Tool,any>={MEDIA:Image,EDIT:Clapperboard,AUDIO:AudioWaveform,TEXT:Type,STICKERS:Sticker,EFFECTS:Wand2,TRANSITIONS:ArrowLeftRight,FILTERS:Palette,ADJUST:SlidersHorizontal,COLOR:Palette,TRANSFORM:Maximize2,SPEED:GaugeIcon,ANIMATION:WandSparkles,MASK:ScanSearch,LAYERS:Layers3,GRAPH:SlidersHorizontal,CAPTIONS:Captions,TRACKING:ScanSearch,REMOVE_BG:Eraser,RETOUCH:Brush,STABILIZE:ShieldCheck,KEYFRAMES:DiamondIcon,STOCK:Database,SOUND_FX:Music2,VOICE:AudioLines,ENHANCE:Sparkles};const Icon=glyphs[tool]??Sparkles;return <span className="nx-tool-icon"><Icon className="h-3.5 w-3.5" strokeWidth={1.7}/></span>;}
 function DiamondIcon({className}:{className?:string}){return <span className={className}>◇</span>;}
 function RenderBattery({progress,mode}:{progress:number;mode:string}){const pct=Math.round(Math.max(0,Math.min(1,progress))*100);return <div className="mb-3 rounded-xl border border-[#737981]/[.16] bg-[#0b0307] p-3"><div className="flex items-center justify-between mb-2"><span className="text-[7px] font-black tracking-[.18em] text-[#c7cbd1]/[.68]">{mode}</span><span className="text-[9px] font-black text-white">{pct}%</span></div><div className="flex items-center gap-1.5"><div className="flex-1 h-5 rounded-[5px] border border-white/15 p-0.5 flex gap-0.5 overflow-hidden">{Array.from({length:20}).map((_,i)=><span key={i} className={i<Math.ceil(pct/5)?"flex-1 rounded-[2px] bg-[#351722]":"flex-1 rounded-[2px] bg-[#351722]/[.06]"}/>)}</div><span className="w-1.5 h-2.5 rounded-r-sm bg-[#3a3335]/30"/></div><p className="mt-2 text-[6px] text-[#9da3aa]/[.34]">NEXUS PROCESSING</p></div>;}
 function Inspector(p:any){
   const R=({label,value,min=-100,max=100,set}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3">{label}<div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="w-full accent-[#9da2a9]"/><span className="w-8 text-right text-[#e5e7eb]/[.72]">{Math.round(value)}</span></div></label>;
   const Btn=({children,onClick,active}:any)=><button onClick={onClick} className={`w-full rounded-lg border px-3 py-2 text-[8px] font-bold tracking-widest ${active?"border-[#2a0b15]/30 bg-[#351722]/10 text-[#e5e7eb]":"border-[#737981]/[.12] bg-[#160b10]/20 text-[#e5e7eb]/[.72]"}`}>{children}</button>;
-  if(p.tool==="EDIT") return <div className="space-y-4"><p className="text-[8px] leading-5 text-[#9da2a9]/[.62]">Clip properties and transforms. Split, Trim and Freeze stay on the timeline.</p><R label="OPACITY" value={p.opacity??100} min={0} max={100} set={p.setOpacity}/><R label="SCALE" value={p.scale} min={50} max={200} set={p.setScale}/><div className="grid grid-cols-2 gap-2"><Btn onClick={()=>p.setSubTool("Crop")}>CROP</Btn><Btn onClick={()=>p.setSubTool("Rotate")}>ROTATE</Btn><Btn onClick={()=>p.setSubTool("Flip")}>FLIP</Btn></div><Btn onClick={()=>p.setSubTool("Adjustment")} active={p.subTool==="Adjustment"}>ADJUSTMENT</Btn>{p.subTool==="Adjustment"&&<AdjustmentPanel p={p}/>}</div>;
+  if(p.tool==="EDIT") return <div className="space-y-4"><p className="text-[8px] leading-5 text-[#9da2a9]/[.62]">Quick clip controls. Split, Trim and Freeze stay on the timeline.</p><R label="OPACITY" value={p.opacity??100} min={0} max={100} set={p.setOpacity}/><Btn onClick={()=>p.setSubTool("Transform")}>TRANSFORM</Btn><Btn onClick={()=>p.setSubTool("Adjustment")} active={p.subTool==="Adjustment"}>ADJUSTMENT</Btn>{p.subTool==="Transform"&&<TransformPanel p={p} advanced={false}/>} {p.subTool==="Adjustment"&&<AdjustmentPanel p={p}/>}</div>;
+  if(p.tool==="TRANSFORM") return <TransformPanel p={p} advanced={true}/>;
+  if(p.tool==="LAYERS") return <div className="space-y-3"><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">COMPOSITING</p><Btn onClick={()=>p.setSubTool("Normal")}>BLEND MODE · NORMAL</Btn><R label="COMPOSITE OPACITY" value={p.opacity??100} min={0} max={100} set={p.setOpacity}/><Btn onClick={()=>p.setSubTool("Track Matte")}>TRACK MATTE / ALPHA</Btn><Btn onClick={()=>p.setSubTool("Precompose")}>PRECOMPOSE / GROUP</Btn></div>;
+  if(p.tool==="TRACKING") return <div className="space-y-3"><p className="text-[8px] leading-5 text-[#bfc4ca]/[.58]">Advanced motion analysis workspace.</p><Btn onClick={()=>p.setSubTool("Point Track")}>POINT TRACK</Btn><Btn onClick={()=>p.setSubTool("Planar Track")}>PLANAR TRACK</Btn><Btn onClick={()=>p.setSubTool("Object Track")}>OBJECT TRACK</Btn><Btn onClick={()=>p.setSubTool("Stabilize Track")}>TRACK + STABILIZE</Btn></div>;
+  if(p.tool==="KEYFRAMES") return <GraphEditor keyframes={p.keyframes} add={p.addKeyframe} duration={p.duration}/>;
   if(p.tool==="EFFECTS") return <PresetPanel title="VIDEO EFFECTS" items={effects.map(e=>({id:e,label:effectNames[e]}))} src={p.src} active={p.effect} onSelect={(id:string)=>p.setEffect(id as Effect)}/>;
   if(p.tool==="ADJUST") return <AdjustmentPanel p={p} scopes/>;
   if(p.tool==="SPEED") return <div><R label="BASE SPEED" value={p.speed*100} min={25} max={400} set={(v:number)=>p.setSpeed(v/100)}/><p className="text-[8px] font-black tracking-[.18em] text-[#bfc4ca]/[.58] mb-2">SPEED GRAPH / VELOCITY CURVE</p><SpeedGraph ramp={p.ramp} update={p.updateRamp}/><p className="mt-2 text-[8px] text-[#bfc4ca]/[.58]">Drag graph points vertically to change velocity and horizontally to change timing. This graph is used by the render engine.</p></div>;
@@ -324,6 +339,17 @@ function SpeedGraph({ramp,update}:{ramp:SpeedPoint[];update:(i:number,p:Partial<
   return <div><div className="flex items-center gap-1 mb-2"><button onClick={()=>setMode("SPEED")} className={`px-2 py-1 rounded text-[7px] ${mode==="SPEED"?"bg-[#351722]/10 text-white":"text-[#969ca4]/[.55]"}`}>SPEED GRAPH</button><button onClick={()=>setMode("VALUE")} className={`px-2 py-1 rounded text-[7px] ${mode==="VALUE"?"bg-[#351722]/10 text-white":"text-[#969ca4]/[.55]"}`}>VALUE GRAPH</button><span className="ml-auto text-[7px] text-[#9da2a9]/[.55]">AUTO ZOOM</span></div><div id="nx-speed-graph" className="relative h-48 rounded-lg border border-[#737981]/[.16] bg-[#050204] nx-grid overflow-hidden"><svg viewBox="0 0 300 120" className="absolute inset-0 w-full h-full"><path d={path} fill="none" stroke="#2a0b15" strokeWidth="2.5"/>{ramp.map((p,i)=>{const x=p.position*280+10,y=110-(p.speed/4)*90;return <g key={i}><line x1={x-28} y1={y} x2={x+28} y2={y} stroke="#2a0b15" opacity=".25"/><circle cx={x-28} cy={y} r="3" fill="#2a0b15" opacity=".55"/><circle cx={x+28} cy={y} r="3" fill="#2a0b15" opacity=".55"/><rect x={x-4} y={y-4} width="8" height="8" transform={`rotate(45 ${x} ${y})`} fill="#2a0b15" onPointerDown={()=>setDrag({i,h:"point"})}/></g>})}</svg><span className="absolute left-2 top-2 text-[7px] text-[#9da2a9]/[.55]">{mode==="SPEED"?"VELOCITY":"VALUE"}</span><span className="absolute left-2 bottom-2 text-[7px] text-[#9da2a9]/[.55]">TIME</span></div><div className="grid grid-cols-5 gap-1 mt-2">{["LINEAR","EASE IN","EASE OUT","EASY EASE","BEZIER"].map(x=><button key={x} className="rounded border border-[#737981]/[.12] py-1 text-[6px] text-[#aeb3b9]/[.60]">{x}</button>)}</div></div>;
 }
 
+function TransformPanel({p,advanced}:{p:any;advanced:boolean}){
+  const R=({label,value,min=-100,max=100,set}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3">{label}<div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="w-full accent-[#9da2a9]"/><span className="w-10 text-right text-[#e5e7eb]/[.72]">{Math.round(value)}</span></div></label>;
+  return <div className="space-y-3">
+    <div><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">TRANSFORM {advanced?"· ADVANCED":"· QUICK"}</p><p className="mt-1 text-[7px] text-[#969ca4]/[.52]">{advanced?"Professional transform controls with keyframe-ready properties.":"Fast CapCut/InShot-style transform controls."}</p></div>
+    <R label="POSITION X" value={p.posX??0} min={-100} max={100} set={(v:number)=>p.setPosX(v)}/><R label="POSITION Y" value={p.posY??0} min={-100} max={100} set={(v:number)=>p.setPosY(v)}/>
+    <R label="SCALE / ZOOM" value={p.scale} min={50} max={300} set={p.setScale}/><R label="ROTATION" value={p.rotation??0} min={-180} max={180} set={(v:number)=>p.setRotation(v)}/>
+    {advanced&&<><R label="SCALE X" value={p.scaleX??100} min={25} max={300} set={(v:number)=>p.setScaleX(v)}/><R label="SCALE Y" value={p.scaleY??100} min={25} max={300} set={(v:number)=>p.setScaleY(v)}/><R label="ANCHOR X" value={p.anchorX??0} min={-100} max={100} set={(v:number)=>p.setAnchorX(v)}/><R label="ANCHOR Y" value={p.anchorY??0} min={-100} max={100} set={(v:number)=>p.setAnchorY(v)}/><R label="SKEW" value={p.skew??0} min={-45} max={45} set={(v:number)=>p.setSkew(v)}/><Btn onClick={()=>p.setSubTool("Motion Blur")} active={p.subTool==="Motion Blur"}>MOTION BLUR</Btn><Btn onClick={p.addKeyframe}>◇ ADD TRANSFORM KEYFRAME</Btn></>}
+    <div className="grid grid-cols-2 gap-2"><Btn onClick={()=>p.setFlipX?.(!p.flipX)}>FLIP H</Btn><Btn onClick={()=>p.setFlipY?.(!p.flipY)}>FLIP V</Btn></div>
+  </div>;
+}
+
 function GraphEditor({keyframes,add,duration}:{keyframes:{time:number;value:number}[];add:()=>void;duration:number}){
   const [mode,setMode]=useState<"VALUE"|"SPEED">("VALUE");
   return <div><div className="flex items-center gap-1 mb-2"><button onClick={()=>setMode("VALUE")} className={`px-2 py-1 rounded text-[7px] ${mode==="VALUE"?"bg-[#351722]/10 text-white":"text-[#969ca4]/[.55]"}`}>VALUE GRAPH</button><button onClick={()=>setMode("SPEED")} className={`px-2 py-1 rounded text-[7px] ${mode==="SPEED"?"bg-[#351722]/10 text-white":"text-[#969ca4]/[.55]"}`}>SPEED GRAPH</button><button onClick={add} className="ml-auto px-2 py-1 rounded border border-[#737981]/[.16] text-[7px]">◇ KEYFRAME</button></div><div className="h-56 rounded-lg border border-[#737981]/[.16] bg-[#050204] nx-grid relative overflow-hidden"><svg viewBox="0 0 300 160" className="w-full h-full">{keyframes.length>1&&<path d={keyframes.map((k,i)=>{const x=(k.time/Math.max(.001,duration))*280+10,y=145-((k.value-50)/150)*120;return `${i?"L":"M"} ${x} ${y}`}).join(" ")} fill="none" stroke="#2a0b15" strokeWidth="2"/>}{keyframes.map((k,i)=>{const x=(k.time/Math.max(.001,duration))*280+10,y=145-((k.value-50)/150)*120;return <g key={i}><line x1={x-25} y1={y} x2={x+25} y2={y} stroke="#2a0b15" opacity=".25"/><circle cx={x-25} cy={y} r="3" fill="#2a0b15" opacity=".55"/><circle cx={x+25} cy={y} r="3" fill="#2a0b15" opacity=".55"/><rect x={x-4} y={y-4} width="8" height="8" transform={`rotate(45 ${x} ${y})`} fill="#2a0b15"/></g>})}</svg><span className="absolute left-2 bottom-2 text-[7px] text-[#9da2a9]/[.55]">{mode==="VALUE"?"VALUE":"SPEED"} GRAPH</span></div><div className="grid grid-cols-3 gap-1 mt-2">{["LINEAR","AUTO BEZIER","HOLD"].map(x=><button key={x} className="rounded border border-[#737981]/[.12] py-1 text-[6px] text-[#aeb3b9]/[.60]">{x}</button>)}</div></div>;
@@ -340,9 +366,18 @@ function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveCl
     <div className="absolute top-0 bottom-0 w-px bg-[#cbbfc0] z-30 pointer-events-none" style={{left:`${playhead}%`}}><div className="absolute -left-1.5 top-0 h-3 w-3 rounded-b bg-[#d9d0ca] shadow-[0_2px_8px_rgba(0,0,0,.5)]"/></div><button data-nx-ghost="true" aria-label="Move playhead" className="absolute top-0 bottom-0 w-6 -ml-3 cursor-ew-resize z-40 bg-transparent touch-none" style={{left:`${playhead}%`}} onPointerDown={e=>{e.preventDefault();draggingPlayhead.current=true;const r=timelineRef.current?.getBoundingClientRect();if(r)seek(((e.clientX-r.left)/r.width)*100)}} onPointerMove={e=>{if(!draggingPlayhead.current||!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*100)}} onPointerUp={()=>{draggingPlayhead.current=false}} onPointerCancel={()=>{draggingPlayhead.current=false}}/>
   </div></div>;
 }
-function ToolDock({tool,setTool}:{tool:Tool;setTool:(x:Tool)=>void}){
-  return <div className="h-[62px] shrink-0 border-y border-white/[.08] bg-[#0b0508] flex items-center gap-1.5 px-2 overflow-x-auto nx-scroll">
-    {tools.map(t=><button key={t.id} title={t.label} onClick={()=>setTool(t.id)} className={`nx-tool shrink-0 rounded-md border border-white/[.06] flex flex-col items-center justify-center gap-0.5 text-[#bfc4ca] ${tool===t.id?"active":"hover:bg-[#2f3237]"}`}><ToolGlyph tool={t.id}/><span className="nx-tool-label">{t.label}</span></button>)}
+function ToolDock({tool,setTool,level,setLevel}:{tool:Tool;setTool:(x:Tool)=>void;level:"BEGINNER"|"ADVANCED";setLevel:(x:"BEGINNER"|"ADVANCED")=>void}){
+  const items=level==="BEGINNER"?beginnerTools:advancedTools;
+  return <div className="h-[76px] shrink-0 border-y border-white/[.08] bg-[#0b0508] flex flex-col">
+    <div className="h-7 shrink-0 flex items-center gap-1 px-2 border-b border-white/[.06]">
+      <span className="text-[6px] font-black tracking-[.18em] text-[#aeb4bc]/[.55] mr-1">TOOL LEVEL</span>
+      <button data-nx-ghost="true" onClick={()=>setLevel("BEGINNER")} className={`px-2 py-1 text-[7px] tracking-wider ${level==="BEGINNER"?"text-[#eee4dd]":"text-[#969ca4]/[.48]"}`}>BEGINNER / INTERMEDIATE</button>
+      <button data-nx-ghost="true" onClick={()=>setLevel("ADVANCED")} className={`px-2 py-1 text-[7px] tracking-wider ${level==="ADVANCED"?"text-[#eee4dd]":"text-[#969ca4]/[.48]"}`}>ADVANCED / PRO</button>
+      <span className="ml-auto text-[6px] text-[#7f858d]/[.42]">ALL TOOLS AVAILABLE</span>
+    </div>
+    <div className="flex-1 flex items-center gap-1.5 px-2 overflow-x-auto nx-scroll">
+      {items.map(t=><button key={`${level}-${t.id}-${t.label}`} data-nx-ghost="true" title={t.label} onClick={()=>setTool(t.id)} className={`nx-tool shrink-0 rounded-md flex flex-col items-center justify-center gap-0.5 text-[#bfc4ca] ${tool===t.id?"active":"hover:bg-[#2f3237]"}`}><ToolGlyph tool={t.id}/><span className="nx-tool-label">{t.label}</span></button>)}
+    </div>
   </div>;
 }
 function PresetPanel({title,items,src,active,onSelect}:{title:string;items:{id:string;label:string}[];src:string|null;active:string;onSelect:(id:string)=>void}){
