@@ -204,10 +204,12 @@ function buildVisualFilters(o: NexusRenderOptions) {
         // FFmpeg filter graphs are sequential here, so stack order is deterministic.
         // Opacity is retained in the editor model; effects without an alpha-aware filter
         // are applied at full strength until a dedicated compositor is introduced.
-        filters.push(effectFilters[layer.effect]);
+        const filter = effectFilters[layer.effect];
+        if (filter) filters.push(filter);
       }
     } else if (o.effect && effectFilters[o.effect]) {
-      filters.push(effectFilters[o.effect]);
+      const filter = effectFilters[o.effect];
+      if (filter) filters.push(filter);
     }
   }
   if (o.enhance) {
@@ -251,15 +253,21 @@ export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onPr
     const points = ramp
       .map(p => ({ position: clamp(Number(p.position), 0, 1), speed: clamp(Number(p.speed), 0.25, 4) }))
       .sort((a,b) => a.position - b.position);
-    if (points[0].position > 0) points.unshift({ position: 0, speed: points[0].speed });
-    if (points[points.length - 1].position < 1) points.push({ position: 1, speed: points[points.length - 1].speed });
+    const firstPoint = points[0];
+    const lastPoint = points[points.length - 1];
+    if (!firstPoint || !lastPoint) throw new Error("NEXUS speed graph has no valid points.");
+    if (firstPoint.position > 0) points.unshift({ position: 0, speed: firstPoint.speed });
+    if (lastPoint.position < 1) points.push({ position: 1, speed: lastPoint.speed });
 
     const videoParts: string[] = [];
     const total = end - start;
     for (let i = 0; i < points.length - 1; i++) {
-      const a = (start + total * points[i].position) * sourceDuration;
-      const b = (start + total * points[i + 1].position) * sourceDuration;
-      const s = points[i].speed;
+      const pointA = points[i];
+      const pointB = points[i + 1];
+      if (!pointA || !pointB) continue;
+      const a = (start + total * pointA.position) * sourceDuration;
+      const b = (start + total * pointB.position) * sourceDuration;
+      const s = pointA.speed;
       videoParts.push(
         `[0:v:0]trim=start=${a}:end=${b},setpts=(PTS-STARTPTS)/${s}${vf.length ? "," + vf.join(",") : ""}[v${i}]`
       );
@@ -318,5 +326,8 @@ export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onPr
   await engine.deleteFile(input).catch(() => undefined);
   await engine.deleteFile(output).catch(() => undefined);
   onProgress?.(1);
-  return new Blob([data instanceof Uint8Array ? data : new Uint8Array(data as ArrayBuffer)], { type: "video/mp4" });
+  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return new Blob([buffer], { type: "video/mp4" });
 }
