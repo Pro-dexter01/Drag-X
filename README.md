@@ -1862,3 +1862,6 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+
+<!-- NEXUS deployment sync: 2026-09-18 -->
