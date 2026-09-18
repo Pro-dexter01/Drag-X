@@ -18,16 +18,18 @@ export const Route = createFileRoute("/nexus-v-lab")({
 const MAX = 650 * 1024 * 1024;
 type Tool =
   | "MEDIA" | "EDIT" | "AUDIO" | "TEXT" | "STICKERS" | "EFFECTS" | "TRANSITIONS"
-  | "FILTERS" | "ADJUST" | "SPEED" | "ANIMATION" | "MASK" | "LAYERS" | "GRAPH"
-  | "ENHANCE" | "EXPORT";
+  | "FILTERS" | "ADJUST" | "COLOR" | "SPEED" | "ANIMATION" | "MASK" | "LAYERS" | "GRAPH"
+  | "CAPTIONS" | "TRACKING" | "REMOVE_BG" | "RETOUCH" | "STABILIZE" | "KEYFRAMES"
+  | "STOCK" | "SOUND_FX" | "VOICE" | "ENHANCE" | "EXPORT";
 type Effect = "NONE" | "GLOW" | "RGB" | "GLITCH" | "SHAKE" | "BLUR" | "CHROMA" | "VIGNETTE" | "GRAIN" | "WARP" | "ZOOM" | "FLASH" | "BLOOM" | "SCAN" | "NOISE" | "PIXEL" | "EDGE" | "INVERT" | "SEPIA" | "THERMAL" | "DREAM" | "TILT";
 type Clip = { id: string; name: string; start: number; end: number; color: string };
 
 const tools: { id: Tool; label: string }[] = [
   ["MEDIA","Media"],["EDIT","Edit"],["AUDIO","Audio"],["TEXT","Text"],["STICKERS","Stickers"],
-  ["EFFECTS","Effects"],["TRANSITIONS","Transitions"],["FILTERS","Filters"],["ADJUST","Adjust"],
-  ["SPEED","Speed"],["ANIMATION","Animation"],["MASK","Mask"],["LAYERS","Layers"],
-  ["GRAPH","Graph"],["ENHANCE","Enhance"],["EXPORT","Export"],
+  ["EFFECTS","Effects"],["TRANSITIONS","Transitions"],["FILTERS","Filters"],["ADJUST","Adjust"],["COLOR","Color"],
+  ["SPEED","Speed"],["ANIMATION","Animation"],["MASK","Mask"],["LAYERS","Layers"],["GRAPH","Graph"],["CAPTIONS","Captions"],
+  ["TRACKING","Tracking"],["REMOVE_BG","Remove BG"],["RETOUCH","Retouch"],["STABILIZE","Stabilize"],["KEYFRAMES","Keyframes"],
+  ["STOCK","Stock"],["SOUND_FX","Sound FX"],["VOICE","Voice"],["ENHANCE","Enhance"],["EXPORT","Export"],
 ].map(([id,label]) => ({id:id as Tool,label}));
 
 const effects: Effect[] = ["GLOW","RGB","GLITCH","SHAKE","BLUR","CHROMA","VIGNETTE","GRAIN","WARP","ZOOM","FLASH","BLOOM","SCAN","NOISE","PIXEL","EDGE","INVERT","SEPIA","THERMAL","DREAM","TILT"];
@@ -60,6 +62,7 @@ function NexusVLab() {
   const [structure,setStructure] = useState({shadows:0,highlights:0,clarity:0,texture:0,dehaze:0});
   const [blur,setBlur] = useState(0);
   const [scale,setScale] = useState(100);
+  const [upscale,setUpscale] = useState(100);
   const [opacity,setOpacity] = useState(100);
   const [targetFps,setTargetFps] = useState(60);
   const [enhance,setEnhance] = useState(false);
@@ -167,7 +170,7 @@ function NexusVLab() {
     try{
       const blob=await renderNexusVideoV2(file,{
         trimStart:active?.start??0,trimEnd:active?.end??100,speed,speedRamp:tool==="SPEED"?speedRamp:[],
-        volume,muted,brightness,contrast,saturation,hue,...structure,opacity,blur,effect,scale:mode==="enhance"?scale:currentAnimatedScale,
+        volume,muted,brightness,contrast,saturation,hue,...structure,opacity,blur,effect,scale:currentAnimatedScale,upscale:mode==="enhance"?upscale:100,
         targetFps,interpolation:tool==="SPEED"&&targetFps>30,enhance:mode==="enhance"||enhance,compression,durationSeconds:duration
       },setProgress);
       setOutput(URL.createObjectURL(blob));
@@ -190,11 +193,17 @@ function NexusVLab() {
       .nx-tool{min-width:58px;height:34px}.nx-tool.active{background:#ffffff0d;color:#fff}.nx-grid{background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:25px 25px}
       @keyframes nxshake{0%,100%{translate:0}50%{translate:3px -2px}} .nx-shake{animation:nxshake .12s infinite}
     `}</style>
-    <header className="h-11 shrink-0 border-b border-white/[.08] bg-[#0a0a0a] flex items-center gap-3 px-3">
-      <div className="flex items-center gap-2 shrink-0"><div className="h-8 w-8 rounded-lg bg-white/5 border border-[#ffffff]/20 flex items-center justify-center"><Film className="h-4 w-4 text-[#ffffff]"/></div><div><b className="text-[11px] tracking-[.18em]">NEXUS <span className="text-[#ffffff]">V LAB</span></b><div className="text-[7px] tracking-[.2em] text-white/40">VIDEO WORKSPACE</div></div></div>
-      <div className="flex-1 overflow-x-auto nx-scroll"><div className="flex items-center gap-1 min-w-max">{tools.map(t=><button key={t.id} onClick={()=>{setTool(t.id);setMobilePanel(true)}} className={`nx-tool px-2 rounded-lg text-[8px] font-black tracking-[.08em] text-white/150 ${tool===t.id?"active text-[#ffffff]":""}`}>{t.label}</button>)}</div></div>
-      <button onClick={()=>void process("export")} className="shrink-0 rounded-md bg-[#ffffff] px-3 py-1.5 text-[7px] font-black tracking-[.12em] text-[#000000]">EXPORT</button>
-      <a href="/tools" className="shrink-0 h-8 w-8 rounded-lg border border-white/10 flex items-center justify-center"><X className="h-4 w-4"/></a>
+    <header className="h-[68px] shrink-0 border-b border-white/[.08] bg-[#0a0a0a]">
+      <div className="h-9 flex items-center gap-4 px-3">
+        <div className="flex items-center gap-2 shrink-0"><div className="h-7 w-7 rounded-md bg-white/5 border border-white/15 flex items-center justify-center"><Film className="h-3.5 w-3.5"/></div><b className="text-[10px] tracking-[.18em]">NEXUS</b></div>
+        <nav className="flex items-center gap-4 text-[8px] text-white/55">
+          {["File","Edit","Clip","Timeline","Layer","View","Window","Help"].map(x=><button key={x} className="hover:text-white">{x}</button>)}
+        </nav>
+        <div className="ml-auto flex items-center gap-2 text-[7px] text-white/35"><span>LOCAL PROJECT</span><button className="px-2 py-1 rounded border border-white/10">100%</button><button onClick={()=>void process("export")} className="rounded-md bg-white px-3 py-1.5 font-black text-black">EXPORT</button><a href="/tools" className="h-7 w-7 rounded-md border border-white/10 flex items-center justify-center"><X className="h-3.5 w-3.5"/></a></div>
+      </div>
+      <div className="h-7 border-t border-white/[.05] flex items-center gap-1 px-3 overflow-x-auto nx-scroll">
+        {tools.map(t=><button key={t.id} onClick={()=>{setTool(t.id);setMobilePanel(true)}} className={`nx-tool px-2 rounded text-[7px] font-black tracking-[.06em] text-white/45 ${tool===t.id?"active text-white":""}`}>{t.label}</button>)}
+      </div>
     </header>
 
     <div className="h-[calc(100vh-44px)] min-h-0 grid grid-rows-[minmax(0,1fr)_184px]">
@@ -232,7 +241,7 @@ function NexusVLab() {
             structure={structure} setStructure={setStructure} blur={blur} setBlur={setBlur}
             volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted}
             text={text} setText={setText} mask={mask} setMask={setMask} maskFeather={maskFeather} setMaskFeather={setMaskFeather}
-            scale={scale} setScale={setScale} keyframes={keyframes} addKeyframe={addKeyframe} playhead={playhead} duration={duration} opacity={opacity} setOpacity={setOpacity}
+            scale={scale} setScale={setScale} upscale={upscale} setUpscale={setUpscale} keyframes={keyframes} addKeyframe={addKeyframe} playhead={playhead} duration={duration} opacity={opacity} setOpacity={setOpacity}
             targetFps={targetFps} setTargetFps={setTargetFps} enhance={enhance} setEnhance={setEnhance}
             compression={compression} setCompression={setCompression} onRender={()=>void process("export")} onEnhance={()=>void process("enhance")} videoRef={videoRef}
           />
@@ -258,7 +267,7 @@ function Inspector(p:any){
   if(p.tool==="AUDIO") return <div><R label="VOLUME" value={p.volume} min={0} max={200} set={p.setVolume}/><Btn onClick={()=>p.setMuted(!p.muted)} active={p.muted}>{p.muted?<VolumeX className="inline h-3 w-3 mr-1"/>:<Volume2 className="inline h-3 w-3 mr-1"/>}{p.muted?"MUTED":"MUTE AUDIO"}</Btn></div>;
   if(p.tool==="TEXT") return <div><textarea value={p.text} onChange={e=>p.setText(e.target.value)} placeholder="Type text overlay" className="w-full h-24 rounded-lg border border-white/10 bg-black p-3 text-xs outline-none"/><p className="mt-2 text-[8px] text-white/40">Text is visible in the live viewer. Typography controls can be expanded without changing the core timeline.</p></div>;
   if(p.tool==="MASK") return <div className="space-y-2"><Btn onClick={()=>p.setMask("RECT")} active={p.mask==="RECT"}>RECTANGLE MASK</Btn><Btn onClick={()=>p.setMask("CIRCLE")} active={p.mask==="CIRCLE"}>CIRCLE MASK</Btn><Btn onClick={()=>p.setMask("NONE")} active={p.mask==="NONE"}>REMOVE MASK</Btn><R label="FEATHER" value={p.maskFeather} min={0} max={100} set={p.setMaskFeather}/></div>;
-  if(p.tool==="ENHANCE") return <div><Btn onClick={()=>p.setEnhance(!p.enhance)} active={p.enhance}>{p.enhance?"ENHANCEMENT ENABLED":"ENABLE DETAIL ENHANCEMENT"}</Btn><div className="mt-4"><R label="UPSCALE" value={p.scale} min={100} max={200} set={p.setScale}/><label className="text-[8px] text-white/150">OUTPUT FPS<select value={p.targetFps} onChange={e=>p.setTargetFps(Number(e.target.value))} className="mt-2 w-full bg-black border border-white/10 rounded-lg p-2 text-white"><option value={60}>60 FPS</option><option value={90}>90 FPS</option><option value={120}>120 FPS</option></select></label></div><button onClick={p.onEnhance} className="mt-4 w-full rounded-lg bg-[#ffffff] text-black py-3 text-[8px] font-black tracking-widest"><WandSparkles className="inline h-3 w-3 mr-1"/> ENHANCE + RENDER</button><p className="mt-3 text-[8px] leading-5 text-white/40">NEXUS currently uses local FFmpeg denoise/detail recovery. The architecture is ready for a WebGPU Real-ESRGAN/RIFE worker; those neural models should be loaded only when their licensed model assets are available.</p></div>;
+  if(p.tool==="ENHANCE") return <div><Btn onClick={()=>p.setEnhance(!p.enhance)} active={p.enhance}>{p.enhance?"ENHANCEMENT ENABLED":"ENABLE DETAIL ENHANCEMENT"}</Btn><div className="mt-4"><R label="UPSCALE" value={p.upscale} min={100} max={200} set={p.setUpscale}/><label className="text-[8px] text-white/150">OUTPUT FPS<select value={p.targetFps} onChange={e=>p.setTargetFps(Number(e.target.value))} className="mt-2 w-full bg-black border border-white/10 rounded-lg p-2 text-white"><option value={60}>60 FPS</option><option value={90}>90 FPS</option><option value={120}>120 FPS</option></select></label></div><button onClick={p.onEnhance} className="mt-4 w-full rounded-lg bg-[#ffffff] text-black py-3 text-[8px] font-black tracking-widest"><WandSparkles className="inline h-3 w-3 mr-1"/> ENHANCE + RENDER</button><p className="mt-3 text-[8px] leading-5 text-white/40">NEXUS currently uses local FFmpeg denoise/detail recovery. The architecture is ready for a WebGPU Real-ESRGAN/RIFE worker; those neural models should be loaded only when their licensed model assets are available.</p></div>;
   if(p.tool==="EXPORT") return <div><label className="text-[8px] text-white/150">ENCODE<select value={p.compression} onChange={e=>p.setCompression(e.target.value)} className="mt-2 w-full bg-black border border-white/10 rounded-lg p-2 text-white"><option value="SOCIAL">Social</option><option value="BALANCED">Balanced</option><option value="HIGH_QUALITY">High Quality</option></select></label><button onClick={p.onRender} className="mt-3 w-full rounded-lg bg-[#ffffff] text-black py-3 text-[8px] font-black tracking-widest"><Download className="inline h-3 w-3 mr-1"/> RENDER EXPORT</button></div>;
   if(p.tool==="LAYERS") return <div className="space-y-2"><Btn>VIDEO</Btn><Btn>TEXT</Btn><Btn>EFFECT</Btn><Btn>AUDIO</Btn></div>;
   if(p.tool==="FILTERS") return <div className="grid grid-cols-2 gap-2">{["CINEMA","COLD","WARM","FADE","VIBRANT","NOIR"].map(x=><Btn key={x} onClick={()=>p.setSubTool(x)} active={p.subTool===x}>{x}</Btn>)}</div>;
@@ -303,13 +312,18 @@ function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveCl
   const dragTrim=useRef<"left"|"right"|null>(null);
   useEffect(()=>{const mv=(e:PointerEvent)=>{if(!dragTrim.current||!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(100,((e.clientX-r.left)/r.width)*100));setClips(current=>current.map(clip=>{if(clip.id!==activeClip)return clip;if(dragTrim.current==="left")return {...clip,start:Math.min(p,clip.end-1)};return {...clip,end:Math.max(p,clip.start+1)}}));};const up=()=>dragTrim.current=null;window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)}},[activeClip,timelineRef]);
   return <div className="bg-[#000000] border-t border-white/[.08] min-h-0">
-    <div className="h-7 flex items-center gap-2 px-3 border-b border-white/[.10]"><button onClick={()=>setTrimMode(!trimMode)} className={`px-3 py-1.5 rounded text-[7px] font-black ${trimMode?"bg-[#ffffff]/15 text-[#ffffff]":"bg-white/5 text-white/150"}`}><Scissors className="inline h-3 w-3 mr-1"/>TRIM</button><button onClick={split} className="px-3 py-1.5 rounded bg-white/5 text-[7px] text-white/150"><Split className="inline h-3 w-3 mr-1"/>SPLIT</button><span className="ml-auto text-[7px] text-white/35">{duration.toFixed(2)}s</span></div>
+    <div className="h-8 flex items-center gap-1 px-2 border-b border-white/[.10] overflow-x-auto nx-scroll">
+      {[
+        ["SELECT","Select"],["SPLIT","Split"],["TRIM","Trim"],["SPEED","Speed"],["VOLUME","Volume"],["TEXT","Text"],["ANIMATION","Animation"],["ADJUST","Adjust"],["EFFECTS","Effects"],["TRANSITIONS","Transitions"],["FILTERS","Filters"],["CAPTIONS","Captions"],["MASK","Mask"],["KEYFRAME","Keyframe"],["DUPLICATE","Duplicate"],["DELETE","Delete"]
+      ].map(([id,label])=><button key={id} onClick={()=>{if(id==="SPLIT")split(); if(id==="TRIM")setTrimMode(!trimMode)}} className={`shrink-0 px-2.5 py-1.5 rounded text-[6px] font-black tracking-[.05em] ${id==="TRIM"&&trimMode?"bg-white/15 text-white":"bg-white/[.035] text-white/55 hover:text-white"}`}>{label}</button>)}
+      <span className="ml-auto shrink-0 text-[7px] text-white/30">{duration.toFixed(2)}s</span>
+    </div>
     <div ref={timelineRef} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onMediaDrop(e.clientX)}} className="relative h-[157px] overflow-hidden">
       <div className="absolute left-0 right-0 top-0 h-7 border-b border-white/[.05] bg-[#050505]">{[0,25,50,75,100].map(p=><span key={p} className="absolute top-2 text-[7px] text-white/35" style={{left:`${p}%`}}>{(duration*p/100).toFixed(1)}s</span>)}</div>
       <div className="absolute left-0 right-0 top-7 bottom-0">
-        <div className="h-12 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">V1</div><div className="relative flex-1" onPointerDown={e=>{if((e.target as HTMLElement).closest(".nx-handle"))return;const r=(e.currentTarget as HTMLElement).getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*100)}}>{clips.map(c=><button key={c.id} onClick={()=>setActiveClip(c.id)} className={`absolute top-2 bottom-2 rounded border text-left px-2 text-[7px] font-bold overflow-hidden ${activeClip===c.id?"border-[#ffffff]/50 bg-[#ffffff]/10 text-[#ffffff]":"border-white/10 bg-white/[.04] text-white/150"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"18"}}><div className="absolute inset-0 flex">{sceneThumbs.map((s,i)=><img key={i} src={s} alt="" className="h-full flex-1 min-w-0 object-cover opacity-60" />)}</div><span className="relative z-10 px-2 text-[7px] font-bold truncate block bg-black/30 w-fit">{c.name}</span></button>)}</div></div>
-        <div className="h-10 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">A1</div><div className="flex-1 relative"><div className="absolute inset-2 rounded bg-white/[.025] border border-white/[.10]"><div className="mt-5 h-px bg-white/10"/></div></div></div>
-        <div className="h-10 flex"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">FX</div><div className="flex-1 border-dashed border-white/[.05]"/></div>
+        <div className="h-12 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-end justify-center pb-1 text-[5px] font-black text-white/20">V1</div><div className="relative flex-1" onPointerDown={e=>{if((e.target as HTMLElement).closest(".nx-handle"))return;const r=(e.currentTarget as HTMLElement).getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*100)}}>{clips.map(c=><button key={c.id} onClick={()=>setActiveClip(c.id)} className={`absolute top-2 bottom-2 rounded border text-left px-2 text-[7px] font-bold overflow-hidden ${activeClip===c.id?"border-[#ffffff]/50 bg-[#ffffff]/10 text-[#ffffff]":"border-white/10 bg-white/[.04] text-white/150"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"18"}}><div className="absolute inset-0 flex">{sceneThumbs.map((s,i)=><img key={i} src={s} alt="" className="h-full flex-1 min-w-0 object-cover opacity-60" />)}</div><span className="relative z-10 px-2 text-[7px] font-bold truncate block bg-black/30 w-fit">{c.name}</span></button>)}</div></div>
+        <div className="h-10 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-end justify-center pb-1 text-[5px] font-black text-white/20">A1</div><div className="flex-1 relative"><div className="absolute inset-2 rounded bg-white/[.025] border border-white/[.10]"><div className="mt-5 h-px bg-white/10"/></div></div></div>
+        <div className="h-10 flex"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-end justify-center pb-1 text-[5px] font-black text-white/20">FX</div><div className="flex-1 border-dashed border-white/[.05]"/></div>
       </div>
       {trimMode&&activeClip&&<><div className="nx-handle absolute top-10 bottom-3 w-2 bg-[#ffffff] cursor-ew-resize z-20" style={{left:`${clips.find(c=>c.id===activeClip)?.start??0}%`}} onPointerDown={()=>dragTrim.current="left"} /><div className="nx-handle absolute top-10 bottom-3 w-2 bg-[#ffffff] cursor-ew-resize z-20" style={{left:`${clips.find(c=>c.id===activeClip)?.end??100}%`}} onPointerDown={()=>dragTrim.current="right"} /></>}
       <div className="absolute top-0 bottom-0 w-px bg-[#ffffff] z-30 pointer-events-none" style={{left:`${playhead}%`}}><div className="absolute -left-1 top-0 h-3 w-2 rounded-b bg-[#ffffff]"/></div>
@@ -320,14 +334,21 @@ function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveCl
 
 function ToolBrowser({tool,subTool,setSubTool,effect,setEffect,src}:{tool:Tool;subTool:string;setSubTool:(x:string)=>void;effect:Effect;setEffect:(x:Effect)=>void;src:string|null}){
   const cards = tool==="EFFECTS" ? effects.map(e=>({id:e,label:effectNames[e],kind:"effect"}))
-    : tool==="TRANSITIONS" ? ["Fade","Blur","Zoom","Whirl","Glitch","Slide","Flash","Spin"].map(x=>({id:x,label:x,kind:"transition"}))
-    : tool==="FILTERS" ? ["Cinema","Vivid","Noir","Warm","Cool","Faded","Game","Clean"].map(x=>({id:x,label:x,kind:"filter"}))
-    : tool==="ANIMATION" ? ["Pop","Bounce","Slide","Zoom","Fade","Swing","Elastic","Drift"].map(x=>({id:x,label:x,kind:"animation"}))
-    : ["Select","Trim","Split","Crop","Resize","Rotate","Flip","Freeze","Transform","Stabilize","Auto Cut"].map(x=>({id:x,label:x,kind:"tool"}));
-  return <div className="h-12 shrink-0 border-y border-white/[.08] bg-[#0a0a0a] flex items-center gap-2 px-2 overflow-x-auto nx-scroll">
-    {cards.map(card=><button key={card.id} onClick={()=>{setSubTool(card.label);if(card.kind==="effect")setEffect(card.id as Effect)}} className={`nx-card shrink-0 h-9 w-[76px] rounded-md overflow-hidden text-left ${(subTool===card.label||effect===card.id)?"ring-1 ring-[#ffffff]":""}`}>
-      <div className="h-6 relative overflow-hidden bg-[#111111]">{src?<video src={src} muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover opacity-80"/>:<div className="absolute inset-0 bg-gradient-to-br from-[#111111] via-[#ffffff] to-[#000000]"/>}<div className="absolute inset-0 bg-black/25"/></div>
-      <div className="px-1.5 py-0.5 text-[6px] font-bold text-white/70 truncate">{card.label}</div>
+    : tool==="TRANSITIONS" ? ["Fade","Blur","Overlay","Moment","Camera","Whirl","Glitch","Slide","Mask","Split","Flash","Spin"].map(x=>({id:x,label:x,kind:"transition"}))
+    : tool==="FILTERS" ? ["Cinema","Vivid","Noir","Warm","Cool","Faded","Game","Clean","Mono","Retro","Night","Food"].map(x=>({id:x,label:x,kind:"filter"}))
+    : tool==="ANIMATION" ? ["Pop","Bounce","Slide","Zoom","Fade","Swing","Elastic","Drift","In","Out","Combo"].map(x=>({id:x,label:x,kind:"animation"}))
+    : tool==="AUDIO" ? ["Music","Sound FX","Voice Changer","Volume","Fade In","Fade Out","Normalize"].map(x=>({id:x,label:x,kind:"audio"}))
+    : tool==="TEXT" ? ["Basic","Templates","Text Effects","Auto Captions","Text to Speech","Subtitles"].map(x=>({id:x,label:x,kind:"text"}))
+    : tool==="STICKERS" ? ["Trending","Emoji","Animated","AI Stickers","Shapes"].map(x=>({id:x,label:x,kind:"sticker"}))
+    : tool==="CAPTIONS" ? ["Auto Captions","Transcribe","Subtitle Style","Highlight","Karaoke"].map(x=>({id:x,label:x,kind:"caption"}))
+    : tool==="COLOR"||tool==="ADJUST" ? ["Basic","HSL","Curves","Wheels","Structure","Clarity","Texture","Sharpen"].map(x=>({id:x,label:x,kind:"color"}))
+    : tool==="SPEED" ? ["Normal","Curve","Slow Motion","Freeze","Velocity","Custom"].map(x=>({id:x,label:x,kind:"speed"}))
+    : tool==="ENHANCE" ? ["Enhance","Upscale","Denoise","Detail","Stabilize","Frame Interpolation"].map(x=>({id:x,label:x,kind:"enhance"}))
+    : ["Select","Trim","Split","Crop","Resize","Rotate","Flip","Freeze","Transform","Stabilize","Auto Cut","Delete"].map(x=>({id:x,label:x,kind:"tool"}));
+  return <div className="h-14 shrink-0 border-y border-white/[.08] bg-[#0a0a0a] flex items-center gap-2 px-2 overflow-x-auto nx-scroll">
+    {cards.map(card=><button key={card.id} onClick={()=>{setSubTool(card.label);if(card.kind==="effect")setEffect(card.id as Effect)}} className={`nx-card shrink-0 h-11 w-[88px] rounded-md overflow-hidden text-left ${(subTool===card.label||effect===card.id)?"ring-1 ring-[#ffffff]":""}`}>
+      <div className="h-7 relative overflow-hidden bg-[#111111]">{src?<video src={src} muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover opacity-80"/>:<div className="absolute inset-0 bg-gradient-to-br from-[#111111] via-[#ffffff] to-[#000000]"/>}<div className="absolute inset-0 bg-black/25"/></div>
+      <div className="px-1.5 py-0.5 text-[6px] font-bold text-white/75 truncate">{card.label}</div>
     </button>)}
   </div>;
 }
