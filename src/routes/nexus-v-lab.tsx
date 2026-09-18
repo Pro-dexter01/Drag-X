@@ -188,7 +188,7 @@ function NexusVLab() {
 
   const visualStyle={
     opacity:opacity/100,
-    filter:`brightness(${100+brightness}%) contrast(${100+contrast}%) saturate(${100+saturation}%) hue-rotate(${hue}deg) blur(${blur}px)`,
+    filter:`brightness(${100+(adjustment.exposure*0.55)+adjustment.brightness}%) contrast(${100+adjustment.contrast}%) saturate(${100+adjustment.saturation+adjustment.vibrance*0.35}%) hue-rotate(${hue+adjustment.tint*0.25}deg) blur(${blur}px)`,
     transform:`scale(${currentAnimatedScale/100}) ${effect==="ZOOM"?"scale(1.05)":""} ${effect==="SHAKE"?"translate(2px,-2px)":""}`,
     clipPath:mask==="RECT"?"inset(5% round 10px)":mask==="CIRCLE"?"circle(42% at 50% 50%)":"none",
   };
