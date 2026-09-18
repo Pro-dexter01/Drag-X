@@ -47,6 +47,7 @@ function NexusVLab() {
   const [playhead,setPlayhead] = useState(0);
   const [duration,setDuration] = useState(1);
   const [clips,setClips] = useState<Clip[]>([]);
+  const [sceneThumbs,setSceneThumbs] = useState<string[]>([]);
   const [activeClip,setActiveClip] = useState<string|null>(null);
   const [effect,setEffect] = useState<Effect>("NONE");
   const [speed,setSpeed] = useState(1);
@@ -78,6 +79,28 @@ function NexusVLab() {
   const draggingPlayhead = useRef(false);
 
   useEffect(()=>{ void requestNexusPersistentStorage(); void listNexusProjects().then(setProjects).catch(()=>undefined); },[]);
+  useEffect(()=>{
+    if(!src||!duration||!Number.isFinite(duration)) return;
+    let cancelled=false;
+    const make=async()=>{
+      const v=document.createElement("video"); v.src=src; v.muted=true; v.playsInline=true; v.preload="auto";
+      await new Promise<void>(resolve=>{v.onloadedmetadata=()=>resolve();v.onerror=()=>resolve()});
+      const canvas=document.createElement("canvas"); canvas.width=240; canvas.height=135; const ctx=canvas.getContext("2d");
+      if(!ctx)return;
+      const urls:string[]=[];
+      for(let i=0;i<8&&!cancelled;i++){
+        v.currentTime=Math.min(Math.max(0,duration*(i/8)+0.05),Math.max(0,duration-0.05));
+        await new Promise<void>(resolve=>{v.onseeked=()=>resolve()});
+        if(cancelled)break;
+        ctx.drawImage(v,0,0,canvas.width,canvas.height);
+        const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",.72));
+        if(blob)urls.push(URL.createObjectURL(blob));
+      }
+      if(!cancelled)setSceneThumbs(urls); else urls.forEach(URL.revokeObjectURL);
+    };
+    void make();
+    return()=>{cancelled=true};
+  },[src,duration]);
   useEffect(()=>{
     const move=(e:PointerEvent)=>{
       if(!draggingPlayhead.current || !timelineRef.current) return;
@@ -211,12 +234,12 @@ function NexusVLab() {
             text={text} setText={setText} mask={mask} setMask={setMask} maskFeather={maskFeather} setMaskFeather={setMaskFeather}
             scale={scale} setScale={setScale} keyframes={keyframes} addKeyframe={addKeyframe} playhead={playhead} duration={duration} opacity={opacity} setOpacity={setOpacity}
             targetFps={targetFps} setTargetFps={setTargetFps} enhance={enhance} setEnhance={setEnhance}
-            compression={compression} setCompression={setCompression} onRender={()=>void process("export")} onEnhance={()=>void process("enhance")}
+            compression={compression} setCompression={setCompression} onRender={()=>void process("export")} onEnhance={()=>void process("enhance")} videoRef={videoRef}
           />
         </aside>
       </div>
 
-      <Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),color:"#a9c5d4"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} trimMode={trimMode} setTrimMode={setTrimMode} split={split} duration={duration} />
+      <Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),color:"#a9c5d4"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} trimMode={trimMode} setTrimMode={setTrimMode} split={split} duration={duration} sceneThumbs={sceneThumbs} />
     </div>
     <input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={e=>chooseFile(e.target.files?.[0])}/>
     {error&&<div className="fixed bottom-3 right-3 z-50 max-w-sm rounded-xl border border-red-300/20 bg-[#1b0c0c] px-4 py-3 text-[9px] text-red-100">{error}</div>}
@@ -228,7 +251,7 @@ function Inspector(p:any){
   const Btn=({children,onClick,active}:any)=><button onClick={onClick} className={`w-full rounded-lg border px-3 py-2 text-[8px] font-bold tracking-widest ${active?"border-[#c4d9e3]/30 bg-[#c4d9e3]/10 text-[#f2f7fa]":"border-white/8 bg-white/[.02] text-white/60"}`}>{children}</button>;
   if(p.tool==="EDIT") return <div className="space-y-4"><div className="grid grid-cols-2 gap-2"><Btn onClick={()=>p.setTrimMode(!p.trimMode)} active={p.trimMode}><Scissors className="inline h-3 w-3 mr-1"/> {p.trimMode?"TRIM MODE ON":"TRIM MODE"}</Btn><Btn onClick={p.split}><Split className="inline h-3 w-3 mr-1"/> SPLIT</Btn></div><div className="text-[8px] text-white/40 leading-5">Trim mode gives the clip handles in the timeline. Drag a handle and it follows the cursor immediately; the playhead is also directly draggable.</div><R label="OPACITY" value={p.opacity??100} min={0} max={100} set={p.setOpacity}/><R label="SCALE" value={p.scale} min={50} max={200} set={p.setScale}/><div className="grid grid-cols-2 gap-2"><Btn onClick={()=>p.setSubTool("Crop")}>CROP</Btn><Btn onClick={()=>p.setSubTool("Rotate")}>ROTATE</Btn><Btn onClick={()=>p.setSubTool("Flip")}>FLIP</Btn><Btn onClick={()=>p.setSubTool("Freeze")}>FREEZE</Btn></div><p className="text-[8px] font-black tracking-[.18em] text-white/40">DETAIL</p><Btn onClick={()=>p.setSubTool("Structure")} active={p.subTool==="Structure"}>STRUCTURE</Btn>{p.subTool==="Structure"&&<div className="pt-2"><R label="SHADOWS" value={p.structure.shadows} set={(v:number)=>p.setStructure({...p.structure,shadows:v})}/><R label="HIGHLIGHTS" value={p.structure.highlights} set={(v:number)=>p.setStructure({...p.structure,highlights:v})}/><R label="CLARITY" value={p.structure.clarity} set={(v:number)=>p.setStructure({...p.structure,clarity:v})}/><R label="TEXTURE" value={p.structure.texture} set={(v:number)=>p.setStructure({...p.structure,texture:v})}/><R label="DEHAZE" value={p.structure.dehaze} set={(v:number)=>p.setStructure({...p.structure,dehaze:v})}/></div>}</div>;
   if(p.tool==="EFFECTS") return <div className="grid grid-cols-2 gap-2">{effects.map((e)=><Btn key={e} onClick={()=>p.setEffect(e)} active={p.effect===e}>{effectNames[e]}</Btn>)}</div>;
-  if(p.tool==="ADJUST") return <div><p className="mb-3 text-[8px] font-black tracking-[.18em] text-white/40">COLOR</p><R label="BRIGHTNESS" value={p.brightness} set={p.setBrightness}/><R label="CONTRAST" value={p.contrast} set={p.setContrast}/><R label="SATURATION" value={p.saturation} set={p.setSaturation}/><R label="HUE" value={p.hue} min={-180} max={180} set={p.setHue}/><p className="mt-5 mb-3 text-[8px] font-black tracking-[.18em] text-white/40">DETAIL / STRUCTURE</p><R label="SHADOWS" value={p.structure.shadows} set={(v:number)=>p.setStructure({...p.structure,shadows:v})}/><R label="HIGHLIGHTS" value={p.structure.highlights} set={(v:number)=>p.setStructure({...p.structure,highlights:v})}/><R label="CLARITY" value={p.structure.clarity} set={(v:number)=>p.setStructure({...p.structure,clarity:v})}/><R label="TEXTURE" value={p.structure.texture} set={(v:number)=>p.setStructure({...p.structure,texture:v})}/><R label="DEHAZE" value={p.structure.dehaze} set={(v:number)=>p.setStructure({...p.structure,dehaze:v})}/></div>;
+  if(p.tool==="ADJUST") return <div><p className="mb-3 text-[8px] font-black tracking-[.18em] text-white/40">COLOR</p><R label="BRIGHTNESS" value={p.brightness} set={p.setBrightness}/><R label="CONTRAST" value={p.contrast} set={p.setContrast}/><R label="SATURATION" value={p.saturation} set={p.setSaturation}/><R label="HUE" value={p.hue} min={-180} max={180} set={p.setHue}/><p className="mt-5 mb-3 text-[8px] font-black tracking-[.18em] text-white/40">DETAIL / STRUCTURE</p><R label="SHADOWS" value={p.structure.shadows} set={(v:number)=>p.setStructure({...p.structure,shadows:v})}/><R label="HIGHLIGHTS" value={p.structure.highlights} set={(v:number)=>p.setStructure({...p.structure,highlights:v})}/><R label="CLARITY" value={p.structure.clarity} set={(v:number)=>p.setStructure({...p.structure,clarity:v})}/><R label="TEXTURE" value={p.structure.texture} set={(v:number)=>p.setStructure({...p.structure,texture:v})}/><R label="DEHAZE" value={p.structure.dehaze} set={(v:number)=>p.setStructure({...p.structure,dehaze:v})}/><p className="mt-5 mb-2 text-[8px] font-black tracking-[.18em] text-white/40">SCOPES</p><ColorScopes videoRef={p.videoRef}/></div>;
   if(p.tool==="SPEED") return <div><R label="BASE SPEED" value={p.speed*100} min={25} max={400} set={(v:number)=>p.setSpeed(v/100)}/><p className="text-[8px] font-black tracking-[.18em] text-white/40 mb-2">SPEED GRAPH / VELOCITY CURVE</p><SpeedGraph ramp={p.ramp} update={p.updateRamp}/><p className="mt-2 text-[8px] text-white/40">Drag graph points vertically to change velocity and horizontally to change timing. This graph is used by the render engine.</p></div>;
   if(p.tool==="GRAPH") return <GraphEditor keyframes={p.keyframes} add={p.addKeyframe} duration={p.duration}/>;
   if(p.tool==="ANIMATION") return <div><p className="text-[8px] text-white/30 mb-3">Real property keyframes. The viewer interpolates the animated scale while you scrub.</p><Btn onClick={p.addKeyframe}>◇ ADD KEYFRAME AT PLAYHEAD</Btn><div className="mt-3 space-y-2">{p.keyframes.map((k:any,i:number)=><div key={i} className="flex justify-between text-[8px] text-white/150"><span>{k.time.toFixed(2)}s</span><span>{Math.round(k.value)}%</span></div>)}</div></div>;
@@ -240,6 +263,27 @@ function Inspector(p:any){
   if(p.tool==="LAYERS") return <div className="space-y-2"><Btn>VIDEO</Btn><Btn>TEXT</Btn><Btn>EFFECT</Btn><Btn>AUDIO</Btn></div>;
   if(p.tool==="FILTERS") return <div className="grid grid-cols-2 gap-2">{["CINEMA","COLD","WARM","FADE","VIBRANT","NOIR"].map(x=><Btn key={x} onClick={()=>p.setSubTool(x)} active={p.subTool===x}>{x}</Btn>)}</div>;
   return <div className="space-y-2 text-[8px] text-white/30"><Btn onClick={()=>p.setSubTool("Overview")}>OVERVIEW</Btn><p>Use the same compact tool strip as CapCut, with the timeline always visible below the viewer.</p></div>;
+}
+
+function ColorScopes({videoRef}:{videoRef:React.RefObject<HTMLVideoElement>}){
+  const refs=useRef<HTMLCanvasElement[]>([]);
+  useEffect(()=>{
+    let raf=0;
+    const draw=()=>{
+      const v=videoRef.current;
+      if(v&&v.readyState>=2){
+        const w=96,h=54; const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
+        if(x){x.drawImage(v,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+          refs.current.forEach((cv,i)=>{if(!cv)return;const g=cv.getContext("2d");if(!g)return;g.clearRect(0,0,cv.width,cv.height);g.fillStyle="#111213";g.fillRect(0,0,cv.width,cv.height);g.strokeStyle="#ffffff12";for(let q=1;q<4;q++){g.beginPath();g.moveTo(0,q*cv.height/4);g.lineTo(cv.width,q*cv.height/4);g.stroke()}g.strokeStyle="#f1eee7";g.globalAlpha=.65;g.beginPath();
+            if(i===0){for(let px=0;px<w;px++){let sum=0;for(let py=0;py<h;py++){const k=(py*w+px)*4;sum+=.2126*d[k]+.7152*d[k+1]+.0722*d[k+2]}const lum=sum/h;g.lineTo(px/w*cv.width,cv.height-(lum/255)*cv.height)}}
+            else if(i===1){for(let px=0;px<w;px++){let rr=0,gg=0,bb=0;for(let py=0;py<h;py++){const k=(py*w+px)*4;rr+=d[k];gg+=d[k+1];bb+=d[k+2]}const val=[rr,gg,bb][i-1]/(h*255);g.lineTo(px/w*cv.width,cv.height-val*cv.height)}}
+            else if(i===2){for(let py=0;py<h;py++)for(let px=0;px<w;px++){const k=(py*w+px)*4;const mx=Math.max(d[k],d[k+1],d[k+2]),mn=Math.min(d[k],d[k+1],d[k+2]);if(mx-mn>20){const yy=(mx+mn)/510;g.lineTo((d[k+1]-d[k]+255)/510*cv.width,cv.height-yy*cv.height)}}}
+            else {const bins=new Array(16).fill(0);for(let n=0;n<d.length;n+=4)bins[Math.min(15,Math.floor((d[n]+d[n+1]+d[n+2])/3/256*16))]++;const m=Math.max(...bins);for(let b=0;b<16;b++){const bh=bins[b]/m*cv.height;g.moveTo((b+.5)/16*cv.width,cv.height);g.lineTo((b+.5)/16*cv.width,cv.height-bh)}}g.stroke();g.globalAlpha=1;});
+        }
+      } raf=requestAnimationFrame(draw);
+    };raf=requestAnimationFrame(draw);return()=>cancelAnimationFrame(raf);
+  },[videoRef]);
+  return <div className="grid grid-cols-2 gap-1"><div><p className="text-[6px] text-white/30 mb-1">WAVEFORM</p><canvas ref={e=>{if(e)refs.current[0]=e}} width="180" height="76" className="w-full rounded border border-white/8"/></div><div><p className="text-[6px] text-white/30 mb-1">RGB PARADE</p><canvas ref={e=>{if(e)refs.current[1]=e}} width="180" height="76" className="w-full rounded border border-white/8"/></div><div><p className="text-[6px] text-white/30 mb-1">VECTORSCOPE</p><canvas ref={e=>{if(e)refs.current[2]=e}} width="180" height="76" className="w-full rounded border border-white/8"/></div><div><p className="text-[6px] text-white/30 mb-1">HISTOGRAM</p><canvas ref={e=>{if(e)refs.current[3]=e}} width="180" height="76" className="w-full rounded border border-white/8"/></div></div>;
 }
 
 function SpeedGraph({ramp,update}:{ramp:SpeedPoint[];update:(i:number,p:Partial<SpeedPoint>)=>void}){
@@ -255,7 +299,7 @@ function GraphEditor({keyframes,add,duration}:{keyframes:{time:number;value:numb
   return <div><div className="flex items-center gap-1 mb-2"><button onClick={()=>setMode("VALUE")} className={`px-2 py-1 rounded text-[7px] ${mode==="VALUE"?"bg-white/10 text-white":"text-white/30"}`}>VALUE GRAPH</button><button onClick={()=>setMode("SPEED")} className={`px-2 py-1 rounded text-[7px] ${mode==="SPEED"?"bg-white/10 text-white":"text-white/30"}`}>SPEED GRAPH</button><button onClick={add} className="ml-auto px-2 py-1 rounded border border-white/10 text-[7px]">◇ KEYFRAME</button></div><div className="h-56 rounded-lg border border-white/10 bg-[#03090e] nx-grid relative overflow-hidden"><svg viewBox="0 0 300 160" className="w-full h-full">{keyframes.length>1&&<path d={keyframes.map((k,i)=>{const x=(k.time/Math.max(.001,duration))*280+10,y=145-((k.value-50)/150)*120;return `${i?"L":"M"} ${x} ${y}`}).join(" ")} fill="none" stroke="#d5e5ed" strokeWidth="2"/>}{keyframes.map((k,i)=>{const x=(k.time/Math.max(.001,duration))*280+10,y=145-((k.value-50)/150)*120;return <g key={i}><line x1={x-25} y1={y} x2={x+25} y2={y} stroke="#d5e5ed" opacity=".25"/><circle cx={x-25} cy={y} r="3" fill="#d5e5ed" opacity=".55"/><circle cx={x+25} cy={y} r="3" fill="#d5e5ed" opacity=".55"/><rect x={x-4} y={y-4} width="8" height="8" transform={`rotate(45 ${x} ${y})`} fill="#f4f8fa"/></g>})}</svg><span className="absolute left-2 bottom-2 text-[7px] text-white/35">{mode==="VALUE"?"VALUE":"SPEED"} GRAPH</span></div><div className="grid grid-cols-3 gap-1 mt-2">{["LINEAR","AUTO BEZIER","HOLD"].map(x=><button key={x} className="rounded border border-white/7 py-1 text-[6px] text-white/150">{x}</button>)}</div></div>;
 }
 
-function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,trimMode,setTrimMode,split,duration}:{onMediaDrop:(x:number)=>void;timelineRef:any;clips:Clip[];setClips:(c:Clip[])=>void;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;trimMode:boolean;setTrimMode:(x:boolean)=>void;split:()=>void;duration:number}){
+function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,trimMode,setTrimMode,split,duration,sceneThumbs}:{onMediaDrop:(x:number)=>void;timelineRef:any;clips:Clip[];setClips:(c:Clip[])=>void;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;trimMode:boolean;setTrimMode:(x:boolean)=>void;split:()=>void;duration:number;sceneThumbs:string[]}){
   const dragTrim=useRef<"left"|"right"|null>(null);
   useEffect(()=>{const mv=(e:PointerEvent)=>{if(!dragTrim.current||!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(100,((e.clientX-r.left)/r.width)*100));setClips(current=>current.map(clip=>{if(clip.id!==activeClip)return clip;if(dragTrim.current==="left")return {...clip,start:Math.min(p,clip.end-1)};return {...clip,end:Math.max(p,clip.start+1)}}));};const up=()=>dragTrim.current=null;window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)}},[activeClip,timelineRef]);
   return <div className="bg-[#171819] border-t border-white/[.08] min-h-0">
@@ -263,7 +307,7 @@ function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveCl
     <div ref={timelineRef} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onMediaDrop(e.clientX)}} className="relative h-[157px] overflow-hidden">
       <div className="absolute left-0 right-0 top-0 h-7 border-b border-white/[.05] bg-[#09161e]">{[0,25,50,75,100].map(p=><span key={p} className="absolute top-2 text-[7px] text-white/35" style={{left:`${p}%`}}>{(duration*p/100).toFixed(1)}s</span>)}</div>
       <div className="absolute left-0 right-0 top-7 bottom-0">
-        <div className="h-12 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">V1</div><div className="relative flex-1" onPointerDown={e=>{if((e.target as HTMLElement).closest(".nx-handle"))return;const r=(e.currentTarget as HTMLElement).getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*100)}}>{clips.map(c=><button key={c.id} onClick={()=>setActiveClip(c.id)} className={`absolute top-2 bottom-2 rounded border text-left px-2 text-[7px] font-bold overflow-hidden ${activeClip===c.id?"border-[#c4d9e3]/50 bg-[#c4d9e3]/10 text-[#eef6f9]":"border-white/10 bg-white/[.04] text-white/150"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"18"}}>{c.name}</button>)}</div></div>
+        <div className="h-12 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">V1</div><div className="relative flex-1" onPointerDown={e=>{if((e.target as HTMLElement).closest(".nx-handle"))return;const r=(e.currentTarget as HTMLElement).getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*100)}}>{clips.map(c=><button key={c.id} onClick={()=>setActiveClip(c.id)} className={`absolute top-2 bottom-2 rounded border text-left px-2 text-[7px] font-bold overflow-hidden ${activeClip===c.id?"border-[#c4d9e3]/50 bg-[#c4d9e3]/10 text-[#eef6f9]":"border-white/10 bg-white/[.04] text-white/150"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"18"}}><div className="absolute inset-0 flex">{sceneThumbs.map((s,i)=><img key={i} src={s} alt="" className="h-full flex-1 min-w-0 object-cover opacity-60" />)}</div><span className="relative z-10 px-2 text-[7px] font-bold truncate block bg-black/30 w-fit">{c.name}</span></button>)}</div></div>
         <div className="h-10 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">A1</div><div className="flex-1 relative"><div className="absolute inset-2 rounded bg-white/[.025] border border-white/[.10]"><div className="mt-5 h-px bg-white/10"/></div></div></div>
         <div className="h-10 flex"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">FX</div><div className="flex-1 border-dashed border-white/[.05]"/></div>
       </div>
