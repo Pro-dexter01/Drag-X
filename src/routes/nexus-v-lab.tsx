@@ -20,7 +20,7 @@ type Tool =
   | "MEDIA" | "EDIT" | "AUDIO" | "TEXT" | "STICKERS" | "EFFECTS" | "TRANSITIONS"
   | "FILTERS" | "ADJUST" | "COLOR" | "SPEED" | "ANIMATION" | "MASK" | "LAYERS" | "GRAPH"
   | "CAPTIONS" | "TRACKING" | "REMOVE_BG" | "RETOUCH" | "STABILIZE" | "KEYFRAMES"
-  | "STOCK" | "SOUND_FX" | "VOICE" | "ENHANCE" | "EXPORT";
+  | "STOCK" | "SOUND_FX" | "VOICE" | "ENHANCE";
 type Effect = "NONE" | "GLOW" | "RGB" | "GLITCH" | "SHAKE" | "BLUR" | "CHROMA" | "VIGNETTE" | "GRAIN" | "WARP" | "ZOOM" | "FLASH" | "BLOOM" | "SCAN" | "NOISE" | "PIXEL" | "EDGE" | "INVERT" | "SEPIA" | "THERMAL" | "DREAM" | "TILT";
 type Clip = { id: string; name: string; start: number; end: number; color: string };
 
@@ -29,7 +29,7 @@ const tools: { id: Tool; label: string }[] = [
   ["EFFECTS","Effects"],["TRANSITIONS","Transitions"],["FILTERS","Filters"],["ADJUST","Adjust"],["COLOR","Color"],
   ["SPEED","Speed"],["ANIMATION","Animation"],["MASK","Mask"],["LAYERS","Layers"],["GRAPH","Graph"],["CAPTIONS","Captions"],
   ["TRACKING","Tracking"],["REMOVE_BG","Remove BG"],["RETOUCH","Retouch"],["STABILIZE","Stabilize"],["KEYFRAMES","Keyframes"],
-  ["STOCK","Stock"],["SOUND_FX","Sound FX"],["VOICE","Voice"],["ENHANCE","Enhance"],["EXPORT","Export"],
+  ["STOCK","Stock"],["SOUND_FX","Sound FX"],["VOICE","Voice"],["ENHANCE","Enhance"],
 ].map(([id,label]) => ({id:id as Tool,label}));
 
 const effects: Effect[] = ["GLOW","RGB","GLITCH","SHAKE","BLUR","CHROMA","VIGNETTE","GRAIN","WARP","ZOOM","FLASH","BLOOM","SCAN","NOISE","PIXEL","EDGE","INVERT","SEPIA","THERMAL","DREAM","TILT"];
@@ -190,7 +190,7 @@ function NexusVLab() {
   return <main className="h-screen max-h-screen overflow-hidden bg-[#000000] text-[#ffffff]">
     <style>{`
       .nx-scroll::-webkit-scrollbar{height:5px;width:5px}.nx-scroll::-webkit-scrollbar-thumb{background:#ffffff16;border-radius:99px}
-      .nx-tool{min-width:58px;height:34px}.nx-tool.active{background:#ffffff0d;color:#fff}.nx-grid{background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:25px 25px}
+      .nx-tool{min-width:52px;height:44px}.nx-tool.active{background:#ffffff0d;color:#fff}.nx-grid{background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:25px 25px}.nx-tool-icon{width:24px;height:22px;display:flex;align-items:center;justify-content:center}.nx-tool-label{font-size:5px;line-height:1;text-transform:uppercase;letter-spacing:.05em}
       @keyframes nxshake{0%,100%{translate:0}50%{translate:3px -2px}} .nx-shake{animation:nxshake .12s infinite}
     `}</style>
     <header className="h-[68px] shrink-0 border-b border-white/[.08] bg-[#0a0a0a]">
@@ -201,9 +201,7 @@ function NexusVLab() {
         </nav>
         <div className="ml-auto flex items-center gap-2 text-[7px] text-white/35"><span>LOCAL PROJECT</span><button className="px-2 py-1 rounded border border-white/10">100%</button><button onClick={()=>void process("export")} className="rounded-md bg-white px-3 py-1.5 font-black text-black">EXPORT</button><a href="/tools" className="h-7 w-7 rounded-md border border-white/10 flex items-center justify-center"><X className="h-3.5 w-3.5"/></a></div>
       </div>
-      <div className="h-7 border-t border-white/[.05] flex items-center gap-1 px-3 overflow-x-auto nx-scroll">
-        {tools.map(t=><button key={t.id} onClick={()=>{setTool(t.id);setMobilePanel(true)}} className={`nx-tool px-2 rounded text-[7px] font-black tracking-[.06em] text-white/45 ${tool===t.id?"active text-white":""}`}>{t.label}</button>)}
-      </div>
+      <div className="h-11 border-t border-white/[.05] flex items-center gap-1 px-3 overflow-x-auto nx-scroll">{tools.map(t=><button key={t.id} title={t.label} onClick={()=>{setTool(t.id);setSubTool(t.label);setMobilePanel(false)}} className={`nx-tool shrink-0 rounded-md flex flex-col items-center justify-center gap-0.5 text-white/40 ${tool===t.id?"active text-white":""}`}><ToolGlyph tool={t.id}/><span className="nx-tool-label">{t.label}</span></button>)}</div>
     </header>
 
     <div className="h-[calc(100vh-44px)] min-h-0 grid grid-rows-[minmax(0,1fr)_184px]">
@@ -216,11 +214,11 @@ function NexusVLab() {
         {mediaCollapsed && <button onClick={()=>setMediaCollapsed(false)} className="absolute left-2 top-20 z-30 h-8 w-8 rounded-lg bg-[#050505] border border-white/10 flex items-center justify-center max-lg:hidden"><Menu className="h-4 w-4"/></button>}
 
         <section className="min-w-0 min-h-0 bg-[#000000] flex flex-col">
-          <div className="h-9 shrink-0 border-b border-white/[.10] flex items-center justify-between px-4 text-[7px] text-white/40"><span>{tool} / {subTool.toUpperCase()}</span><span>FIT · 100% · {Math.round(duration)}s</span></div>
+          <div className="h-7 shrink-0 border-b border-white/[.10] flex items-center justify-between px-4 text-[6px] text-white/30"><span>{tool} / {subTool.toUpperCase()}</span><span>FIT · 100% · {Math.round(duration)}s</span></div>
           <div className="flex-1 min-h-0 flex items-center justify-center bg-[#050505] px-3 py-2 relative">
             <video ref={videoRef} src={output??src} muted={muted} className={`max-h-full max-w-full object-contain ${effect==="SHAKE"?"nx-shake":""}`} style={visualStyle} onLoadedMetadata={e=>setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>setPlayhead(duration?e.currentTarget.currentTime/duration*100:0)} onEnded={()=>setPlaying(false)}/>
             {text&&<div className="absolute pointer-events-none text-4xl font-black drop-shadow-[0_0_20px_rgba(255,255,255,.25)]">{text}</div>}
-            {processing&&<div className="absolute bottom-4 left-8 right-8"><div className="h-1 bg-white/10 rounded-full"><div className="h-full bg-[#ffffff] rounded-full" style={{width:`${progress*100}%`}}/></div><div className="mt-2 text-[8px] text-white/40">{Math.round(progress*100)}% RENDERING</div></div>}
+            
           </div>
           <div className="h-10 shrink-0 border-y border-white/[.10] bg-[#000000] flex items-center justify-center gap-2">
             <button onClick={()=>{if(videoRef.current){if(videoRef.current.paused){void videoRef.current.play();setPlaying(true)}else{videoRef.current.pause();setPlaying(false)}}}} className="h-7 w-7 rounded-md bg-white/5 flex items-center justify-center">{playing?<Pause className="h-3.5 w-3.5"/>:<Play className="h-3.5 w-3.5"/>}</button>
@@ -231,9 +229,7 @@ function NexusVLab() {
           <ToolBrowser tool={tool} subTool={subTool} setSubTool={setSubTool} effect={effect} setEffect={setEffect} src={src}/>
         </section>
 
-        <aside className={`border-l border-white/[.07] bg-[#050505] p-4 overflow-y-auto nx-scroll max-lg:fixed max-lg:right-0 max-lg:top-14 max-lg:bottom-[250px] max-lg:w-[min(360px,92vw)] max-lg:z-40 max-lg:shadow-2xl ${mobilePanel?"":"max-lg:translate-x-full"}`}>
-          <div className="flex items-center justify-between mb-4"><div><p className="text-[8px] font-black tracking-[.2em] text-white/155">{tool}</p><p className="text-[7px] text-white/35 mt-1">{subTool}</p></div><button onClick={()=>setMobilePanel(false)} className="lg:hidden"><X className="h-4 w-4"/></button></div>
-          <Inspector tool={tool} subTool={subTool} setSubTool={setSubTool}
+        <aside className="min-w-0 border-l border-white/[.07] bg-[#050505] p-3 overflow-y-auto nx-scroll"><div className="flex items-center justify-between mb-3"><div><p className="text-[8px] font-black tracking-[.2em] text-white/55">{tool}</p><p className="text-[7px] text-white/30 mt-1">{subTool}</p></div></div>{processing&&<RenderBattery progress={progress} mode={tool==="ENHANCE"?"ENHANCING":"RENDERING"}/>{!processing&&output&&<div className="mb-3 rounded-lg border border-white/10 bg-white/[.02] px-3 py-2 text-[7px] text-white/35">PROCESS COMPLETE · READY</div>}<Inspector tool={tool} subTool={subTool} setSubTool={setSubTool}
             trimMode={trimMode} setTrimMode={setTrimMode} split={split}
             effect={effect} setEffect={setEffect}
             speed={speed} setSpeed={setSpeed} ramp={speedRamp} updateRamp={updateRamp}
@@ -243,7 +239,7 @@ function NexusVLab() {
             text={text} setText={setText} mask={mask} setMask={setMask} maskFeather={maskFeather} setMaskFeather={setMaskFeather}
             scale={scale} setScale={setScale} upscale={upscale} setUpscale={setUpscale} keyframes={keyframes} addKeyframe={addKeyframe} playhead={playhead} duration={duration} opacity={opacity} setOpacity={setOpacity}
             targetFps={targetFps} setTargetFps={setTargetFps} enhance={enhance} setEnhance={setEnhance}
-            compression={compression} setCompression={setCompression} onRender={()=>void process("export")} onEnhance={()=>void process("enhance")} videoRef={videoRef}
+            compression={compression} setCompression={setCompression} onRender={()=>void process("export")} onEnhance={()=>void process("enhance")} videoRef={videoRef} processing={processing} progress={progress}
           />
         </aside>
       </div>
@@ -255,6 +251,8 @@ function NexusVLab() {
   </main>;
 }
 
+function ToolGlyph({tool}:{tool:Tool}){const glyphs:Record<Tool,string>={MEDIA:"▣",EDIT:"✦",AUDIO:"♫",TEXT:"T",STICKERS:"✚",EFFECTS:"✧",TRANSITIONS:"↔",FILTERS:"◐",ADJUST:"◒",COLOR:"◉",SPEED:"◌",ANIMATION:"◇",MASK:"○",LAYERS:"▤",GRAPH:"⌁",CAPTIONS:"≡",TRACKING:"⌖",REMOVE_BG:"⊘",RETOUCH:"✦",STABILIZE:"⊙",KEYFRAMES:"◆",STOCK:"□",SOUND_FX:"♪",VOICE:"◖",ENHANCE:"✦"};return <span className="nx-tool-icon text-[13px] font-semibold">{glyphs[tool]}</span>;}
+function RenderBattery({progress,mode}:{progress:number;mode:string}){const pct=Math.round(Math.max(0,Math.min(1,progress))*100);return <div className="mb-3 rounded-xl border border-white/10 bg-[#0a0a0a] p-3"><div className="flex items-center justify-between mb-2"><span className="text-[7px] font-black tracking-[.18em] text-white/55">{mode}</span><span className="text-[9px] font-black text-white">{pct}%</span></div><div className="flex items-center gap-1.5"><div className="flex-1 h-5 rounded-[5px] border border-white/15 p-0.5 flex gap-0.5 overflow-hidden">{Array.from({length:20}).map((_,i)=><span key={i} className={i<Math.ceil(pct/5)?"flex-1 rounded-[2px] bg-white":"flex-1 rounded-[2px] bg-white/[.06]"}/>)}</div><span className="w-1.5 h-2.5 rounded-r-sm bg-white/30"/></div><p className="mt-2 text-[6px] text-white/25">NEXUS PROCESSING</p></div>;}
 function Inspector(p:any){
   const R=({label,value,min=-100,max=100,set}:any)=><label className="block text-[8px] text-white/150 mb-3">{label}<div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="w-full accent-white"/><span className="w-8 text-right text-white/60">{Math.round(value)}</span></div></label>;
   const Btn=({children,onClick,active}:any)=><button onClick={onClick} className={`w-full rounded-lg border px-3 py-2 text-[8px] font-bold tracking-widest ${active?"border-[#ffffff]/30 bg-[#ffffff]/10 text-[#ffffff]":"border-white/8 bg-white/[.02] text-white/60"}`}>{children}</button>;
@@ -268,7 +266,6 @@ function Inspector(p:any){
   if(p.tool==="TEXT") return <div><textarea value={p.text} onChange={e=>p.setText(e.target.value)} placeholder="Type text overlay" className="w-full h-24 rounded-lg border border-white/10 bg-black p-3 text-xs outline-none"/><p className="mt-2 text-[8px] text-white/40">Text is visible in the live viewer. Typography controls can be expanded without changing the core timeline.</p></div>;
   if(p.tool==="MASK") return <div className="space-y-2"><Btn onClick={()=>p.setMask("RECT")} active={p.mask==="RECT"}>RECTANGLE MASK</Btn><Btn onClick={()=>p.setMask("CIRCLE")} active={p.mask==="CIRCLE"}>CIRCLE MASK</Btn><Btn onClick={()=>p.setMask("NONE")} active={p.mask==="NONE"}>REMOVE MASK</Btn><R label="FEATHER" value={p.maskFeather} min={0} max={100} set={p.setMaskFeather}/></div>;
   if(p.tool==="ENHANCE") return <div><Btn onClick={()=>p.setEnhance(!p.enhance)} active={p.enhance}>{p.enhance?"ENHANCEMENT ENABLED":"ENABLE DETAIL ENHANCEMENT"}</Btn><div className="mt-4"><R label="UPSCALE" value={p.upscale} min={100} max={200} set={p.setUpscale}/><label className="text-[8px] text-white/150">OUTPUT FPS<select value={p.targetFps} onChange={e=>p.setTargetFps(Number(e.target.value))} className="mt-2 w-full bg-black border border-white/10 rounded-lg p-2 text-white"><option value={60}>60 FPS</option><option value={90}>90 FPS</option><option value={120}>120 FPS</option></select></label></div><button onClick={p.onEnhance} className="mt-4 w-full rounded-lg bg-[#ffffff] text-black py-3 text-[8px] font-black tracking-widest"><WandSparkles className="inline h-3 w-3 mr-1"/> ENHANCE + RENDER</button><p className="mt-3 text-[8px] leading-5 text-white/40">NEXUS currently uses local FFmpeg denoise/detail recovery. The architecture is ready for a WebGPU Real-ESRGAN/RIFE worker; those neural models should be loaded only when their licensed model assets are available.</p></div>;
-  if(p.tool==="EXPORT") return <div><label className="text-[8px] text-white/150">ENCODE<select value={p.compression} onChange={e=>p.setCompression(e.target.value)} className="mt-2 w-full bg-black border border-white/10 rounded-lg p-2 text-white"><option value="SOCIAL">Social</option><option value="BALANCED">Balanced</option><option value="HIGH_QUALITY">High Quality</option></select></label><button onClick={p.onRender} className="mt-3 w-full rounded-lg bg-[#ffffff] text-black py-3 text-[8px] font-black tracking-widest"><Download className="inline h-3 w-3 mr-1"/> RENDER EXPORT</button></div>;
   if(p.tool==="LAYERS") return <div className="space-y-2"><Btn>VIDEO</Btn><Btn>TEXT</Btn><Btn>EFFECT</Btn><Btn>AUDIO</Btn></div>;
   if(p.tool==="FILTERS") return <div className="grid grid-cols-2 gap-2">{["CINEMA","COLD","WARM","FADE","VIBRANT","NOIR"].map(x=><Btn key={x} onClick={()=>p.setSubTool(x)} active={p.subTool===x}>{x}</Btn>)}</div>;
   return <div className="space-y-2 text-[8px] text-white/30"><Btn onClick={()=>p.setSubTool("Overview")}>OVERVIEW</Btn><p>Use the same compact tool strip as CapCut, with the timeline always visible below the viewer.</p></div>;
