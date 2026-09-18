@@ -437,12 +437,12 @@ function ColorScopes({videoRef}:{videoRef:RefObject<HTMLVideoElement|null>}){
       const v=videoRef.current;
       if(v&&v.readyState>=2){
         const w=96,h=54; const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
-        if(x){x.drawImage(v,0,0,w,h);const d=x.getImageData(0,0,w,h).data; const px=(index:number)=>d[index]??0;
+        if(x){x.drawImage(v,0,0,w,h);const d=x.getImageData(0,0,w,h).data; const channel=(index:number)=>d[index]??0;
           refs.current.forEach((cv,i)=>{if(!cv)return;const g=cv.getContext("2d");if(!g)return;g.clearRect(0,0,cv.width,cv.height);g.fillStyle="#050505";g.fillRect(0,0,cv.width,cv.height);g.strokeStyle="#73798120";for(let q=1;q<4;q++){g.beginPath();g.moveTo(0,q*cv.height/4);g.lineTo(cv.width,q*cv.height/4);g.stroke()}g.strokeStyle="#9a6574";g.globalAlpha=.65;g.beginPath();
-            if(i===0){for(let px=0;px<w;px++){let sum=0;for(let py=0;py<h;py++){const k=(py*w+px)*4;sum+=.2126*d[k]+.7152*d[k+1]+.0722*d[k+2]}const lum=sum/h;g.lineTo(px/w*cv.width,cv.height-(lum/255)*cv.height)}}
-            else if(i===1){for(let px=0;px<w;px++){let rr=0,gg=0,bb=0;for(let py=0;py<h;py++){const k=(py*w+px)*4;rr+=d[k];gg+=d[k+1];bb+=d[k+2]}const val=(i===1?rr:i===2?gg:bb)/(h*255);g.lineTo(px/w*cv.width,cv.height-val*cv.height)}}
-            else if(i===2){for(let py=0;py<h;py++)for(let px=0;px<w;px++){const k=(py*w+px)*4;const mx=Math.max(d[k],d[k+1],d[k+2]),mn=Math.min(d[k],d[k+1],d[k+2]);if(mx-mn>20){const yy=(mx+mn)/510;g.lineTo((d[k+1]-d[k]+255)/510*cv.width,cv.height-yy*cv.height)}}}
-            else {const bins=new Array(16).fill(0);for(let n=0;n<d.length;n+=4)bins[Math.min(15,Math.floor((d[n]+d[n+1]+d[n+2])/3/256*16))]++;const m=Math.max(...bins);for(let b=0;b<16;b++){const bh=(bins[b]??0)/m*cv.height;g.moveTo((b+.5)/16*cv.width,cv.height);g.lineTo((b+.5)/16*cv.width,cv.height-bh)}}g.stroke();g.globalAlpha=1;});
+            if(i===0){for(let px=0;px<w;px++){let sum=0;for(let py=0;py<h;py++){const k=(py*w+px)*4;sum+=.2126*channel(k)+.7152*channel(k+1)+.0722*channel(k+2)}const lum=sum/h;g.lineTo(px/w*cv.width,cv.height-(lum/255)*cv.height)}}
+            else if(i===1){for(let px=0;px<w;px++){let rr=0,gg=0,bb=0;for(let py=0;py<h;py++){const k=(py*w+px)*4;rr+=channel(k);gg+=channel(k+1);bb+=channel(k+2)}const val=(i===1?rr:i===2?gg:bb)/(h*255);g.lineTo(px/w*cv.width,cv.height-val*cv.height)}}
+            else if(i===2){for(let py=0;py<h;py++)for(let px=0;px<w;px++){const k=(py*w+px)*4;const mx=Math.max(channel(k),channel(k+1),channel(k+2)),mn=Math.min(channel(k),channel(k+1),channel(k+2));if(mx-mn>20){const yy=(mx+mn)/510;g.lineTo((channel(k+1)-channel(k)+255)/510*cv.width,cv.height-yy*cv.height)}}}
+            else {const bins=new Array(16).fill(0);for(let n=0;n<d.length;n+=4)bins[Math.min(15,Math.floor((channel(n)+channel(n+1)+channel(n+2))/3/256*16))]++;const m=Math.max(...bins);for(let b=0;b<16;b++){const bh=(bins[b]??0)/m*cv.height;g.moveTo((b+.5)/16*cv.width,cv.height);g.lineTo((b+.5)/16*cv.width,cv.height-bh)}}g.stroke();g.globalAlpha=1;});
         }
       } raf=requestAnimationFrame(draw);
     };raf=requestAnimationFrame(draw);return()=>cancelAnimationFrame(raf);
