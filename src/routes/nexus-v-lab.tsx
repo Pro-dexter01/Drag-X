@@ -70,7 +70,12 @@ function NexusVLab() {
   const [compression,setCompression] = useState<"SOCIAL"|"BALANCED"|"HIGH_QUALITY">("BALANCED");
   const [text,setText] = useState("");
   const [mask,setMask] = useState<"NONE"|"RECT"|"CIRCLE">("NONE");
-  const [maskFeather,setMaskFeather] = useState(0);\n  const [chromaKey,setChromaKey] = useState(false);\n  const [chromaColor,setChromaColor] = useState("#00ff00");\n  const [chromaSimilarity,setChromaSimilarity] = useState(0.28);\n  const [chromaBlend,setChromaBlend] = useState(0.08);\n  const [backgroundRemoved,setBackgroundRemoved] = useState(false);
+  const [maskFeather,setMaskFeather] = useState(0);
+  const [chromaKey,setChromaKey] = useState(false);
+  const [chromaColor,setChromaColor] = useState("#00ff00");
+  const [chromaSimilarity,setChromaSimilarity] = useState(0.28);
+  const [chromaBlend,setChromaBlend] = useState(0.08);
+  const [backgroundRemoved,setBackgroundRemoved] = useState(false);
   const [keyframes,setKeyframes] = useState<{time:number;value:number}[]>([]);
   const [processing,setProcessing] = useState(false);
   const [progress,setProgress] = useState(0);
@@ -189,7 +194,10 @@ function NexusVLab() {
   };
 
   return <main className="h-screen max-h-screen overflow-hidden bg-[#050204] text-[#e5e7eb] nx-shell-glow">
-    <style>{`\n      :root{--nx-wine:#16070c;--nx-wine-2:#0b0307;--nx-wine-3:#12060b;--nx-silver:#c7cbd1;--nx-graphite:#202226;--nx-graphite-2:#2c3035}\n      .nx-shell-glow{box-shadow:inset 0 1px 0 #c7cbd114,0 0 50px #5b173022}\n
+    <style>{`
+      :root{--nx-wine:#16070c;--nx-wine-2:#0b0307;--nx-wine-3:#12060b;--nx-silver:#c7cbd1;--nx-graphite:#202226;--nx-graphite-2:#2c3035}
+      .nx-shell-glow{box-shadow:inset 0 1px 0 #c7cbd114,0 0 50px #5b173022}
+
       .nx-scroll::-webkit-scrollbar{height:5px;width:5px}.nx-scroll::-webkit-scrollbar-thumb{background:#73798124;border-radius:99px}
       .nx-tool{min-width:58px;height:52px}.nx-tool.active{filter:brightness(1.06);border-color:#d0c4c4!important;box-shadow:inset 0 1px 0 rgba(255,248,239,.22),0 5px 16px rgba(42,18,27,.28)}.nx-grid{background-image:linear-gradient(#73798118 1px,transparent 1px),linear-gradient(90deg,#73798118 1px,transparent 1px);background-size:25px 25px}.nx-tool-icon{width:24px;height:22px;display:flex;align-items:center;justify-content:center}.nx-tool-label{font-size:6px;line-height:1;text-transform:uppercase;letter-spacing:.05em}
       /* NEXUS visual language: deep black-wine chrome + luminous pearl/metal controls. */
@@ -247,7 +255,8 @@ function NexusVLab() {
             brightness={brightness} setBrightness={setBrightness} contrast={contrast} setContrast={setContrast} saturation={saturation} setSaturation={setSaturation} hue={hue} setHue={setHue}
             structure={structure} setStructure={setStructure} blur={blur} setBlur={setBlur}
             volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted}
-            text={text} setText={setText} mask={mask} setMask={setMask} maskFeather={maskFeather} setMaskFeather={setMaskFeather}\n            chromaKey={chromaKey} setChromaKey={setChromaKey} chromaColor={chromaColor} setChromaColor={setChromaColor} chromaSimilarity={chromaSimilarity} setChromaSimilarity={setChromaSimilarity} chromaBlend={chromaBlend} setChromaBlend={setChromaBlend} backgroundRemoved={backgroundRemoved} setBackgroundRemoved={setBackgroundRemoved}
+            text={text} setText={setText} mask={mask} setMask={setMask} maskFeather={maskFeather} setMaskFeather={setMaskFeather}
+            chromaKey={chromaKey} setChromaKey={setChromaKey} chromaColor={chromaColor} setChromaColor={setChromaColor} chromaSimilarity={chromaSimilarity} setChromaSimilarity={setChromaSimilarity} chromaBlend={chromaBlend} setChromaBlend={setChromaBlend} backgroundRemoved={backgroundRemoved} setBackgroundRemoved={setBackgroundRemoved}
             scale={scale} setScale={setScale} upscale={upscale} setUpscale={setUpscale} keyframes={keyframes} addKeyframe={addKeyframe} playhead={playhead} duration={duration} opacity={opacity} setOpacity={setOpacity}
             targetFps={targetFps} setTargetFps={setTargetFps} enhance={enhance} setEnhance={setEnhance}
             compression={compression} setCompression={setCompression} onRender={()=>void process("export")} onEnhance={()=>void process("enhance")} videoRef={videoRef} processing={processing} progress={progress}
