@@ -23,7 +23,7 @@ type Tool =
   | "CAPTIONS" | "TRACKING" | "REMOVE_BG" | "RETOUCH" | "TRANSFORM" | "STABILIZE" | "KEYFRAMES"
   | "STOCK" | "SOUND_FX" | "VOICE" | "ENHANCE";
 type Effect = "NONE" | "GLOW" | "RGB" | "GLITCH" | "SHAKE" | "BLUR" | "CHROMA" | "VIGNETTE" | "GRAIN" | "WARP" | "ZOOM" | "FLASH" | "BLOOM" | "SCAN" | "NOISE" | "PIXEL" | "EDGE" | "INVERT" | "SEPIA" | "THERMAL" | "DREAM" | "TILT";
-type Clip = { id: string; name: string; start: number; end: number; sourceStart: number; sourceEnd: number; color: string };
+type Clip = { id: string; name: string; start: number; end: number; sourceStart: number; sourceEnd: number; color: string };\ntype EffectLayer = { id: string; effect: Effect; enabled: boolean; opacity: number };
 
 const beginnerTools: { id: Tool; label: string }[] = [
   ["MEDIA","Media"],["EDIT","Edit"],["AUDIO","Audio"],["TEXT","Text"],["STICKERS","Stickers"],
@@ -61,7 +61,7 @@ function NexusVLab() {
   const [clips,setClips] = useState<Clip[]>([]);
   const [sceneThumbs,setSceneThumbs] = useState<string[]>([]);
   const [activeClip,setActiveClip] = useState<string|null>(null);
-  const [effect,setEffect] = useState<Effect>("NONE");
+  const [effect,setEffect] = useState<Effect>("NONE");\n  const [effectStack,setEffectStack] = useState<EffectLayer[]>([]);
   const [speed,setSpeed] = useState(1);
   const [speedRamp,setSpeedRamp] = useState<SpeedPoint[]>([{position:0,speed:1},{position:.35,speed:1},{position:.55,speed:2},{position:.75,speed:.5},{position:1,speed:1}]);
   const [volume,setVolume] = useState(100);
@@ -180,7 +180,7 @@ function NexusVLab() {
     const t=playhead/100*duration;
     setKeyframes(k=>[...k.filter(x=>Math.abs(x.time-t)>.03),{time:t,value:scale}].sort((a,b)=>a.time-b.time));
   };
-  const updateRamp=(index:number,patch:Partial<SpeedPoint>)=>setSpeedRamp(r=>r.map((p,i)=>i===index?{...p,...patch}:p));
+  const updateRamp=(index:number,patch:Partial<SpeedPoint>)=>setSpeedRamp(r=>r.map((p,i)=>i===index?{...p,...patch}:p));\n  const selectEffect=(next:Effect)=>{\n    setEffect(next);\n    if(next!=="NONE") setEffectStack(current=>current.some(x=>x.effect===next)?current:[...current,{id:crypto.randomUUID(),effect:next,enabled:true,opacity:100}]);\n  };\n  const updateEffectLayer=(id:string,patch:Partial<EffectLayer>)=>setEffectStack(current=>current.map(x=>x.id===id?{...x,...patch}:x));\n  const removeEffectLayer=(id:string)=>setEffectStack(current=>{const next=current.filter(x=>x.id!==id);setEffect(next.length?next[next.length-1].effect:"NONE");return next;});
 
   const process=async(mode:"export"|"enhance")=>{
     if(!file)return;
@@ -188,7 +188,7 @@ function NexusVLab() {
     try{
       const blob=await renderNexusVideoV2(file,{
         trimStart:active?.sourceStart??0,trimEnd:active?.sourceEnd??100,speed,speedRamp:tool==="SPEED"?speedRamp:[],
-        volume,muted,pan,bass,treble,compress,audioFadeIn,audioFadeOut,normalizeAudio,opacity,blur,blendMode,maskType:mask,maskFeather,effect:chromaKey?"CHROMA":effect,chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,scaleX,scaleY,positionX:posX,positionY:posY,rotation,flipX,flipY,skew,upscale:mode==="enhance"?upscale:100,
+        volume,muted,pan,bass,treble,compress,audioFadeIn,audioFadeOut,normalizeAudio,opacity,blur,blendMode,maskType:mask,maskFeather,effect:chromaKey?"CHROMA":effect,effects:effectStack.filter(x=>x.enabled).map(x=>({effect:x.effect,enabled:x.enabled,opacity:x.opacity})),chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,scaleX,scaleY,positionX:posX,positionY:posY,rotation,flipX,flipY,skew,upscale:mode==="enhance"?upscale:100,
         targetFps,interpolation:tool==="SPEED"&&targetFps>30,enhance:mode==="enhance"||enhance,compression,durationSeconds:duration
       },setProgress);
       setOutput(URL.createObjectURL(blob));
@@ -197,7 +197,7 @@ function NexusVLab() {
   };
 
   if(!file)return <Landing projects={projects} onPick={()=>fileRef.current?.click()} onOpen={openProject} fileRef={fileRef} onChoose={chooseFile}/>;
-  if(isMobile) return <MobileEditor file={file} src={src} output={output} videoRef={videoRef} duration={duration} setDuration={setDuration} playhead={playhead} setPlayhead={setPlayhead} seek={seek} playing={playing} setPlaying={setPlaying} muted={muted} setMuted={setMuted} split={split} tool={tool} setTool={setTool} effect={effect} setEffect={setEffect} speed={speed} setSpeed={setSpeed} volume={volume} setVolume={setVolume} adjustment={adjustment} setAdjustment={setAdjustment} text={text} setText={setText} keyframes={keyframes} addKeyframe={addKeyframe} setKeyframes={setKeyframes} processing={processing} progress={progress} process={process}/>;
+  if(isMobile) return <MobileEditor file={file} src={src} output={output} videoRef={videoRef} duration={duration} setDuration={setDuration} playhead={playhead} setPlayhead={setPlayhead} seek={seek} playing={playing} setPlaying={setPlaying} muted={muted} setMuted={setMuted} split={split} tool={tool} setTool={setTool} effect={effect} setEffect={selectEffect} effectStack={effectStack} updateEffectLayer={updateEffectLayer} removeEffectLayer={removeEffectLayer} speed={speed} setSpeed={setSpeed} volume={volume} setVolume={setVolume} adjustment={adjustment} setAdjustment={setAdjustment} text={text} setText={setText} keyframes={keyframes} addKeyframe={addKeyframe} setKeyframes={setKeyframes} processing={processing} progress={progress} process={process}/>;
 
   const visualStyle={
     opacity:opacity/100,
@@ -391,7 +391,7 @@ function Inspector(p:any){
   if(p.tool==="LAYERS") return <div className="space-y-3"><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">COMPOSITING</p><label className="block text-[8px] text-[#aeb3b9]/[.60]">BLEND MODE<select value={p.blendMode} onChange={e=>p.setBlendMode(e.target.value)} className="mt-1 w-full rounded-lg border border-[#737981]/[.16] bg-[#11060a] p-2 text-[8px] text-white"><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="darken">Darken</option><option value="lighten">Lighten</option></select></label><R label="COMPOSITE OPACITY" value={p.opacity??100} min={0} max={100} set={p.setOpacity}/><Btn onClick={()=>p.setSubTool("Track Matte")}>TRACK MATTE / ALPHA</Btn><Btn onClick={()=>p.setSubTool("Precompose")}>PRECOMPOSE / GROUP</Btn><p className="text-[7px] leading-4 text-[#969ca4]/[.55]">Blend modes and opacity render directly into the exported clip.</p></div>;
   if(p.tool==="TRACKING") return <div className="space-y-3"><p className="text-[8px] leading-5 text-[#bfc4ca]/[.58]">Advanced motion analysis workspace.</p><Btn onClick={()=>p.setSubTool("Point Track")}>POINT TRACK</Btn><Btn onClick={()=>p.setSubTool("Planar Track")}>PLANAR TRACK</Btn><Btn onClick={()=>p.setSubTool("Object Track")}>OBJECT TRACK</Btn><Btn onClick={()=>p.setSubTool("Stabilize Track")}>TRACK + STABILIZE</Btn></div>;
   if(p.tool==="KEYFRAMES") return <GraphEditor keyframes={p.keyframes} add={p.addKeyframe} duration={p.duration} setKeyframes={p.setKeyframes}/>;
-  if(p.tool==="EFFECTS") return <PresetPanel title="VIDEO EFFECTS" items={effects.map(e=>({id:e,label:effectNames[e]}))} src={p.src} active={p.effect} onSelect={(id:string)=>p.setEffect(id as Effect)}/>;
+  if(p.tool==="EFFECTS") return <div className="space-y-4"><div><div className="flex items-center justify-between mb-2"><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">EFFECT STACK</p><span className="text-[6px] text-[#969ca4]">{p.effectStack.length} LAYERS</span></div><div className="space-y-1.5">{p.effectStack.length?p.effectStack.map((layer:any,i:number)=><div key={layer.id} className="rounded-lg border border-[#737981]/[.12] bg-[#160b10]/30 p-2"><div className="flex items-center gap-2"><button onClick={()=>p.updateEffectLayer(layer.id,{enabled:!layer.enabled})} className="w-7 h-7 rounded border text-[7px]">{layer.enabled?"ON":"OFF"}</button><span className="flex-1 text-[8px] font-semibold">{effectNames[layer.effect]}</span><button onClick={()=>p.removeEffectLayer(layer.id)} className="w-7 h-7 rounded border text-[8px]">×</button></div><div className="flex items-center gap-2 mt-2"><input type="range" min={0} max={100} value={layer.opacity} onChange={e=>p.updateEffectLayer(layer.id,{opacity:Number(e.target.value)})} className="w-full accent-[#9da2a9]"/><span className="w-7 text-right text-[7px]">{layer.opacity}</span></div><p className="mt-1 text-[6px] text-[#7f858d]">Layer {i+1} · applied in render order</p></div>):<p className="text-[7px] text-[#7f858d]">Choose an effect below to add it to the stack.</p>}</div></div><PresetPanel title="ADD EFFECT" items={effects.map(e=>({id:e,label:effectNames[e]}))} src={p.src} active={p.effect} onSelect={(id:string)=>p.setEffect(id as Effect)}/></div>;
   if(p.tool==="ADJUST") return <AdjustmentPanel p={p} scopes/>;
   if(p.tool==="COLOR") return <AdjustmentPanel p={p} scopes/>;
   if(p.tool==="SPEED") return <div><R label="BASE SPEED" value={p.speed*100} min={25} max={400} set={(v:number)=>p.setSpeed(v/100)}/><p className="text-[8px] font-black tracking-[.18em] text-[#bfc4ca]/[.58] mb-2">SPEED GRAPH / VELOCITY CURVE</p><SpeedGraph ramp={p.ramp} update={p.updateRamp}/><p className="mt-2 text-[8px] text-[#bfc4ca]/[.58]">Drag graph points vertically to change velocity and horizontally to change timing. This graph is used by the render engine.</p></div>;
@@ -518,170 +518,3 @@ function GraphEditor({keyframes,add,duration,setKeyframes}:{keyframes:{time:numb
         {["LINEAR","AUTO BEZIER","HOLD"].map(x=><button key={x} className="rounded border border-[#737981]/[.12] py-1 text-[6px] text-[#aeb3b9]/[.60]">{x}</button>)}
       </div>
     </div>
-  );
-}
-function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,split,duration,sceneThumbs}:{onMediaDrop:(x:number)=>void;timelineRef:any;clips:Clip[];setClips:(c:Clip[])=>void;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;split:()=>void;duration:number;sceneThumbs:string[]}) {
-  const drag=useRef<{kind:"move"|"trimL"|"trimR";id:string;startX:number;start:number;end:number}|null>(null);
-  const playheadDrag=useRef(false);
-
-  useEffect(()=>{
-    const mv=(e:PointerEvent)=>{
-      const d=drag.current;
-      if(!d||!timelineRef.current)return;
-      const r=timelineRef.current.getBoundingClientRect();
-      const delta=(e.clientX-d.startX)/r.width*100;
-      setClips(current=>current.map(c=>{
-        if(c.id!==d.id)return c;
-        if(d.kind==="trimL"){
-          const ns=Math.max(0,Math.min(d.end-.5,d.start+delta));
-          const sourceDelta=ns-d.start;
-          return {...c,start:ns,sourceStart:Math.max(0,Math.min(c.sourceEnd-.5,c.sourceStart+sourceDelta))};
-        }
-        if(d.kind==="trimR"){
-          const ne=Math.min(100,Math.max(d.start+.5,d.end+delta));
-          const sourceDelta=ne-d.end;
-          return {...c,end:ne,sourceEnd:Math.min(100,Math.max(c.sourceStart+.5,c.sourceEnd+sourceDelta))};
-        }
-        const w=d.end-d.start;
-        const ns=Math.max(0,Math.min(100-w,d.start+delta));
-        return {...c,start:ns,end:ns+w};
-      }));
-    };
-    const up=()=>{drag.current=null;};
-    window.addEventListener("pointermove",mv);
-    window.addEventListener("pointerup",up);
-    return()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)};
-  },[timelineRef,setClips]);
-
-  const begin=(kind:"move"|"trimL"|"trimR",c:Clip,e:React.PointerEvent)=>{
-    e.stopPropagation();
-    e.preventDefault();
-    setActiveClip(c.id);
-    // Selecting/moving a clip always brings the playhead to that clip's start.
-    if(kind==="move") seek(c.start);
-    drag.current={kind,id:c.id,startX:e.clientX,start:c.start,end:c.end};
-  };
-
-  const playheadFromPointer=(clientX:number)=>{
-    if(!timelineRef.current)return;
-    const r=timelineRef.current.getBoundingClientRect();
-    const x=Math.max(0,Math.min(r.width,clientX-r.left));
-    const raw=(x/r.width)*100;
-    const selected=clips.find(c=>c.id===activeClip) ?? clips[0];
-    // The playhead belongs to the selected clip and can never leave it.
-    const min=selected?.start ?? 0;
-    const max=selected?.end ?? 100;
-    seek(Math.max(min,Math.min(max,raw)));
-  };
-
-  return <div className="bg-[#050204] border-t border-[#737981]/[.12] min-h-0">
-    <div ref={timelineRef} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onMediaDrop(e.clientX)}} className="relative h-[157px] overflow-hidden select-none">
-      <div className="absolute left-0 right-0 top-0 h-7 border-b border-[#737981]/[.10] bg-[#0b0307] flex items-center">
-        <div className="w-9 shrink-0 text-center text-[5px] text-[#9da3aa]/[.35]">TIME</div>
-        <div className="relative flex-1 h-full">
-          {[0,10,20,30,40,50,60,70,80,90,100].map(p=><span key={p} className="absolute top-2 text-[6px] text-[#d7d0cc]/[.58]" style={{left:`${p}%`}}>{(duration*p/100).toFixed(1)}s</span>)}
-        </div>
-        <div className="absolute right-2 top-1 flex items-center gap-1"><button data-nx-ghost="true" onClick={split} className="px-2 py-1 text-[7px] text-[#eee4dd]/[.82] hover:text-white">SPLIT</button></div>
-      </div>
-
-      <div className="absolute left-0 right-0 top-7 bottom-0">
-        <div className="h-12 flex border-b border-[#737981]/[.10]">
-          <div className="w-9 shrink-0 border-r border-[#737981]/[.16] flex items-end justify-center pb-1 text-[5px] font-black text-[#d7d0cc]/[.35]">V1</div>
-          <div
-            className="relative flex-1"
-            onPointerDown={e=>{
-              if((e.target as HTMLElement).closest(".nx-clip,.nx-handle"))return;
-              playheadFromPointer(e.clientX);
-            }}
-          >
-            {clips.map(c=><div key={c.id} className={`nx-clip absolute top-2 bottom-2 rounded border overflow-hidden cursor-grab active:cursor-grabbing ${activeClip===c.id?"border-[#9a6574]/80":"border-[#737981]/[.16]"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"22"}} onPointerDown={e=>begin("move",c,e)}>
-              <div className="absolute inset-0 flex pointer-events-none">{sceneThumbs.map((s,i)=><img key={i} src={s} alt="" className="h-full flex-1 min-w-0 object-cover opacity-55"/>)}</div>
-              <span className="relative z-10 block w-fit max-w-full truncate px-2 py-1 text-[7px] font-bold text-[#f0e8e2] bg-[#11060a]/70">{c.name}</span>
-              {activeClip===c.id&&<>
-                <div className="nx-handle absolute left-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-[#9a6574]/75 hover:bg-[#c08a98] z-20" onPointerDown={e=>begin("trimL",c,e)}/>
-                <div className="nx-handle absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-[#9a6574]/55 hover:bg-[#c08a98] z-20" onPointerDown={e=>begin("trimR",c,e)}/>
-              </>}
-            </div>)}
-          </div>
-        </div>
-        <div className="h-10 flex border-b border-[#737981]/[.10]">
-          <div className="w-9 shrink-0 border-r border-[#737981]/[.16] flex items-end justify-center pb-1 text-[5px] font-black text-[#d7d0cc]/[.35]">A1</div>
-          <div className="flex-1 relative"><div className="absolute inset-2 rounded bg-[#11060a]/40 border border-[#737981]/[.16]"><div className="mt-5 h-px bg-[#9a6574]/25"/></div></div>
-        </div>
-        <div className="h-10 flex"><div className="w-9 shrink-0 border-r border-[#737981]/[.16] flex items-end justify-center pb-1 text-[5px] font-black text-[#d7d0cc]/[.35]">FX</div><div className="flex-1 border-dashed border-[#737981]/[.10]"/></div>
-      </div>
-
-      <div className="absolute top-0 bottom-0 w-px bg-[#c9aab3] z-30 pointer-events-none" style={{left:`${playhead}%`}}>
-        <div className="absolute -left-1.5 top-0 h-3 w-3 rounded-b bg-[#9a6574] shadow-[0_2px_10px_rgba(255,122,0,.55)]"/>
-      </div>
-
-      <button
-        data-nx-ghost="true"
-        aria-label="Move playhead"
-        className="absolute top-0 bottom-0 w-7 -ml-3.5 cursor-ew-resize z-40 bg-transparent touch-none"
-        style={{left:`${playhead}%`}}
-        onPointerDown={e=>{
-          e.preventDefault();
-          e.stopPropagation();
-          playheadDrag.current=true;
-          e.currentTarget.setPointerCapture?.(e.pointerId);
-          playheadFromPointer(e.clientX);
-        }}
-        onPointerMove={e=>{
-          if(!playheadDrag.current)return;
-          e.preventDefault();
-          playheadFromPointer(e.clientX);
-        }}
-        onPointerUp={e=>{
-          playheadDrag.current=false;
-          e.currentTarget.releasePointerCapture?.(e.pointerId);
-        }}
-        onPointerCancel={()=>{playheadDrag.current=false}}
-      />
-    </div>
-  </div>;
-}
-function ToolDock({tool,setTool,level,setLevel,autoEditOpen,setAutoEditOpen}:{tool:Tool;setTool:(x:Tool)=>void;level:"BEGINNER"|"ADVANCED";setLevel:(x:"BEGINNER"|"ADVANCED")=>void;autoEditOpen:boolean;setAutoEditOpen:(x:boolean)=>void}){
-  const items=level==="BEGINNER"?beginnerTools:advancedTools;
-  return <div className="h-[76px] shrink-0 border-y border-white/[.08] bg-[#0b0508] flex flex-col">
-    <div className="h-7 shrink-0 flex items-center gap-1 px-2 border-b border-white/[.06]">
-      <span className="text-[6px] font-black tracking-[.18em] text-[#aeb4bc]/[.55] mr-1">TOOL LEVEL</span>
-      <button data-nx-ghost="true" onClick={()=>setLevel("BEGINNER")} className={`px-2 py-1 text-[7px] tracking-wider ${level==="BEGINNER"?"text-[#eee4dd]":"text-[#969ca4]/[.48]"}`}>BEGINNER / INTERMEDIATE</button>
-      <button data-nx-ghost="true" onClick={()=>setLevel("ADVANCED")} className={`px-2 py-1 text-[7px] tracking-wider ${level==="ADVANCED"?"text-[#eee4dd]":"text-[#969ca4]/[.48]"}`}>ADVANCED / PRO</button>
-      <span className="ml-auto text-[6px] text-[#7f858d]/[.42]">ALL TOOLS AVAILABLE</span>
-    </div>
-    <div className="flex-1 flex items-center gap-1.5 px-2 overflow-x-auto nx-scroll">
-      <button data-nx-ghost="true" onClick={()=>setAutoEditOpen(v=>!v)} className="nx-auto-edit shrink-0 h-[52px] min-w-[82px] rounded-md flex flex-col items-center justify-center gap-0.5 font-black">
-        <Sparkles className="h-4 w-4"/><span className="nx-tool-label !text-[#24191d]">Auto Edit</span>
-      </button>
-      {items.map(t=><button key={`${level}-${t.id}-${t.label}`} data-nx-ghost="true" title={t.label} onClick={()=>setTool(t.id)} className={`nx-tool shrink-0 rounded-md flex flex-col items-center justify-center gap-0.5 text-[#bfc4ca] ${tool===t.id?"active":"hover:bg-[#2f3237]"}`}><ToolGlyph tool={t.id}/><span className="nx-tool-label">{t.label}</span></button>)}
-    </div>
-  </div>;
-}
-function PresetPanel({title,items,src,active,onSelect}:{title:string;items:{id:string;label:string}[];src:string|null;active:string;onSelect:(id:string)=>void}){
-  return <div><div className="flex items-center justify-between mb-2"><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">{title}</p><span className="text-[6px] text-[#92979e]">PREVIEW</span></div><div className="grid grid-cols-2 gap-2">{items.map(item=><button key={item.id} onClick={()=>onSelect(item.id)} className={`group rounded-lg overflow-hidden border text-left ${active===item.id?"border-[#9a6574] bg-[#11060a]":"border-white/[.08] bg-[#160b10]"}`}><div className="h-16 relative bg-[#11060a]">{src?<video src={src} muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover opacity-80"/>:<div className="absolute inset-0 bg-[#11060a]"/>}<div className="absolute inset-0 bg-gradient-to-br from-transparent via-[#ffffff]/[.04] to-[#000000]/40"/><span className="absolute bottom-1 left-1 rounded bg-[#111214]/70 px-1 py-0.5 text-[6px] text-[#d4d7dc]">{item.label}</span></div><div className="px-2 py-1.5 text-[7px] font-semibold text-[#c7cbd1] truncate">{item.label}</div></button>)}</div></div>;
-}
-function Landing({projects,onPick,onOpen,fileRef,onChoose}:{projects:any[];onPick:()=>void;onOpen:(id:string)=>void;fileRef:any;onChoose:(f?:File)=>void}){
-  return <main className="h-screen overflow-hidden bg-[#030204] text-[#eef0f3] flex flex-col">
-    <header className="h-14 shrink-0 border-b border-[#9aa0a8]/[.16] px-5 flex items-center justify-between bg-[#050204] shadow-[0_10px_40px_rgba(0,0,0,.45)]">
-      <div><b className="text-[12px] tracking-[.2em] text-[#eef0f3]">NEXUS</b><p className="text-[6px] tracking-[.25em] text-[#aeb4bc]/[.65]">VIDEO CREATIVE WORKSPACE</p></div>
-      <a href="/tools" className="text-[7px] tracking-[.14em] text-[#c7cbd1]/[.72] hover:text-white">EXIT</a>
-    </header>
-    <section className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-8 bg-[radial-gradient(circle_at_50%_45%,#18090f_0%,#07050a_34%,#030204_72%)]">
-      <div className="w-full max-w-5xl h-full max-h-[620px] grid lg:grid-cols-[1.35fr_.65fr] gap-3">
-        <button onClick={onPick} className="group min-h-0 rounded-2xl border border-[#8b9199]/[.24] bg-[linear-gradient(145deg,#16181c,#0c0609_55%,#050204)] flex flex-col items-center justify-center shadow-[0_24px_70px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.08)] hover:border-[#c7cbd1]/[.48] hover:shadow-[0_24px_80px_rgba(0,0,0,.62),inset_0_1px_0_rgba(255,255,255,.13)] transition-all duration-200">
-          <div className="nx-button-surface h-16 w-16 rounded-2xl flex items-center justify-center mb-5 shadow-[0_10px_28px_rgba(0,0,0,.5)] group-hover:brightness-110"><Plus className="h-7 w-7 text-[#2a2023]"/></div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#e8e0d9]">Create a new project</h1>
-          <p className="mt-2 text-xs text-[#b7bcc3]/[.72]">Import MP4, MOV or WebM · up to 650 MB</p>
-          <span className="nx-button-surface mt-6 rounded-lg px-6 py-3 text-[8px] font-black tracking-[.16em] shadow-[0_8px_24px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,247,237,.34)] group-hover:brightness-110">IMPORT MEDIA</span>
-        </button>
-        <aside className="rounded-2xl border border-[#7d838b]/[.2] bg-[linear-gradient(145deg,#0d0609,#080407)] p-4 min-h-0 overflow-hidden shadow-[0_20px_55px_rgba(0,0,0,.45)]">
-          <p className="text-[7px] font-black tracking-[.2em] text-[#c7cbd1]/[.72]">RECENT PROJECTS</p>
-          <div className="mt-3 space-y-2">{projects.length?projects.map(p=><button key={p.id} onClick={()=>onOpen(p.id)} className="w-full text-left rounded-lg border border-[#7d838b]/[.18] bg-[#170d11] hover:bg-[#3a3335] p-3 transition-colors"><p className="truncate text-[9px] text-[#e1e3e6]/[.88]">{p.name}</p><p className="text-[7px] text-[#aeb4bc]/[.62]">{(p.fileSize/1048576).toFixed(1)} MB</p></button>):<p className="text-[8px] leading-5 text-[#aeb4bc]/[.62]">Projects saved on this device appear here.</p>}</div>
-          <div className="mt-4 text-[7px] text-[#aeb4bc]/[.42]">Fast local editing · professional timeline workflow</div>
-        </aside>
-      </div>
-    </section>
-    <input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={e=>onChoose(e.target.files?.[0])}/>
-  </main>;
-}
