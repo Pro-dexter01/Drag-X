@@ -266,6 +266,32 @@ export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onPr
 
   const volume = o.muted ? 0 : clamp(Number(o.volume ?? 100) / 100, 0, 2);
   const audioFilters = [`volume=${volume}`];
+  const pan = clamp(Number(o.pan ?? 0) / 100, -1, 1);
+  const bass = clamp(Number(o.bass ?? 0), -12, 12);
+  const treble = clamp(Number(o.treble ?? 0), -12, 12);
+  const compress = clamp(Number(o.compress ?? 0), 0, 100);
+  const fadeIn = clamp(Number(o.audioFadeIn ?? 0), 0, 30);
+  const fadeOut = clamp(Number(o.audioFadeOut ?? 0), 0, 30);
+  if (bass) audioFilters.push(`bass=g=${bass}:f=100:t=q`);
+  if (treble) audioFilters.push(`treble=g=${treble}:f=4000:t=q`);
+  if (Math.abs(pan) > 0.001) {
+    const left = clamp(1 - Math.max(0, pan), 0, 1);
+    const right = clamp(1 + Math.min(0, pan), 0, 1);
+    const oppositeLeft = clamp(1 - Math.min(0, pan), 0, 2);
+    const oppositeRight = clamp(1 + Math.max(0, pan), 0, 2);
+    audioFilters.push(`pan=stereo|c0=${left}*c0+${Math.max(0,pan)}*c1|c1=${Math.max(0,-pan)}*c0+${oppositeRight}*c1`);
+  }
+  if (compress > 0) {
+    const ratio = 1 + compress / 12;
+    const threshold = -30 + compress * 0.1;
+    audioFilters.push(`acompressor=threshold=${threshold}dB:ratio=${ratio.toFixed(2)}:attack=5:release=80:makeup=1`);
+  }
+  if (o.normalizeAudio) audioFilters.push("loudnorm=I=-14:TP=-1.5:LRA=11");
+  if (fadeIn > 0) audioFilters.push(`afade=t=in:st=0:d=${fadeIn}`);
+  if (fadeOut > 0) {
+    const trimmedDuration = Math.max(0.01, (end - start) * sourceDuration / Math.max(speed, 0.25));
+    audioFilters.push(`afade=t=out:st=${Math.max(0, trimmedDuration - fadeOut)}:d=${fadeOut}`);
+  }
   if (speed !== 1 && ramp.length < 2) audioFilters.push(atempoChain(speed));
   args.push("-af", audioFilters.join(","));
   const preset = o.compression || "BALANCED";
