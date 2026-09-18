@@ -66,6 +66,14 @@ export type NexusRenderOptions = {
   chromaSimilarity?: number;
   chromaBlend?: number;
   scale?: number;
+  scaleX?: number;
+  scaleY?: number;
+  positionX?: number;
+  positionY?: number;
+  rotation?: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  skew?: number;
   upscale?: number;
   targetFps?: number;
   interpolation?: boolean;
@@ -159,8 +167,19 @@ function buildVisualFilters(o: NexusRenderOptions) {
   if (vignette) filters.push(`vignette=PI/${clamp(4 - vignette / 25, 1, 4)}`);
   if (grain) filters.push(`noise=alls=${clamp(grain / 3, 0, 32)}:allf=t+u`);
   if (o.blur) filters.push(`gblur=sigma=${clamp(Number(o.blur), 0, 20)}`);
-  if (o.mirrorX) filters.push("hflip");
-  if (o.mirrorY) filters.push("vflip");
+  if (o.flipX || o.mirrorX) filters.push("hflip");
+  if (o.flipY || o.mirrorY) filters.push("vflip");
+  const sx = clamp(Number(o.scaleX ?? 100) / 100, 0.25, 3);
+  const sy = clamp(Number(o.scaleY ?? 100) / 100, 0.25, 3);
+  if (sx !== 1 || sy !== 1) filters.push(`scale=iw*${sx}:ih*${sy}:flags=lanczos`);
+  if (o.rotation) filters.push(`rotate=${clamp(Number(o.rotation),-180,180)}*PI/180:fillcolor=black@0`);
+  if (o.positionX || o.positionY) {
+    const x = Math.round(clamp(Number(o.positionX), -100, 100) * 8);
+    const y = Math.round(clamp(Number(o.positionY), -100, 100) * 8);
+    const ax = Math.abs(x), ay = Math.abs(y);
+    filters.push(`pad=iw+${ax*2}:ih+${ay*2}:${ax+Math.max(x,0)}:${ay+Math.max(y,0)}:color=black@0`);
+    filters.push(`crop=iw-${ax*2}:ih-${ay*2}:${ax-Math.min(x,0)}:${ay-Math.min(y,0)}`);
+  }
   if (o.effect === "CHROMA") {
     const hex = String(o.chromaColor || "#00ff00").replace("#","");
     const rgb = hex.length === 6 ? hex : "00ff00";
