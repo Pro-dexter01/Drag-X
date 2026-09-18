@@ -80,6 +80,15 @@ function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
 }
 
+function atempoChain(speed: number) {
+  let s = clamp(speed, 0.25, 4);
+  const filters: string[] = [];
+  while (s > 2) { filters.push("atempo=2"); s /= 2; }
+  while (s < 0.5) { filters.push("atempo=0.5"); s /= 0.5; }
+  filters.push(`atempo=${s}`);
+  return filters.join(",");
+}
+
 function buildVisualFilters(o: NexusRenderOptions) {
   const filters: string[] = [];
   const b = Number(o.brightness || 0);
@@ -131,20 +140,29 @@ export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onPr
 
   // Speed-ramp is rendered as real piecewise time remapping. The graph is not cosmetic.
   if (ramp.length >= 2) {
-    const points = [{position:0,speed:ramp[0].speed}, ...ramp, {position:1,speed:ramp[ramp.length-1].speed}];
+    const points = ramp
+      .map(p => ({ position: clamp(Number(p.position), 0, 1), speed: clamp(Number(p.speed), 0.25, 4) }))
+      .sort((a,b) => a.position - b.position);
+    if (points[0].position > 0) points.unshift({ position: 0, speed: points[0].speed });
+    if (points[points.length - 1].position < 1) points.push({ position: 1, speed: points[points.length - 1].speed });
+
     const videoParts: string[] = [];
-    const audioParts: string[] = [];
     const total = end - start;
     for (let i = 0; i < points.length - 1; i++) {
       const a = (start + total * points[i].position) * sourceDuration;
       const b = (start + total * points[i + 1].position) * sourceDuration;
-      const s = clamp(points[i].speed, 0.25, 4);
-      videoParts.push(`[0:v]trim=start=${a}:end=${b},setpts=(PTS-STARTPTS)/${s}${vf.length ? "," + vf.join(",") : ""}[v${i}]`);
-      audioParts.push(`[0:a]atrim=start=${a * 3600}:end=${b * 3600},asetpts=PTS-STARTPTS,atempo=${s > 2 ? 2 : s < 0.5 ? 0.5 : s}[a${i}]`);
+      const s = points[i].speed;
+      videoParts.push(
+        `[0:v:0]trim=start=${a}:end=${b},setpts=(PTS-STARTPTS)/${s}${vf.length ? "," + vf.join(",") : ""}[v${i}]`
+      );
     }
-    args.push("-filter_complex", `${videoParts.join(";")};${audioParts.join(";")};${videoParts.map((_,i)=>`[v${i}]`).join("")}concat=n=${videoParts.length}:v=1:a=0[vout];${audioParts.map((_,i)=>`[a${i}]`).join("")}concat=n=${audioParts.length}:v=0:a=1[aout]`, "-map", "[vout]", "-map", "[aout]");
+    args.push(
+      "-filter_complex",
+      `${videoParts.join(";")};${videoParts.map((_,i)=>`[v${i}]`).join("")}concat=n=${videoParts.length}:v=1:a=0[vout]`,
+      "-map", "[vout]", "-map", "0:a?"
+    );
   } else {
-    args.push("-ss", String(start * sourceDuration), "-to", String(end * sourceDuration));
+    args.push("-ss", String(start * sourceDuration), "-t", String(Math.max(0.01, (end - start) * sourceDuration)));
     if (vf.length) args.push("-vf", vf.join(","));
     if (o.interpolation && o.targetFps) args.push("-r", String(o.targetFps));
     if (speed !== 1) args.push("-filter:v", `setpts=PTS/${speed}`);
@@ -153,7 +171,7 @@ export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onPr
 
   const volume = o.muted ? 0 : clamp(Number(o.volume ?? 100) / 100, 0, 2);
   const audioFilters = [`volume=${volume}`];
-  if (speed !== 1 && ramp.length < 2) audioFilters.push(`atempo=${clamp(speed, 0.5, 2)}`);
+  if (speed !== 1 && ramp.length < 2) audioFilters.push(atempoChain(speed));
   args.push("-af", audioFilters.join(","));
   const preset = o.compression || "BALANCED";
   const crf = preset === "SOCIAL" ? "26" : preset === "HIGH_QUALITY" ? "18" : "22";
