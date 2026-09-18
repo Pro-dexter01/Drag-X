@@ -8,7 +8,7 @@ import { enhanceVideo, type EnhancementPreset, type EnhancementScale } from "@/l
 import { interpolateVideo } from "@/lib/video-interpolation";
 import { deleteNexusProject, listNexusProjects, requestNexusPersistentStorage, saveNexusProject, type NexusProject } from "@/lib/nexus-storage";
 import { createHistory, loadHistory, type NexusEditorState } from "@/lib/nexus-history";
-import { buildAutoEditPlan } from "@/lib/nexus-ai-engine";
+import { analyzeAudioBeats as buildAutoEditPlan } from "@/lib/nexus-auto-edit";
 import { renderAutoEdit } from "@/lib/nexus-auto-render";
 import type { AutoEditPlan } from "@/lib/nexus-auto-edit";
 
