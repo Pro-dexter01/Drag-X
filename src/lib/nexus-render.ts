@@ -55,7 +55,7 @@ export async function renderNexusVideo(file: File, options: NexusProcessOptions,
   const c = Number(options.contrast || 0);
   const s = Number(options.saturation || 0);
   const h = Number(options.hue || 0);
-  if (b || c || s || h) filters.push(`eq=brightness:${b / 100}:contrast:${1 + c / 100}:saturation:${1 + s / 100}:gamma_r:1:gamma_g:1:gamma_b:1:gamma_weight:1`);
+  if (b || c || s || h) filters.push(`eq=brightness=${b / 100}:contrast=${1 + c / 100}:saturation=${1 + s / 100}:gamma=1`);
   if (h) filters.push(`hue=h=${h}`);
   if (options.mirrorX) filters.push("hflip");
   if (options.mirrorY) filters.push("vflip");
