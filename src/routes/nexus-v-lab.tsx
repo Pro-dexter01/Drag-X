@@ -70,7 +70,8 @@ function NexusVLab() {
   const [processing,setProcessing] = useState(false);
   const [progress,setProgress] = useState(0);
   const [error,setError] = useState("");
-  const [mobilePanel,setMobilePanel] = useState(false);\n  const [mediaDragging,setMediaDragging] = useState(false);
+  const [mobilePanel,setMobilePanel] = useState(false);
+  const [mediaDragging,setMediaDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
