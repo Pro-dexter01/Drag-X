@@ -264,7 +264,7 @@ function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveCl
       <div className="absolute left-0 right-0 top-0 h-7 border-b border-white/[.05] bg-[#09161e]">{[0,25,50,75,100].map(p=><span key={p} className="absolute top-2 text-[7px] text-white/35" style={{left:`${p}%`}}>{(duration*p/100).toFixed(1)}s</span>)}</div>
       <div className="absolute left-0 right-0 top-7 bottom-0">
         <div className="h-12 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">V1</div><div className="relative flex-1" onPointerDown={e=>{if((e.target as HTMLElement).closest(".nx-handle"))return;const r=(e.currentTarget as HTMLElement).getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*100)}}>{clips.map(c=><button key={c.id} onClick={()=>setActiveClip(c.id)} className={`absolute top-2 bottom-2 rounded border text-left px-2 text-[7px] font-bold overflow-hidden ${activeClip===c.id?"border-[#c4d9e3]/50 bg-[#c4d9e3]/10 text-[#eef6f9]":"border-white/10 bg-white/[.04] text-white/150"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"18"}}>{c.name}</button>)}</div></div>
-        <div className="h-10 flex border-b border-white/[.05]"><div className="w-14 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">A1</div><div className="flex-1 relative"><div className="absolute inset-2 rounded bg-white/[.025] border border-white/[.10]"><div className="mt-5 h-px bg-white/10"/></div></div></div>
+        <div className="h-10 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">A1</div><div className="flex-1 relative"><div className="absolute inset-2 rounded bg-white/[.025] border border-white/[.10]"><div className="mt-5 h-px bg-white/10"/></div></div></div>
         <div className="h-10 flex"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">FX</div><div className="flex-1 border-dashed border-white/[.05]"/></div>
       </div>
       {trimMode&&activeClip&&<><div className="nx-handle absolute top-10 bottom-3 w-2 bg-[#c4d9e3] cursor-ew-resize z-20" style={{left:`${clips.find(c=>c.id===activeClip)?.start??0}%`}} onPointerDown={()=>dragTrim.current="left"} /><div className="nx-handle absolute top-10 bottom-3 w-2 bg-[#c4d9e3] cursor-ew-resize z-20" style={{left:`${clips.find(c=>c.id===activeClip)?.end??100}%`}} onPointerDown={()=>dragTrim.current="right"} /></>}
@@ -289,5 +289,26 @@ function ToolBrowser({tool,subTool,setSubTool,effect,setEffect,src}:{tool:Tool;s
 }
 
 function Landing({projects,onPick,onOpen,fileRef,onChoose}:{projects:any[];onPick:()=>void;onOpen:(id:string)=>void;fileRef:any;onChoose:(f?:File)=>void}){
-  return <main className="min-h-screen bg-[#0d1720] text-[#ffffff] p-6 sm:p-10"><header className="max-w-6xl mx-auto flex justify-between items-center"><div><b className="text-lg tracking-[.2em]">NEXUS <span className="text-[#f2f7fa]">V LAB</span></b><p className="text-[8px] text-white/40 tracking-[.2em]">VIDEO CREATIVE WORKSPACE</p></div><a href="/tools" className="text-[8px] text-white/30">EXIT</a></header><section className="max-w-6xl mx-auto mt-14"><div className="grid lg:grid-cols-[1fr_280px] gap-6"><button onClick={onPick} className="min-h-[430px] rounded-3xl border border-dashed border-white/10 bg-[#080b11] flex flex-col items-center justify-center hover:border-[#c4d9e3]/30"><Plus className="h-14 w-14 text-[#f2f7fa] mb-5"/><h1 className="text-3xl font-semibold">Import Media</h1><p className="mt-3 text-sm text-white/30">Start a project with a local video · MP4 · MOV · WebM · 650 MB max</p></button><aside className="rounded-2xl border border-white/8 bg-[#080b11] p-5"><p className="text-[8px] font-black tracking-[.2em] text-white/30">LOCAL PROJECTS</p><div className="mt-4 space-y-2">{projects.length?projects.map(p=><button key={p.id} onClick={()=>onOpen(p.id)} className="w-full text-left rounded-lg border border-white/7 p-3"><p className="truncate text-[9px] text-white/60">{p.name}</p><p className="text-[7px] text-white/35">{(p.fileSize/1048576).toFixed(1)} MB</p></button>):<p className="text-[8px] leading-5 text-white/35">Projects saved on this device will appear here.</p>}</div></aside></div></section><input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={e=>onChoose(e.target.files?.[0])}/></main>;
+  return <main className="h-screen overflow-hidden bg-[#171819] text-[#f1eee7] flex flex-col">
+    <header className="h-14 shrink-0 border-b border-white/[.08] px-5 flex items-center justify-between bg-[#222426]">
+      <div><b className="text-[12px] tracking-[.2em]">NEXUS</b><p className="text-[6px] tracking-[.25em] text-white/35">VIDEO CREATIVE WORKSPACE</p></div>
+      <a href="/tools" className="text-[7px] tracking-[.14em] text-white/35">EXIT</a>
+    </header>
+    <section className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-8">
+      <div className="w-full max-w-5xl h-full max-h-[620px] grid lg:grid-cols-[1.35fr_.65fr] gap-3">
+        <button onClick={onPick} className="min-h-0 rounded-2xl border border-white/10 bg-[#111213] flex flex-col items-center justify-center hover:border-[#e58a3a]/50 transition-colors">
+          <div className="h-14 w-14 rounded-2xl bg-[#303235] flex items-center justify-center mb-5"><Plus className="h-7 w-7"/></div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Create a new project</h1>
+          <p className="mt-2 text-xs text-white/35">Import MP4, MOV or WebM · up to 650 MB</p>
+          <span className="mt-6 rounded-lg bg-[#f1eee7] px-5 py-3 text-[8px] font-black tracking-[.16em] text-[#171819]">IMPORT MEDIA</span>
+        </button>
+        <aside className="rounded-2xl border border-white/10 bg-[#222426] p-4 min-h-0 overflow-hidden">
+          <p className="text-[7px] font-black tracking-[.2em] text-white/35">RECENT PROJECTS</p>
+          <div className="mt-3 space-y-2">{projects.length?projects.map(p=><button key={p.id} onClick={()=>onOpen(p.id)} className="w-full text-left rounded-lg border border-white/8 bg-[#303235] p-3"><p className="truncate text-[9px] text-white/70">{p.name}</p><p className="text-[7px] text-white/35">{(p.fileSize/1048576).toFixed(1)} MB</p></button>):<p className="text-[8px] leading-5 text-white/30">Projects saved on this device appear here.</p>}</div>
+          <div className="mt-4 text-[7px] text-white/25">Fast local editing · professional timeline workflow</div>
+        </aside>
+      </div>
+    </section>
+    <input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={e=>onChoose(e.target.files?.[0])}/>
+  </main>;
 }
