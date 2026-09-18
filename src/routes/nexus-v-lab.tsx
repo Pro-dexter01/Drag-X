@@ -56,10 +56,6 @@ function NexusVLab() {
   const [speed,setSpeed] = useState(1);
   const [speedRamp,setSpeedRamp] = useState<SpeedPoint[]>([{position:0,speed:1},{position:.35,speed:1},{position:.55,speed:2},{position:.75,speed:.5},{position:1,speed:1}]);
   const [volume,setVolume] = useState(100);
-  const [brightness,setBrightness] = useState(0);
-  const [contrast,setContrast] = useState(0);
-  const [saturation,setSaturation] = useState(0);
-  const [hue,setHue] = useState(0);
   const [adjustment,setAdjustment] = useState({exposure:0,brightness:0,contrast:0,saturation:0,vibrance:0,temperature:0,tint:0,highlights:0,shadows:0,whites:0,blacks:0,clarity:0,texture:0,dehaze:0,sharpness:0,fade:0,vignette:0,grain:0,red:0,green:0,blue:0});
   const [blur,setBlur] = useState(0);
   const [scale,setScale] = useState(100);
@@ -176,7 +172,7 @@ function NexusVLab() {
     try{
       const blob=await renderNexusVideoV2(file,{
         trimStart:active?.start??0,trimEnd:active?.end??100,speed,speedRamp:tool==="SPEED"?speedRamp:[],
-        volume,muted,brightness,contrast,saturation,hue,...structure,opacity,blur,effect:chromaKey?"CHROMA":effect,chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,upscale:mode==="enhance"?upscale:100,
+        volume,muted,opacity,blur,effect:chromaKey?"CHROMA":effect,chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,upscale:mode==="enhance"?upscale:100,
         targetFps,interpolation:tool==="SPEED"&&targetFps>30,enhance:mode==="enhance"||enhance,compression,durationSeconds:duration
       },setProgress);
       setOutput(URL.createObjectURL(blob));
@@ -188,7 +184,7 @@ function NexusVLab() {
 
   const visualStyle={
     opacity:opacity/100,
-    filter:`brightness(${100+(adjustment.exposure*0.55)+adjustment.brightness}%) contrast(${100+adjustment.contrast}%) saturate(${100+adjustment.saturation+adjustment.vibrance*0.35}%) hue-rotate(${hue+adjustment.tint*0.25}deg) blur(${blur}px)`,
+    filter:`brightness(${100+(adjustment.exposure*0.55)+adjustment.brightness}%) contrast(${100+adjustment.contrast}%) saturate(${100+adjustment.saturation+adjustment.vibrance*0.35}%) hue-rotate(${adjustment.tint*0.25}deg) blur(${blur}px)`,
     transform:`scale(${currentAnimatedScale/100}) ${effect==="ZOOM"?"scale(1.05)":""} ${effect==="SHAKE"?"translate(2px,-2px)":""}`,
     clipPath:mask==="RECT"?"inset(5% round 10px)":mask==="CIRCLE"?"circle(42% at 50% 50%)":"none",
   };
@@ -252,8 +248,7 @@ function NexusVLab() {
         <aside className="min-w-0 border-l border-[#737981]/[.14] bg-[#090407] p-3 overflow-y-auto nx-scroll"><div className="flex items-center justify-between mb-3"><div><p className="text-[8px] font-black tracking-[.2em] text-[#c7cbd1]/[.68]">{tool}</p><p className="text-[7px] text-[#969ca4]/[.55] mt-1">{subTool}</p></div></div>{processing&&<RenderBattery progress={progress} mode={tool==="ENHANCE"?"ENHANCING":"RENDERING"}/>} {!processing&&output&&<div className="mb-3 rounded-lg border border-[#737981]/[.16] bg-[#160b10]/20 px-3 py-2 text-[7px] text-[#9da2a9]/[.55]">PROCESS COMPLETE · READY</div>}<Inspector src={src} tool={tool} subTool={subTool} setSubTool={setSubTool}
             effect={effect} setEffect={setEffect}
             speed={speed} setSpeed={setSpeed} ramp={speedRamp} updateRamp={updateRamp}
-            adjustment={adjustment} setAdjustment={setAdjustment} hue={hue} setHue={setHue}
-            structure={structure} setStructure={setStructure} blur={blur} setBlur={setBlur}
+            adjustment={adjustment} setAdjustment={setAdjustment} blur={blur} setBlur={setBlur}
             volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted}
             text={text} setText={setText} mask={mask} setMask={setMask} maskFeather={maskFeather} setMaskFeather={setMaskFeather}
             chromaKey={chromaKey} setChromaKey={setChromaKey} chromaColor={chromaColor} setChromaColor={setChromaColor} chromaSimilarity={chromaSimilarity} setChromaSimilarity={setChromaSimilarity} chromaBlend={chromaBlend} setChromaBlend={setChromaBlend} backgroundRemoved={backgroundRemoved} setBackgroundRemoved={setBackgroundRemoved}
