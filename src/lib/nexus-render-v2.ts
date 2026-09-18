@@ -45,6 +45,7 @@ export type NexusRenderOptions = {
   blur?: number;
   effect?: string;
   scale?: number;
+  upscale?: number;
   targetFps?: number;
   interpolation?: boolean;
   enhance?: boolean;
@@ -118,6 +119,7 @@ function buildVisualFilters(o: NexusRenderOptions) {
     filters.push("unsharp=5:5:0.85:5:5:0");
   }
   if (o.scale && o.scale !== 100) filters.push(`scale=iw*${o.scale / 100}:ih*${o.scale / 100}:flags=lanczos`);
+  if (o.upscale && o.upscale !== 100) filters.push(`scale=iw*${o.upscale / 100}:ih*${o.upscale / 100}:flags=lanczos`);
   if (o.opacity !== undefined && o.opacity < 100) filters.push(`format=yuva420p,colorchannelmixer=aa=${clamp(o.opacity / 100, 0, 1)}`);
   return filters;
 }
