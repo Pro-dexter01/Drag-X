@@ -35,7 +35,7 @@ const beginnerTools: { id: Tool; label: string }[] = [
 
 const advancedTools: { id: Tool; label: string }[] = [
   ["TRANSFORM","Transform"],["KEYFRAMES","Keyframes"],["GRAPH","Graph Editor"],["MASK","Advanced Mask"],
-  ["TRACKING","Tracking"],["LAYERS","Compositing"],["COLOR","Color"],["ADJUST","Advanced Adjust"],
+  ["TRACKING","Tracking"],["LAYERS","Compositing"],["COLOR","Color"],
   ["EFFECTS","Advanced Effects"],["ANIMATION","Motion"],["CAPTIONS","Text Animation"],
   ["AUDIO","Advanced Audio"],["ENHANCE","Advanced Enhance"],
 ].map(([id,label]) => ({id:id as Tool,label}));
@@ -183,7 +183,7 @@ function NexusVLab() {
     try{
       const blob=await renderNexusVideoV2(file,{
         trimStart:active?.start??0,trimEnd:active?.end??100,speed,speedRamp:tool==="SPEED"?speedRamp:[],
-        volume,muted,opacity,blur,effect:chromaKey?"CHROMA":effect,chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,upscale:mode==="enhance"?upscale:100,
+        volume,muted,opacity,blur,effect:chromaKey?"CHROMA":effect,chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,scaleX,scaleY,positionX:posX,positionY:posY,rotation,flipX,flipY,skew,upscale:mode==="enhance"?upscale:100,
         targetFps,interpolation:tool==="SPEED"&&targetFps>30,enhance:mode==="enhance"||enhance,compression,durationSeconds:duration
       },setProgress);
       setOutput(URL.createObjectURL(blob));
