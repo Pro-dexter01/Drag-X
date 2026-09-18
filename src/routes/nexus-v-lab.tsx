@@ -1,3 +1,4 @@
+/* NEXUS consolidated deployment: includes the complete editor, timeline, effect-stack, graph, color, and export workspaces. */
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
