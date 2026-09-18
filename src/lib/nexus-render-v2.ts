@@ -71,7 +71,7 @@ export type NexusRenderOptions = {
   mirrorX?: boolean;
   mirrorY?: boolean;
   blur?: number;
-  effect?: string;
+  effect?: string;\n  effects?: { effect: string; enabled?: boolean; opacity?: number }[];
   chromaColor?: string;
   chromaSimilarity?: number;
   chromaBlend?: number;
@@ -196,7 +196,7 @@ function buildVisualFilters(o: NexusRenderOptions) {
     const similarity = clamp(Number(o.chromaSimilarity ?? 0.28), 0.01, 0.99);
     const blend = clamp(Number(o.chromaBlend ?? 0.08), 0, 1);
     filters.push(`colorkey=0x${rgb}:${similarity}:${blend}`);
-  } else if (o.effect && effectFilters[o.effect]) filters.push(effectFilters[o.effect]);
+  } else {\n    const stack = (o.effects || []).filter(x => x.enabled !== false && effectFilters[x.effect]);\n    if (stack.length) {\n      for (const layer of stack) {\n        // FFmpeg filter graphs are sequential here, so stack order is deterministic.\n        // Opacity is retained in the editor model; effects without an alpha-aware filter\n        // are applied at full strength until a dedicated compositor is introduced.\n        filters.push(effectFilters[layer.effect]);\n      }\n    } else if (o.effect && effectFilters[o.effect]) {\n      filters.push(effectFilters[o.effect]);\n    }\n  }
   if (o.enhance) {
     filters.push("hqdn3d=0.8:0.8:4:4");
     filters.push("unsharp=5:5:0.85:5:5:0");
