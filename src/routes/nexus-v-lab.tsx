@@ -229,7 +229,7 @@ function NexusVLab() {
           <ToolBrowser tool={tool} subTool={subTool} setSubTool={setSubTool} effect={effect} setEffect={setEffect} src={src}/>
         </section>
 
-        <aside className="min-w-0 border-l border-white/[.07] bg-[#050505] p-3 overflow-y-auto nx-scroll"><div className="flex items-center justify-between mb-3"><div><p className="text-[8px] font-black tracking-[.2em] text-white/55">{tool}</p><p className="text-[7px] text-white/30 mt-1">{subTool}</p></div></div>{processing&&<RenderBattery progress={progress} mode={tool==="ENHANCE"?"ENHANCING":"RENDERING"}/>{!processing&&output&&<div className="mb-3 rounded-lg border border-white/10 bg-white/[.02] px-3 py-2 text-[7px] text-white/35">PROCESS COMPLETE · READY</div>}<Inspector tool={tool} subTool={subTool} setSubTool={setSubTool}
+        <aside className="min-w-0 border-l border-white/[.07] bg-[#050505] p-3 overflow-y-auto nx-scroll"><div className="flex items-center justify-between mb-3"><div><p className="text-[8px] font-black tracking-[.2em] text-white/55">{tool}</p><p className="text-[7px] text-white/30 mt-1">{subTool}</p></div></div>{processing&&<RenderBattery progress={progress} mode={tool==="ENHANCE"?"ENHANCING":"RENDERING"}/>} {!processing&&output&&<div className="mb-3 rounded-lg border border-white/10 bg-white/[.02] px-3 py-2 text-[7px] text-white/35">PROCESS COMPLETE · READY</div>}<Inspector tool={tool} subTool={subTool} setSubTool={setSubTool}
             trimMode={trimMode} setTrimMode={setTrimMode} split={split}
             effect={effect} setEffect={setEffect}
             speed={speed} setSpeed={setSpeed} ramp={speedRamp} updateRamp={updateRamp}
