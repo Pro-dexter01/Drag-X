@@ -356,8 +356,68 @@ function TransformPanel({p,advanced}:{p:any;advanced:boolean}){
 function GraphEditor({keyframes,add,duration,setKeyframes}:{keyframes:{time:number;value:number}[];add:()=>void;duration:number;setKeyframes:(k:{time:number;value:number}[])=>void}){
   const [mode,setMode]=useState<"VALUE"|"SPEED">("VALUE");
   const drag=useRef<number|null>(null);
-  useEffect(()=>{const move=(e:PointerEvent)=>{if(drag.current===null)return;const el=document.getElementById("nx-keyframe-graph");if(!el)return;const r=el.getBoundingClientRect();const t=Math.max(0,Math.min(duration,((e.clientX-r.left)/r.width)*duration));const v=Math.max(50,Math.min(200,200-((e.clientY-r.top)/r.height)*150));setKeyframes(keyframes.map((k,i)=>i===drag.current?{time:t,value:v}:k).sort((a,b)=>a.time-b.time));};const up=()=>{drag.current=null};window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up)}},[drag,keyframes,duration,setKeyframes]);
-  return <div><div className="flex items-center gap-1 mb-2"><button data-nx-ghost="true" onClick={()=>setMode("VALUE")} className={`px-2 py-1 rounded text-[7px] ${mode==="VALUE"?"text-white":"text-[#969ca4]/[.55]"}`}>VALUE GRAPH</button><button data-nx-ghost="true" onClick={()=>setMode("SPEED")} className={`px-2 py-1 rounded text-[7px] ${mode==="SPEED"?"text-white":"text-[#969ca4]/[.55]"}`}>SPEED GRAPH</button><button onClick={add} className="ml-auto px-2 py-1 rounded border border-[#737981]/[.16] text-[7px]">◇ KEYFRAME</button></div><div id="nx-keyframe-graph" className="h-56 rounded-lg border border-[#737981]/[.16] bg-[#050204] nx-grid relative overflow-hidden"><svg viewBox="0 0 300 160" className="w-full h-full">{keyframes.length>1&&<path d={keyframes.map((k,i)=>{const x=(k.time/Math.max(.001,duration))*280+10,y=145-((k.value-50)/150)*120;return `${i?"L":"M"} ${x} ${y}`}).join(" ")} fill="none" stroke="#9a6574" strokeWidth="2"/>}{keyframes.map((k,i)=>{const x=(k.time/Math.max(.001,duration))*280+10,y=145-((k.value-50)/150)*120;return <g key={i}><line x1={x-25} y1={y} x2={x+25} y2={y} stroke="#9a6574" opacity=".25"/><circle cx={x-25} cy={y} r="3" fill="#9a6574" opacity=".55"/><circle cx={x+25} cy={y} r="3" fill="#9a6574" opacity=".55"/><rect x={x-4} y={y-4} width="8" height="8" transform={`rotate(45 ${x} ${y})`} fill="#9a6574" onPointerDown={()=>{drag.current=i}}/></g>)})}</svg><span className="absolute left-2 bottom-2 text-[7px] text-[#9da2a9]/[.55]">{mode==="VALUE"?"VALUE":"SPEED"} GRAPH · DRAG POINTS</span></div><div className="grid grid-cols-3 gap-1 mt-2">{["LINEAR","AUTO BEZIER","HOLD"].map(x=><button key={x} className="rounded border border-[#737981]/[.12] py-1 text-[6px] text-[#aeb3b9]/[.60]">{x}</button>)}</div></div>;
+
+  useEffect(()=>{
+    const move=(e:PointerEvent)=>{
+      if(drag.current===null)return;
+      const el=document.getElementById("nx-keyframe-graph");
+      if(!el)return;
+      const r=el.getBoundingClientRect();
+      const t=Math.max(0,Math.min(duration,((e.clientX-r.left)/r.width)*duration));
+      const v=Math.max(50,Math.min(200,200-((e.clientY-r.top)/r.height)*150));
+      setKeyframes(keyframes.map((k,i)=>i===drag.current?{time:t,value:v}:k).sort((a,b)=>a.time-b.time));
+    };
+    const up=()=>{drag.current=null};
+    window.addEventListener("pointermove",move);
+    window.addEventListener("pointerup",up);
+    return()=>{
+      window.removeEventListener("pointermove",move);
+      window.removeEventListener("pointerup",up);
+    };
+  },[keyframes,duration,setKeyframes]);
+
+  const points=keyframes.map((k,i)=>{
+    const x=(k.time/Math.max(.001,duration))*280+10;
+    const y=145-((k.value-50)/150)*120;
+    return {k,i,x,y};
+  });
+
+  const path=points.map((p,i)=>`${i?"L":"M"} ${p.x} ${p.y}`).join(" ");
+
+  return (
+    <div>
+      <div className="flex items-center gap-1 mb-2">
+        <button data-nx-ghost="true" onClick={()=>setMode("VALUE")} className={`px-2 py-1 rounded text-[7px] ${mode==="VALUE"?"text-white":"text-[#969ca4]/[.55]"}`}>VALUE GRAPH</button>
+        <button data-nx-ghost="true" onClick={()=>setMode("SPEED")} className={`px-2 py-1 rounded text-[7px] ${mode==="SPEED"?"text-white":"text-[#969ca4]/[.55]"}`}>SPEED GRAPH</button>
+        <button onClick={add} className="ml-auto px-2 py-1 rounded border border-[#737981]/[.16] text-[7px]">◇ KEYFRAME</button>
+      </div>
+      <div id="nx-keyframe-graph" className="h-56 rounded-lg border border-[#737981]/[.16] bg-[#050204] nx-grid relative overflow-hidden">
+        <svg viewBox="0 0 300 160" className="w-full h-full">
+          {points.length>1&&<path d={path} fill="none" stroke="#9a6574" strokeWidth="2"/>}
+          {points.map(({i,x,y})=>(
+            <g key={i}>
+              <line x1={x-25} y1={y} x2={x+25} y2={y} stroke="#9a6574" opacity=".25"/>
+              <circle cx={x-25} cy={y} r="3" fill="#9a6574" opacity=".55"/>
+              <circle cx={x+25} cy={y} r="3" fill="#9a6574" opacity=".55"/>
+              <rect
+                x={x-4}
+                y={y-4}
+                width="8"
+                height="8"
+                transform={`rotate(45 ${x} ${y})`}
+                fill="#9a6574"
+                onPointerDown={()=>{drag.current=i}}
+              />
+            </g>
+          ))}
+        </svg>
+        <span className="absolute left-2 bottom-2 text-[7px] text-[#9da2a9]/[.55]">{mode==="VALUE"?"VALUE":"SPEED"} GRAPH · DRAG POINTS</span>
+      </div>
+      <div className="grid grid-cols-3 gap-1 mt-2">
+        {["LINEAR","AUTO BEZIER","HOLD"].map(x=><button key={x} className="rounded border border-[#737981]/[.12] py-1 text-[6px] text-[#aeb3b9]/[.60]">{x}</button>)}
+      </div>
+    </div>
+  );
 }
 function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,split,duration,sceneThumbs}:{onMediaDrop:(x:number)=>void;timelineRef:any;clips:Clip[];setClips:(c:Clip[])=>void;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;split:()=>void;duration:number;sceneThumbs:string[]}) {
   const drag=useRef<{kind:"move"|"trimL"|"trimR";id:string;startX:number;start:number;end:number}|null>(null);
