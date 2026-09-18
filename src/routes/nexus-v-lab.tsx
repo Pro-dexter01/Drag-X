@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   AudioLines, ChevronDown, Crop, Download, Film, FlipHorizontal, FlipVertical,
   Gauge, Layers3, Maximize2, Menu, MoreHorizontal, MousePointer2, Music2,
@@ -265,7 +265,7 @@ function Inspector(p:any){
   return <div className="space-y-2 text-[8px] text-white/30"><Btn onClick={()=>p.setSubTool("Overview")}>OVERVIEW</Btn><p>Use the same compact tool strip as CapCut, with the timeline always visible below the viewer.</p></div>;
 }
 
-function ColorScopes({videoRef}:{videoRef:React.RefObject<HTMLVideoElement>}){
+function ColorScopes({videoRef}:{videoRef:RefObject<HTMLVideoElement|null>}){
   const refs=useRef<HTMLCanvasElement[]>([]);
   useEffect(()=>{
     let raf=0;
