@@ -200,7 +200,7 @@ function NexusVLab() {
         <nav className="flex items-center gap-4 text-[8px] text-[#c7cbd1]/[.68]">
           {["File","Edit","Clip","Timeline","Layer","View","Window","Help"].map(x=><button key={x} className="hover:text-white">{x}</button>)}
         </nav>
-        <div className="ml-auto flex items-center gap-2 text-[7px] text-[#9da2a9]/[.55]"><span>LOCAL PROJECT</span><button className="px-2 py-1 rounded border border-[#737981]/[.16]">100%</button><button onClick={()=>void process("export")} className="rounded-md border border-[#fffaf0]/[.55] bg-[linear-gradient(180deg,#f4f0e7,#d8d1c4)] px-3 py-1.5 font-black text-[#17151a] shadow-[0_5px_16px_rgba(0,0,0,.28),inset_0_1px_0_rgba(255,255,255,.65)] hover:brightness-105">EXPORT</button><a href="/tools" className="h-7 w-7 rounded-md border border-[#737981]/[.16] flex items-center justify-center"><X className="h-3.5 w-3.5"/></a></div>
+        <div className="ml-auto flex items-center gap-2 text-[7px] text-[#9da2a9]/[.55]"><span>LOCAL PROJECT</span><button className="px-2 py-1 rounded border border-[#737981]/[.16]">100%</button><button onClick={()=>void process("export")} className="rounded-md border border-[#b8aeb3]/[.55] bg-[linear-gradient(180deg,#c8c9ca,#85878b)] px-3 py-1.5 font-black text-[#171318] shadow-[0_5px_16px_rgba(0,0,0,.32),inset_0_1px_0_rgba(255,255,255,.38)] hover:brightness-110">EXPORT</button><a href="/tools" className="h-7 w-7 rounded-md border border-[#737981]/[.16] flex items-center justify-center"><X className="h-3.5 w-3.5"/></a></div>
       </div>
       
     </header>
@@ -209,7 +209,7 @@ function NexusVLab() {
       <div className="min-h-0 grid grid-cols-[150px_minmax(0,1fr)_240px] max-lg:grid-cols-[1fr]">
         {!mediaCollapsed && <aside className="w-[150px] border-r border-[#737981]/[.14] bg-[#090407] p-3 max-lg:hidden">
           <div className="flex items-center justify-between mb-3"><span className="text-[8px] font-black tracking-[.2em] text-[#bfc4ca]/[.58]">MEDIA POOL</span><button onClick={()=>setMediaCollapsed(true)}><Menu className="h-4 w-4 text-[#bfc4ca]/[.58]"/></button></div>
-          <button onClick={()=>fileRef.current?.click()} className="w-full h-20 rounded-xl border border-dashed border-[#737981]/[.16] flex flex-col items-center justify-center text-[8px] text-[#969ca4]/[.55]"><Plus className="h-4 w-4 text-[#e5e7eb] mb-2"/>IMPORT MEDIA</button>
+          <button onClick={()=>fileRef.current?.click()} className="w-full h-20 rounded-xl border border-dashed border-[#8d6876]/[.28] flex flex-col items-center justify-center text-[8px] text-[#aeb2b7]/[.62]"><Plus className="h-4 w-4 text-[#e5e7eb] mb-2"/>IMPORT MEDIA</button>
           <div draggable onDragStart={()=>setMediaDragging(true)} onDragEnd={()=>setMediaDragging(false)} className="mt-3 rounded-xl border border-[#737981]/[.16] p-2 cursor-grab active:cursor-grabbing"><video src={src??undefined} muted playsInline preload="metadata" className="aspect-video w-full bg-[#12070b] rounded-lg object-cover" /><p className="mt-2 truncate text-[8px] text-[#e5e7eb]/[.72]">{file.name}</p><p className="text-[7px] text-[#9da2a9]/[.55]">{(file.size/1048576).toFixed(1)} MB · DRAG TO V1</p></div>
         </aside>}
         {mediaCollapsed && <button onClick={()=>setMediaCollapsed(false)} className="absolute left-2 top-20 z-30 h-8 w-8 rounded-lg bg-[#090407] border border-[#737981]/[.16] flex items-center justify-center max-lg:hidden"><Menu className="h-4 w-4"/></button>}
@@ -346,7 +346,7 @@ function Landing({projects,onPick,onOpen,fileRef,onChoose}:{projects:any[];onPic
           <div className="h-16 w-16 rounded-2xl bg-[linear-gradient(145deg,#4a4f56,#25282d)] border border-[#d2d5da]/[.22] flex items-center justify-center mb-5 shadow-[0_10px_28px_rgba(0,0,0,.5)] group-hover:brightness-110"><Plus className="h-7 w-7 text-[#f0f2f4]"/></div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#f0f2f4]">Create a new project</h1>
           <p className="mt-2 text-xs text-[#b7bcc3]/[.72]">Import MP4, MOV or WebM · up to 650 MB</p>
-          <span className="mt-6 rounded-lg border border-[#fffaf0]/[.72] bg-[linear-gradient(180deg,#f4f0e7,#d8d1c4)] px-6 py-3 text-[8px] font-black tracking-[.16em] text-[#17151a] shadow-[0_8px_24px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.22)] group-hover:brightness-105">IMPORT MEDIA</span>
+          <span className="mt-6 rounded-lg border border-[#c3aeb8]/[.62] bg-[linear-gradient(180deg,#c9cacc,#929498_72%,#6e3b4d)] px-6 py-3 text-[8px] font-black tracking-[.16em] text-[#171318] shadow-[0_8px_24px_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.42),0_0_18px_rgba(110,59,77,.12)] group-hover:brightness-110">IMPORT MEDIA</span>
         </button>
         <aside className="rounded-2xl border border-[#7d838b]/[.2] bg-[linear-gradient(145deg,#111317,#090a0d)] p-4 min-h-0 overflow-hidden shadow-[0_20px_55px_rgba(0,0,0,.45)]">
           <p className="text-[7px] font-black tracking-[.2em] text-[#c7cbd1]/[.72]">RECENT PROJECTS</p>
