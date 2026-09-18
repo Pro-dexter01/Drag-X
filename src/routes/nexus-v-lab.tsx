@@ -161,22 +161,22 @@ function NexusVLab() {
     clipPath:mask==="RECT"?"inset(5% round 10px)":mask==="CIRCLE"?"circle(42% at 50% 50%)":"none",
   };
 
-  return <main className="h-screen overflow-hidden bg-[#0d1720] text-[#ffffff]">
+  return <main className="h-screen max-h-screen overflow-hidden bg-[#171819] text-[#f1eee7]">
     <style>{`
       .nx-scroll::-webkit-scrollbar{height:5px;width:5px}.nx-scroll::-webkit-scrollbar-thumb{background:#ffffff16;border-radius:99px}
-      .nx-tool{min-width:72px;height:54px}.nx-tool.active{background:#ffffff0d;color:#fff}.nx-grid{background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:25px 25px}
+      .nx-tool{min-width:58px;height:34px}.nx-tool.active{background:#ffffff0d;color:#fff}.nx-grid{background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:25px 25px}
       @keyframes nxshake{0%,100%{translate:0}50%{translate:3px -2px}} .nx-shake{animation:nxshake .12s infinite}
     `}</style>
-    <header className="h-14 border-b border-white/[.07] bg-[#13212b] flex items-center gap-3 px-3">
+    <header className="h-11 shrink-0 border-b border-white/[.08] bg-[#222426] flex items-center gap-3 px-3">
       <div className="flex items-center gap-2 shrink-0"><div className="h-8 w-8 rounded-lg bg-orange-400/10 border border-[#c4d9e3]/20 flex items-center justify-center"><Film className="h-4 w-4 text-[#f2f7fa]"/></div><div><b className="text-[11px] tracking-[.18em]">NEXUS <span className="text-[#f2f7fa]">V LAB</span></b><div className="text-[7px] tracking-[.2em] text-white/40">VIDEO WORKSPACE</div></div></div>
       <div className="flex-1 overflow-x-auto nx-scroll"><div className="flex items-center gap-1 min-w-max">{tools.map(t=><button key={t.id} onClick={()=>{setTool(t.id);setMobilePanel(true)}} className={`nx-tool px-2 rounded-lg text-[8px] font-black tracking-[.08em] text-white/150 ${tool===t.id?"active text-[#f2f7fa]":""}`}>{t.label}</button>)}</div></div>
-      <button onClick={()=>void process("export")} className="shrink-0 rounded-lg bg-[#c4d9e3] px-3 py-2 text-[8px] font-black tracking-[.14em] text-black">EXPORT</button>
+      <button onClick={()=>void process("export")} className="shrink-0 rounded-md bg-[#f1eee7] px-3 py-1.5 text-[7px] font-black tracking-[.12em] text-[#171819]">EXPORT</button>
       <a href="/tools" className="shrink-0 h-8 w-8 rounded-lg border border-white/10 flex items-center justify-center"><X className="h-4 w-4"/></a>
     </header>
 
-    <div className="h-[calc(100vh-56px)] grid grid-rows-[minmax(0,1fr)_250px]">
-      <div className="min-h-0 grid grid-cols-[auto_minmax(0,1fr)_300px] max-lg:grid-cols-[1fr]">
-        {!mediaCollapsed && <aside className="w-56 border-r border-white/[.07] bg-[#14232d] p-3 max-lg:hidden">
+    <div className="h-[calc(100vh-44px)] min-h-0 grid grid-rows-[minmax(0,1fr)_184px]">
+      <div className="min-h-0 grid grid-cols-[150px_minmax(0,1fr)_240px] max-lg:grid-cols-[1fr]">
+        {!mediaCollapsed && <aside className="w-[150px] border-r border-white/[.07] bg-[#14232d] p-3 max-lg:hidden">
           <div className="flex items-center justify-between mb-3"><span className="text-[8px] font-black tracking-[.2em] text-white/40">MEDIA POOL</span><button onClick={()=>setMediaCollapsed(true)}><Menu className="h-4 w-4 text-white/40"/></button></div>
           <button onClick={()=>fileRef.current?.click()} className="w-full h-20 rounded-xl border border-dashed border-white/10 flex flex-col items-center justify-center text-[8px] text-white/30"><Plus className="h-4 w-4 text-[#f2f7fa] mb-2"/>IMPORT MEDIA</button>
           <div draggable onDragStart={()=>setMediaDragging(true)} onDragEnd={()=>setMediaDragging(false)} className="mt-3 rounded-xl border border-white/[.10] p-2 cursor-grab active:cursor-grabbing"><video src={src??undefined} muted playsInline preload="metadata" className="aspect-video w-full bg-black rounded-lg object-cover" /><p className="mt-2 truncate text-[8px] text-white/60">{file.name}</p><p className="text-[7px] text-white/35">{(file.size/1048576).toFixed(1)} MB · DRAG TO V1</p></div>
@@ -185,7 +185,7 @@ function NexusVLab() {
 
         <section className="min-w-0 min-h-0 bg-[#071118] flex flex-col">
           <div className="h-9 shrink-0 border-b border-white/[.10] flex items-center justify-between px-4 text-[7px] text-white/40"><span>{tool} / {subTool.toUpperCase()}</span><span>FIT · 100% · {Math.round(duration)}s</span></div>
-          <div className="flex-1 min-h-0 flex items-center justify-center bg-[#03090e] px-5 py-3 relative">
+          <div className="flex-1 min-h-0 flex items-center justify-center bg-[#111213] px-3 py-2 relative">
             <video ref={videoRef} src={output??src} muted={muted} className={`max-h-full max-w-full object-contain ${effect==="SHAKE"?"nx-shake":""}`} style={visualStyle} onLoadedMetadata={e=>setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>setPlayhead(duration?e.currentTarget.currentTime/duration*100:0)} onEnded={()=>setPlaying(false)}/>
             {text&&<div className="absolute pointer-events-none text-4xl font-black drop-shadow-[0_0_20px_rgba(245,154,61,.7)]">{text}</div>}
             {processing&&<div className="absolute bottom-4 left-8 right-8"><div className="h-1 bg-white/10 rounded-full"><div className="h-full bg-[#c4d9e3] rounded-full" style={{width:`${progress*100}%`}}/></div><div className="mt-2 text-[8px] text-white/40">{Math.round(progress*100)}% RENDERING</div></div>}
@@ -196,7 +196,7 @@ function NexusVLab() {
             <button onClick={()=>setPlayhead(0)} className="h-7 px-2 rounded-md bg-white/5 text-[7px]">00:00</button>
             <span className="text-[8px] text-white/40">{duration?(duration*playhead/100).toFixed(2):"0.00"}s</span>
           </div>
-          {tool==="EDIT"&&<div className="h-11 shrink-0 border-b border-white/[.10] flex items-center gap-1 overflow-x-auto nx-scroll px-3 bg-[#14232d]">{["Select","Trim","Split","Crop","Resize","Rotate","Flip","Freeze","Opacity","Transform","Stabilize","Remove BG","Relight","Auto Cut","Delete"].map(x=><button key={x} onClick={()=>setSubTool(x)} className={`shrink-0 px-3 py-2 rounded-md text-[8px] whitespace-nowrap ${subTool===x?"bg-white/10 text-white":"text-white/150"}`}>{x}</button>)}</div>}
+          <ToolBrowser tool={tool} subTool={subTool} setSubTool={setSubTool} effect={effect} setEffect={setEffect} src={src}/>
         </section>
 
         <aside className={`border-l border-white/[.07] bg-[#14232d] p-4 overflow-y-auto nx-scroll max-lg:fixed max-lg:right-0 max-lg:top-14 max-lg:bottom-[250px] max-lg:w-[min(360px,92vw)] max-lg:z-40 max-lg:shadow-2xl ${mobilePanel?"":"max-lg:translate-x-full"}`}>
@@ -258,19 +258,33 @@ function GraphEditor({keyframes,add,duration}:{keyframes:{time:number;value:numb
 function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,trimMode,setTrimMode,split,duration}:{onMediaDrop:(x:number)=>void;timelineRef:any;clips:Clip[];setClips:(c:Clip[])=>void;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;trimMode:boolean;setTrimMode:(x:boolean)=>void;split:()=>void;duration:number}){
   const dragTrim=useRef<"left"|"right"|null>(null);
   useEffect(()=>{const mv=(e:PointerEvent)=>{if(!dragTrim.current||!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(100,((e.clientX-r.left)/r.width)*100));setClips(current=>current.map(clip=>{if(clip.id!==activeClip)return clip;if(dragTrim.current==="left")return {...clip,start:Math.min(p,clip.end-1)};return {...clip,end:Math.max(p,clip.start+1)}}));};const up=()=>dragTrim.current=null;window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)}},[activeClip,timelineRef]);
-  return <div className="bg-[#0d1720] border-t border-white/[.07] min-h-0">
-    <div className="h-9 flex items-center gap-2 px-3 border-b border-white/[.10]"><button onClick={()=>setTrimMode(!trimMode)} className={`px-3 py-1.5 rounded text-[7px] font-black ${trimMode?"bg-[#c4d9e3]/15 text-[#f2f7fa]":"bg-white/5 text-white/150"}`}><Scissors className="inline h-3 w-3 mr-1"/>TRIM</button><button onClick={split} className="px-3 py-1.5 rounded bg-white/5 text-[7px] text-white/150"><Split className="inline h-3 w-3 mr-1"/>SPLIT</button><span className="ml-auto text-[7px] text-white/35">{duration.toFixed(2)}s</span></div>
-    <div ref={timelineRef} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onMediaDrop(e.clientX)}} className="relative h-[211px] overflow-hidden">
+  return <div className="bg-[#171819] border-t border-white/[.08] min-h-0">
+    <div className="h-7 flex items-center gap-2 px-3 border-b border-white/[.10]"><button onClick={()=>setTrimMode(!trimMode)} className={`px-3 py-1.5 rounded text-[7px] font-black ${trimMode?"bg-[#c4d9e3]/15 text-[#f2f7fa]":"bg-white/5 text-white/150"}`}><Scissors className="inline h-3 w-3 mr-1"/>TRIM</button><button onClick={split} className="px-3 py-1.5 rounded bg-white/5 text-[7px] text-white/150"><Split className="inline h-3 w-3 mr-1"/>SPLIT</button><span className="ml-auto text-[7px] text-white/35">{duration.toFixed(2)}s</span></div>
+    <div ref={timelineRef} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onMediaDrop(e.clientX)}} className="relative h-[157px] overflow-hidden">
       <div className="absolute left-0 right-0 top-0 h-7 border-b border-white/[.05] bg-[#09161e]">{[0,25,50,75,100].map(p=><span key={p} className="absolute top-2 text-[7px] text-white/35" style={{left:`${p}%`}}>{(duration*p/100).toFixed(1)}s</span>)}</div>
       <div className="absolute left-0 right-0 top-7 bottom-0">
-        <div className="h-16 flex border-b border-white/[.05]"><div className="w-14 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[7px] font-black text-white/35">V1</div><div className="relative flex-1" onPointerDown={e=>{if((e.target as HTMLElement).closest(".nx-handle"))return;const r=(e.currentTarget as HTMLElement).getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*100)}}>{clips.map(c=><button key={c.id} onClick={()=>setActiveClip(c.id)} className={`absolute top-2 bottom-2 rounded border text-left px-2 text-[7px] font-bold overflow-hidden ${activeClip===c.id?"border-[#c4d9e3]/50 bg-[#c4d9e3]/10 text-[#eef6f9]":"border-white/10 bg-white/[.04] text-white/150"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"18"}}>{c.name}</button>)}</div></div>
-        <div className="h-14 flex border-b border-white/[.05]"><div className="w-14 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[7px] font-black text-white/35">A1</div><div className="flex-1 relative"><div className="absolute inset-2 rounded bg-white/[.025] border border-white/[.10]"><div className="mt-5 h-px bg-white/10"/></div></div></div>
-        <div className="h-14 flex"><div className="w-14 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[7px] font-black text-white/35">FX</div><div className="flex-1 border-dashed border-white/[.05]"/></div>
+        <div className="h-12 flex border-b border-white/[.05]"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">V1</div><div className="relative flex-1" onPointerDown={e=>{if((e.target as HTMLElement).closest(".nx-handle"))return;const r=(e.currentTarget as HTMLElement).getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*100)}}>{clips.map(c=><button key={c.id} onClick={()=>setActiveClip(c.id)} className={`absolute top-2 bottom-2 rounded border text-left px-2 text-[7px] font-bold overflow-hidden ${activeClip===c.id?"border-[#c4d9e3]/50 bg-[#c4d9e3]/10 text-[#eef6f9]":"border-white/10 bg-white/[.04] text-white/150"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"18"}}>{c.name}</button>)}</div></div>
+        <div className="h-10 flex border-b border-white/[.05]"><div className="w-14 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">A1</div><div className="flex-1 relative"><div className="absolute inset-2 rounded bg-white/[.025] border border-white/[.10]"><div className="mt-5 h-px bg-white/10"/></div></div></div>
+        <div className="h-10 flex"><div className="w-9 shrink-0 border-r border-white/[.10] flex items-center justify-center text-[6px] font-black text-white/25">FX</div><div className="flex-1 border-dashed border-white/[.05]"/></div>
       </div>
       {trimMode&&activeClip&&<><div className="nx-handle absolute top-10 bottom-3 w-2 bg-[#c4d9e3] cursor-ew-resize z-20" style={{left:`${clips.find(c=>c.id===activeClip)?.start??0}%`}} onPointerDown={()=>dragTrim.current="left"} /><div className="nx-handle absolute top-10 bottom-3 w-2 bg-[#c4d9e3] cursor-ew-resize z-20" style={{left:`${clips.find(c=>c.id===activeClip)?.end??100}%`}} onPointerDown={()=>dragTrim.current="right"} /></>}
       <div className="absolute top-0 bottom-0 w-px bg-[#c4d9e3] z-30 pointer-events-none" style={{left:`${playhead}%`}}><div className="absolute -left-1 top-0 h-3 w-2 rounded-b bg-[#c4d9e3]"/></div>
       <button aria-label="Move playhead" className="absolute top-0 bottom-0 w-5 -ml-2.5 cursor-ew-resize z-40 bg-transparent touch-none" style={{left:`${playhead}%`}} onPointerDown={e=>{e.preventDefault();dragTrim.current=null;draggingPlayhead.current=true;e.currentTarget.setPointerCapture?.(e.pointerId);const r=timelineRef.current?.getBoundingClientRect();if(r)seek(((e.clientX-r.left)/r.width)*100)}} onPointerMove={e=>{if(!draggingPlayhead.current||!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect();seek(((e.clientX-r.left)/r.width)*100)}} onPointerUp={()=>{draggingPlayhead.current=false}} onPointerCancel={()=>{draggingPlayhead.current=false}}/>
     </div>
+  </div>;
+}
+
+function ToolBrowser({tool,subTool,setSubTool,effect,setEffect,src}:{tool:Tool;subTool:string;setSubTool:(x:string)=>void;effect:Effect;setEffect:(x:Effect)=>void;src:string|null}){
+  const cards = tool==="EFFECTS" ? effects.map(e=>({id:e,label:effectNames[e],kind:"effect"}))
+    : tool==="TRANSITIONS" ? ["Fade","Blur","Zoom","Whirl","Glitch","Slide","Flash","Spin"].map(x=>({id:x,label:x,kind:"transition"}))
+    : tool==="FILTERS" ? ["Cinema","Vivid","Noir","Warm","Cool","Faded","Game","Clean"].map(x=>({id:x,label:x,kind:"filter"}))
+    : tool==="ANIMATION" ? ["Pop","Bounce","Slide","Zoom","Fade","Swing","Elastic","Drift"].map(x=>({id:x,label:x,kind:"animation"}))
+    : ["Select","Trim","Split","Crop","Resize","Rotate","Flip","Freeze","Transform","Stabilize","Auto Cut"].map(x=>({id:x,label:x,kind:"tool"}));
+  return <div className="h-12 shrink-0 border-y border-white/[.08] bg-[#222426] flex items-center gap-2 px-2 overflow-x-auto nx-scroll">
+    {cards.map(card=><button key={card.id} onClick={()=>{setSubTool(card.label);if(card.kind==="effect")setEffect(card.id as Effect)}} className={`nx-card shrink-0 h-9 w-[76px] rounded-md overflow-hidden text-left ${(subTool===card.label||effect===card.id)?"ring-1 ring-[#e58a3a]":""}`}>
+      <div className="h-6 relative overflow-hidden bg-[#303235]">{src?<video src={src} muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover opacity-80"/>:<div className="absolute inset-0 bg-gradient-to-br from-[#303235] via-[#8d9297] to-[#171819]"/>}<div className="absolute inset-0 bg-black/25"/></div>
+      <div className="px-1.5 py-0.5 text-[6px] font-bold text-white/70 truncate">{card.label}</div>
+    </button>)}
   </div>;
 }
 
