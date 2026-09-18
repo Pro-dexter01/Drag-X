@@ -1,0 +1,166 @@
+import { FFmpeg } from "@ffmpeg/ffmpeg";
+import { fetchFile, toBlobURL } from "@ffmpeg/util";
+
+let ffmpeg: FFmpeg | null = null;
+let loading: Promise<FFmpeg> | null = null;
+
+async function getFFmpeg() {
+  if (ffmpeg) return ffmpeg;
+  if (loading) return loading;
+  loading = (async () => {
+    const engine = new FFmpeg();
+    const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+    await engine.load({
+      coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, "text/javascript"),
+      wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, "application/wasm"),
+      workerURL: await toBlobURL(`${base}/ffmpeg-core.worker.js`, "text/javascript"),
+    });
+    ffmpeg = engine;
+    return engine;
+  })();
+  try { return await loading; } finally { loading = null; }
+}
+
+export type SpeedPoint = { position: number; speed: number };
+
+export type NexusRenderOptions = {
+  trimStart?: number;
+  trimEnd?: number;
+  speed?: number;
+  speedRamp?: SpeedPoint[];
+  volume?: number;
+  muted?: boolean;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  hue?: number;
+  shadows?: number;
+  highlights?: number;
+  clarity?: number;
+  texture?: number;
+  dehaze?: number;
+  opacity?: number;
+  mirrorX?: boolean;
+  mirrorY?: boolean;
+  blur?: number;
+  effect?: string;
+  scale?: number;
+  targetFps?: number;
+  interpolation?: boolean;
+  enhance?: boolean;
+  compression?: "SOCIAL" | "BALANCED" | "HIGH_QUALITY";
+};
+
+const effectFilters: Record<string, string> = {
+  GLOW: "eq=brightness=0.08:saturation=1.2,unsharp=5:5:0.35",
+  RGB: "chromashift=cbh=3:crh=-3",
+  GLITCH: "noise=alls=8:allf=t,eq=contrast=1.2",
+  SHAKE: "crop=iw*0.94:ih*0.94",
+  BLUR: "gblur=sigma=3",
+  CHROMA: "hue=h=8:s=1.5",
+  VIGNETTE: "vignette=PI/4",
+  GRAIN: "noise=alls=18:allf=t+u",
+  WARP: "lenscorrection=k1=0.08:k2=0.02",
+  ZOOM: "scale=iw*1.06:ih*1.06:flags=lanczos,crop=iw:ih",
+  FLASH: "eq=brightness=0.28:contrast=1.05",
+  BLOOM: "gblur=sigma=1.4,eq=brightness=0.08:saturation=1.15",
+  SCAN: "drawgrid=w=iw:h=4:t=1:c=black@0.16",
+  NOISE: "noise=alls=28:allf=t+u",
+  PIXEL: "scale=iw/12:ih/12:flags=neighbor,scale=iw*12:ih*12:flags=neighbor",
+  EDGE: "edgedetect=low=0.1:high=0.4",
+  INVERT: "negate",
+  SEPIA: "colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131",
+  THERMAL: "hue=h=160:s=2",
+  DREAM: "gblur=sigma=1.2,eq=brightness=0.06:saturation=1.35",
+  TILT: "gblur=sigma=0.8",
+};
+
+function clamp(n: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function buildVisualFilters(o: NexusRenderOptions) {
+  const filters: string[] = [];
+  const b = Number(o.brightness || 0);
+  const c = Number(o.contrast || 0);
+  const s = Number(o.saturation || 0);
+  const h = Number(o.hue || 0);
+  const shadows = Number(o.shadows || 0);
+  const highlights = Number(o.highlights || 0);
+  const clarity = Number(o.clarity || 0);
+  const texture = Number(o.texture || 0);
+  const dehaze = Number(o.dehaze || 0);
+
+  if (b || c || s) filters.push(`eq=brightness=${b / 100}:contrast=${1 + c / 100}:saturation=${1 + s / 100}`);
+  if (h) filters.push(`hue=h=${h}`);
+  if (shadows || highlights) {
+    filters.push(`curves=all='0/0 ${clamp(0.25 + shadows / 400, 0.05, 0.45)}/${clamp(0.25 + shadows / 300, 0.05, 0.65)} ${clamp(0.75 - highlights / 400, 0.55, 0.95)}/${clamp(0.75 - highlights / 300, 0.35, 0.95)} 1/1'`);
+  }
+  if (clarity) filters.push(`unsharp=5:5:${clamp(clarity / 100, 0, 1.5)}`);
+  if (texture) filters.push(`unsharp=3:3:${clamp(texture / 120, 0, 1.2)}`);
+  if (dehaze) filters.push(`eq=contrast=${1 + clamp(dehaze / 180, -0.5, 0.8)}:brightness=${clamp(dehaze / 1200, -0.2, 0.2)}`);
+  if (o.blur) filters.push(`gblur=sigma=${clamp(Number(o.blur), 0, 20)}`);
+  if (o.mirrorX) filters.push("hflip");
+  if (o.mirrorY) filters.push("vflip");
+  if (o.effect && effectFilters[o.effect]) filters.push(effectFilters[o.effect]);
+  if (o.enhance) {
+    filters.push("hqdn3d=0.8:0.8:4:4");
+    filters.push("unsharp=5:5:0.85:5:5:0");
+  }
+  if (o.scale && o.scale !== 100) filters.push(`scale=iw*${o.scale / 100}:ih*${o.scale / 100}:flags=lanczos`);
+  if (o.opacity !== undefined && o.opacity < 100) filters.push(`format=yuva420p,colorchannelmixer=aa=${clamp(o.opacity / 100, 0, 1)}`);
+  return filters;
+}
+
+export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onProgress?: (p: number) => void) {
+  const engine = await getFFmpeg();
+  const stamp = Date.now();
+  const input = `nexus-v2-in-${stamp}.${file.name.split(".").pop() || "mp4"}`;
+  const output = `nexus-v2-out-${stamp}.mp4`;
+  engine.on("progress", ({ progress }) => onProgress?.(clamp(progress, 0, 1)));
+  await engine.writeFile(input, await fetchFile(file));
+
+  const start = clamp(Number(o.trimStart ?? 0), 0, 99.9) / 100;
+  const end = clamp(Number(o.trimEnd ?? 100), start + 0.1, 100) / 100;
+  const args = ["-i", input];
+  const vf = buildVisualFilters(o);
+  const speed = clamp(Number(o.speed || 1), 0.25, 4);
+  const ramp = (o.speedRamp || []).filter(p => Number.isFinite(p.position) && Number.isFinite(p.speed)).sort((a,b)=>a.position-b.position);
+
+  // Speed-ramp is rendered as real piecewise time remapping. The graph is not cosmetic.
+  if (ramp.length >= 2) {
+    const points = [{position:0,speed:ramp[0].speed}, ...ramp, {position:1,speed:ramp[ramp.length-1].speed}];
+    const videoParts: string[] = [];
+    const audioParts: string[] = [];
+    const total = end - start;
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = start + total * points[i].position;
+      const b = start + total * points[i + 1].position;
+      const s = clamp(points[i].speed, 0.25, 4);
+      videoParts.push(`[0:v]trim=start=${a * 3600}:end=${b * 3600},setpts=(PTS-STARTPTS)/${s}${vf.length ? "," + vf.join(",") : ""}[v${i}]`);
+      audioParts.push(`[0:a]atrim=start=${a * 3600}:end=${b * 3600},asetpts=PTS-STARTPTS,atempo=${s > 2 ? 2 : s < 0.5 ? 0.5 : s}[a${i}]`);
+    }
+    args.push("-filter_complex", `${videoParts.join(";")};${audioParts.join(";")};${videoParts.map((_,i)=>`[v${i}]`).join("")}concat=n=${videoParts.length}:v=1:a=0[vout];${audioParts.map((_,i)=>`[a${i}]`).join("")}concat=n=${audioParts.length}:v=0:a=1[aout]`, "-map", "[vout]", "-map", "[aout]");
+  } else {
+    args.push("-ss", String(start * 3600), "-to", String(end * 3600));
+    if (vf.length) args.push("-vf", vf.join(","));
+    if (o.interpolation && o.targetFps) args.push("-r", String(o.targetFps));
+    if (speed !== 1) args.push("-filter:v", `setpts=PTS/${speed}`);
+    args.push("-map", "0:v:0", "-map", "0:a?");
+  }
+
+  const volume = o.muted ? 0 : clamp(Number(o.volume ?? 100) / 100, 0, 2);
+  args.push("-af", `volume=${volume}`);
+  const preset = o.compression || "BALANCED";
+  const crf = preset === "SOCIAL" ? "26" : preset === "HIGH_QUALITY" ? "18" : "22";
+  const maxrate = preset === "SOCIAL" ? "5M" : preset === "HIGH_QUALITY" ? "14M" : "8M";
+  args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", crf, "-maxrate", maxrate, "-bufsize", preset === "SOCIAL" ? "10M" : preset === "HIGH_QUALITY" ? "28M" : "16M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", preset === "SOCIAL" ? "128k" : "192k", "-movflags", "+faststart", "-y", output);
+
+  const result = await engine.exec(args);
+  if (result !== 0) throw new Error("NEXUS could not render this edit.");
+  const data = await engine.readFile(output);
+  await engine.deleteFile(input).catch(() => undefined);
+  await engine.deleteFile(output).catch(() => undefined);
+  onProgress?.(1);
+  return new Blob([data instanceof Uint8Array ? data : new Uint8Array(data as ArrayBuffer)], { type: "video/mp4" });
+}
