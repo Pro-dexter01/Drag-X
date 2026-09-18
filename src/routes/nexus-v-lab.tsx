@@ -229,6 +229,7 @@ function NexusVLab() {
       .nx-desktop-shell{background:radial-gradient(circle at 50% 0%,rgba(78,27,45,.18),transparent 38%),#050204}
       .nx-desktop-toolbar{background:linear-gradient(180deg,#14070d,#0a0306);border-color:rgba(207,190,195,.12)!important}
       .nx-panel-title{font-size:7px;letter-spacing:.18em;font-weight:900;color:#d7d0d3}
+      .nx-inspector-rail{box-shadow:inset 1px 0 0 rgba(238,228,217,.025),-14px 0 36px rgba(0,0,0,.16)}
       .nx-section-card{background:linear-gradient(180deg,rgba(28,11,18,.92),rgba(10,4,7,.96));border:1px solid rgba(202,191,196,.11);border-radius:10px}
       .nx-metal-line{height:1px;background:linear-gradient(90deg,transparent,rgba(229,222,224,.32),transparent)}
       .nx-auto-edit{background:linear-gradient(135deg,#d8d2d0,#9e8a91 48%,#5d3d49);color:#20181b;border:1px solid rgba(239,232,229,.55);box-shadow:0 8px 24px rgba(70,25,43,.32),inset 0 1px 0 rgba(255,255,255,.65)}
@@ -255,8 +256,8 @@ function NexusVLab() {
       
     </header>
 
-    <div className="h-[calc(100vh-44px)] min-h-0 grid grid-rows-[minmax(0,1fr)_184px]">
-      <div className="min-h-0 grid grid-cols-[150px_minmax(0,1fr)_240px] max-lg:grid-cols-[1fr]">
+    <div className="h-[calc(100vh-44px)] min-h-0 grid grid-rows-[minmax(0,1fr)_210px]">
+      <div className="min-h-0 grid grid-cols-[170px_minmax(0,1fr)_300px] max-lg:grid-cols-[1fr]">
         {!mediaCollapsed && <aside className="w-[150px] border-r border-[#737981]/[.14] bg-[#080306] p-3 max-lg:hidden">
           <div className="flex items-center justify-between mb-3"><span className="text-[8px] font-black tracking-[.2em] text-[#bfc4ca]/[.58]">MEDIA POOL</span><button onClick={()=>setMediaCollapsed(true)}><Menu className="h-4 w-4 text-[#bfc4ca]/[.58]"/></button></div>
           <button onClick={()=>fileRef.current?.click()} className="nx-button-surface w-full h-20 rounded-xl flex flex-col items-center justify-center text-[8px] font-black tracking-[.12em]"><Plus className="h-4 w-4 text-[#2a2023] mb-2"/>IMPORT MEDIA</button>
@@ -280,7 +281,7 @@ function NexusVLab() {
           <ToolDock tool={tool} setTool={setTool} level={editingLevel} setLevel={setEditingLevel} autoEditOpen={autoEditOpen} setAutoEditOpen={setAutoEditOpen}/>
         </section>
 
-        <aside className="min-w-0 border-l border-[#737981]/[.14] bg-[#090407] p-3 overflow-y-auto nx-scroll"><div className="flex items-center justify-between mb-3"><div><p className="text-[8px] font-black tracking-[.2em] text-[#c7cbd1]/[.68]">{tool}</p><p className="text-[7px] text-[#969ca4]/[.55] mt-1">{subTool}</p></div></div>{processing&&<RenderBattery progress={progress} mode={tool==="ENHANCE"?"ENHANCING":"RENDERING"}/>} {!processing&&output&&<div className="mb-3 rounded-lg border border-[#737981]/[.16] bg-[#160b10]/20 px-3 py-2 text-[7px] text-[#9da2a9]/[.55]">PROCESS COMPLETE · READY</div>}<Inspector src={src} tool={tool} subTool={subTool} setSubTool={setSubTool}
+        <aside className="min-w-0 border-l border-[#737981]/[.18] bg-[#090407] flex flex-col overflow-hidden nx-inspector-rail"><div className="h-11 shrink-0 border-b border-[#737981]/[.14] bg-[#0d0509] px-3 flex items-center justify-between"><div><p className="text-[8px] font-black tracking-[.2em] text-[#eee4dd]">INSPECTOR</p><p className="text-[6px] tracking-[.12em] text-[#969ca4]/[.55] mt-1">{tool} · {subTool}</p></div><span className="rounded border border-[#737981]/[.14] px-1.5 py-1 text-[5px] tracking-[.14em] text-[#9da2a9]/[.48]">CONTEXT</span></div><div className="flex-1 min-h-0 p-3 overflow-y-auto nx-scroll">{processing&&<RenderBattery progress={progress} mode={tool==="ENHANCE"?"ENHANCING":"RENDERING"}/>} {!processing&&output&&<div className="mb-3 rounded-lg border border-[#737981]/[.16] bg-[#160b10]/20 px-3 py-2 text-[7px] text-[#9da2a9]/[.55]">PROCESS COMPLETE · READY</div>}<Inspector src={src} tool={tool} subTool={subTool} setSubTool={setSubTool}
             effect={effect} setEffect={setEffect}
             speed={speed} setSpeed={setSpeed} ramp={speedRamp} updateRamp={updateRamp}
             adjustment={adjustment} setAdjustment={setAdjustment} blur={blur} setBlur={setBlur}
