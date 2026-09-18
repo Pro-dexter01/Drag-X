@@ -144,7 +144,7 @@ function NexusVLab() {
       const blob=await renderNexusVideoV2(file,{
         trimStart:active?.start??0,trimEnd:active?.end??100,speed,speedRamp:tool==="SPEED"?speedRamp:[],
         volume,muted,brightness,contrast,saturation,hue,...structure,opacity,blur,effect,scale:mode==="enhance"?scale:currentAnimatedScale,
-        targetFps,interpolation:tool==="SPEED"&&targetFps>30,enhance:mode==="enhance"||enhance,compression
+        targetFps,interpolation:tool==="SPEED"&&targetFps>30,enhance:mode==="enhance"||enhance,compression,durationSeconds:duration
       },setProgress);
       setOutput(URL.createObjectURL(blob));
     }catch(e){setError(e instanceof Error?e.message:"Render failed.");}
@@ -208,14 +208,14 @@ function NexusVLab() {
             structure={structure} setStructure={setStructure} blur={blur} setBlur={setBlur}
             volume={volume} setVolume={setVolume} muted={muted} setMuted={setMuted}
             text={text} setText={setText} mask={mask} setMask={setMask} maskFeather={maskFeather} setMaskFeather={setMaskFeather}
-            scale={scale} setScale={setScale} keyframes={keyframes} addKeyframe={addKeyframe} playhead={playhead} duration={duration}
+            scale={scale} setScale={setScale} keyframes={keyframes} addKeyframe={addKeyframe} playhead={playhead} duration={duration} opacity={opacity} setOpacity={setOpacity}
             targetFps={targetFps} setTargetFps={setTargetFps} enhance={enhance} setEnhance={setEnhance}
             compression={compression} setCompression={setCompression} onRender={()=>void process("export")} onEnhance={()=>void process("enhance")}
           />
         </aside>
       </div>
 
-      <Timeline timelineRef={timelineRef} clips={clips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} trimMode={trimMode} setTrimMode={setTrimMode} split={split} duration={duration} />
+      <Timeline timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} trimMode={trimMode} setTrimMode={setTrimMode} split={split} duration={duration} />
     </div>
     <input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={e=>chooseFile(e.target.files?.[0])}/>
     {error&&<div className="fixed bottom-3 right-3 z-50 max-w-sm rounded-xl border border-red-300/20 bg-[#1b0c0c] px-4 py-3 text-[9px] text-red-100">{error}</div>}
@@ -252,7 +252,7 @@ function GraphEditor({keyframes,add,duration}:{keyframes:{time:number;value:numb
   return <div><button onClick={add} className="w-full rounded-lg border border-orange-300/25 bg-orange-300/10 py-2 text-[8px] font-black text-orange-200">◇ ADD KEYFRAME</button><div className="mt-3 h-44 rounded-lg border border-white/10 bg-black nx-grid relative"><svg viewBox="0 0 300 140" className="w-full h-full">{keyframes.length>1&&<polyline fill="none" stroke="#f5a052" strokeWidth="2" points={keyframes.map(k=>`${(k.time/Math.max(.001,duration))*280+10},${125-((k.value-50)/150)*100}`).join(" ")}/>} {keyframes.map((k,i)=><circle key={i} cx={(k.time/Math.max(.001,duration))*280+10} cy={125-((k.value-50)/150)*100} r="5" fill="#f5a052"/>)}</svg></div><div className="mt-2 flex justify-between text-[7px] text-white/20"><span>VALUE GRAPH</span><span>SPEED GRAPH → Speed</span></div></div>;
 }
 
-function Timeline({timelineRef,clips,activeClip,setActiveClip,playhead,seek,trimMode,setTrimMode,split,duration}:{timelineRef:any;clips:Clip[];activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;trimMode:boolean;setTrimMode:(x:boolean)=>void;split:()=>void;duration:number}){
+function Timeline({timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,trimMode,setTrimMode,split,duration}:{timelineRef:any;clips:Clip[];setClips:(c:Clip[])=>void;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;trimMode:boolean;setTrimMode:(x:boolean)=>void;split:()=>void;duration:number}){
   const dragTrim=useRef<"left"|"right"|null>(null);
   useEffect(()=>{const mv=(e:PointerEvent)=>{if(!dragTrim.current||!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(100,((e.clientX-r.left)/r.width)*100));const clip=clips.find(c=>c.id===activeClip);if(!clip)return; if(dragTrim.current==="left"&&p<clip.end-1)clip.start=p; if(dragTrim.current==="right"&&p>clip.start+1)clip.end=p;setActiveClip(clip.id)};const up=()=>dragTrim.current=null;window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)}},[activeClip,clips,timelineRef,setActiveClip]);
   return <div className="bg-[#06080c] border-t border-white/[.07] min-h-0">
