@@ -92,6 +92,10 @@ function NexusVLab() {
   const [error,setError] = useState("");
   const [mobilePanel,setMobilePanel] = useState(false);
   const [autoEditOpen,setAutoEditOpen] = useState(false);
+  const [exportOpen,setExportOpen] = useState(false);
+  const [exportPlatform,setExportPlatform] = useState("TIKTOK");
+  const [exportQuality,setExportQuality] = useState("BALANCED");
+  const [qualityShield,setQualityShield] = useState(true);
   const [mediaDragging,setMediaDragging] = useState(false);
   const [isMobile,setIsMobile] = useState(false);
   useEffect(()=>{const update=()=>setIsMobile(window.innerWidth<768);update();window.addEventListener("resize",update);return()=>window.removeEventListener("resize",update)},[]);
@@ -191,10 +195,11 @@ function NexusVLab() {
     if(!file)return;
     setProcessing(true);setProgress(0);setError("");setOutput(null);
     try{
+      const renderCompression=mode==="enhance"?compression:(exportQuality==="MAXIMUM"?"HIGH_QUALITY":exportQuality==="SMALLER"?"SOCIAL":compression);
       const blob=await renderNexusVideoV2(file,{
         trimStart:active?.sourceStart??0,trimEnd:active?.sourceEnd??100,speed,speedRamp:tool==="SPEED"?speedRamp:[],
         volume,muted,pan,bass,treble,compress,audioFadeIn,audioFadeOut,normalizeAudio,opacity,blur,blendMode,maskType:mask,maskFeather,effect:chromaKey?"CHROMA":effect,effects:effectStack.filter(x=>x.enabled).map(x=>({effect:x.effect,enabled:x.enabled,opacity:x.opacity})),chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,scaleX,scaleY,positionX:posX,positionY:posY,rotation,flipX,flipY,skew,upscale:mode==="enhance"?upscale:100,
-        targetFps,interpolation:tool==="SPEED"&&targetFps>30,enhance:mode==="enhance"||enhance,compression,durationSeconds:duration
+        targetFps,interpolation:tool==="SPEED"&&targetFps>30,enhance:mode==="enhance"||enhance,compression:renderCompression,durationSeconds:duration
       },setProgress);
       setOutput(URL.createObjectURL(blob));
     }catch(e){setError(e instanceof Error?e.message:"Render failed.");}
@@ -256,7 +261,7 @@ function NexusVLab() {
         <nav className="flex items-center gap-4 text-[8px] text-[#c7cbd1]/[.68]">
           {["File","Edit","Clip","Timeline","Layer","View","Window","Help"].map(x=><button key={x} data-nx-ghost="true" className="text-[#d7d0cc]/[.72] hover:text-[#f0e8e2]">{x}</button>)}
         </nav>
-        <div className="ml-auto flex items-center gap-2 text-[7px] text-[#9da2a9]/[.55]"><span>LOCAL PROJECT</span><button data-nx-ghost="true" className="px-2 py-1 rounded border border-[#737981]/[.16] text-[#d7d0cc]">100%</button><button onClick={()=>void process("export")} className="rounded-md border border-[#b8aeb3]/[.55] bg-[linear-gradient(180deg,#c8c9ca,#85878b)] px-3 py-1.5 font-black text-[#171318] shadow-[0_5px_16px_rgba(0,0,0,.32),inset_0_1px_0_rgba(255,255,255,.38)] hover:brightness-110">EXPORT</button><a href="/tools" className="h-7 w-7 rounded-md border border-[#737981]/[.16] flex items-center justify-center"><X className="h-3.5 w-3.5"/></a></div>
+        <div className="ml-auto flex items-center gap-2 text-[7px] text-[#9da2a9]/[.55]"><span>LOCAL PROJECT</span><button data-nx-ghost="true" className="px-2 py-1 rounded border border-[#737981]/[.16] text-[#d7d0cc]">100%</button><button onClick={()=>setExportOpen(true)} className="rounded-md border border-[#b8aeb3]/[.55] bg-[linear-gradient(180deg,#c8c9ca,#85878b)] px-3 py-1.5 font-black text-[#171318] shadow-[0_5px_16px_rgba(0,0,0,.32),inset_0_1px_0_rgba(255,255,255,.38)] hover:brightness-110">EXPORT</button><a href="/tools" className="h-7 w-7 rounded-md border border-[#737981]/[.16] flex items-center justify-center"><X className="h-3.5 w-3.5"/></a></div>
       </div>
       
     </header>
@@ -273,7 +278,7 @@ function NexusVLab() {
         <section className="min-w-0 min-h-0 bg-[#050204] flex flex-col">
           <div className="h-7 shrink-0 border-b border-[#737981]/[.16] flex items-center justify-between px-4 text-[6px] text-[#969ca4]/[.55]"><span>{tool} / {subTool.toUpperCase()}</span><span>FIT · 100% · {Math.round(duration)}s</span></div>
           <div className="flex-1 min-h-0 flex items-center justify-center bg-[#090407] px-3 py-2 relative">
-            <video ref={videoRef} src={output??src} muted={muted} className={`max-h-full max-w-full object-contain ${effect==="SHAKE"?"nx-shake":""}`} style={visualStyle} onLoadedMetadata={e=>setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>setPlayhead(duration?e.currentTarget.currentTime/duration*100:0)} onEnded={()=>setPlaying(false)}/>
+            <video ref={videoRef} src={output??src} muted={muted} className={`max-h-full max-w-full object-contain ${effect==="SHAKE"?"nx-shake":""}`} style={visualStyle} onLoadedMetadata={e=>setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>setPlayhead(duration?e.currentTarget.currentTime/duration*100:0)} onEnded={()=>setPlaying(false)}/>{(tool==="GRAPH"||tool==="KEYFRAMES")&&<div className="absolute left-3 right-3 bottom-2 h-[190px] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><GraphWorkspace keyframes={keyframes} duration={duration} add={addKeyframe} setKeyframes={setKeyframes} playhead={playhead}/></div>}{(tool==="COLOR"||tool==="ADJUST")&&<div className="absolute left-3 bottom-2 w-[430px] max-w-[calc(100%-24px)] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><div className="text-[7px] font-black tracking-[.16em] mb-2">LIVE COLOR LAB</div><ColorScopes videoRef={videoRef}/></div>}
             {text&&<div className="absolute pointer-events-none text-4xl font-black drop-shadow-[0_0_20px_rgba(255,255,255,.25)]">{text}</div>}
             
           </div>
@@ -302,6 +307,7 @@ function NexusVLab() {
 
       <Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),sourceStart:0,sourceEnd:100,color:"#9a6574"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} split={split} duration={duration} sceneThumbs={sceneThumbs} />
     </div>
+    {exportOpen&&<ExportCenter platform={exportPlatform} setPlatform={setExportPlatform} quality={exportQuality} setQuality={setExportQuality} shield={qualityShield} setShield={setQualityShield} duration={duration} targetFps={targetFps} onClose={()=>setExportOpen(false)} onExport={()=>{setExportOpen(false);void process("export")}}/>}
     {autoEditOpen&&<div className="fixed left-1/2 bottom-[270px] -translate-x-1/2 z-50 w-[360px] nx-section-card p-4 shadow-2xl">
       <div className="flex items-center justify-between"><div><p className="nx-panel-title">AUTO EDIT</p><p className="text-[7px] text-[#969ca4]/[.55] mt-1">Assisted workflow — review before rendering.</p></div><button data-nx-ghost="true" onClick={()=>setAutoEditOpen(false)} className="text-lg">×</button></div>
       <div className="nx-metal-line my-3"/>
@@ -522,6 +528,17 @@ function GraphEditor({keyframes,add,duration,setKeyframes}:{keyframes:{time:numb
       </div>
     </div>
   );
+}
+function GraphWorkspace({keyframes,duration,add,setKeyframes,playhead}:{keyframes:{time:number;value:number}[];duration:number;add:()=>void;setKeyframes:(k:{time:number;value:number}[])=>void;playhead:number}){
+  const ref=useRef<HTMLDivElement>(null); const drag=useRef<number|null>(null); const [ease,setEase]=useState("EASE IN OUT");
+  useEffect(()=>{const move=(e:PointerEvent)=>{if(drag.current===null||!ref.current)return;const r=ref.current.getBoundingClientRect();const time=Math.max(0,Math.min(duration,((e.clientX-r.left)/r.width)*duration));const value=Math.max(50,Math.min(200,200-((e.clientY-r.top)/r.height)*150));setKeyframes(keyframes.map((k,i)=>i===drag.current?{time,value}:k).sort((a,b)=>a.time-b.time))};const up=()=>{drag.current=null};window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up)}},[duration,keyframes,setKeyframes]);
+  const pts=keyframes.map((k,i)=>({i,x:k.time/Math.max(.001,duration)*100,y:100-(k.value-50)/150*80})); const path=pts.map((p,i)=>(i?"L":"M")+" "+p.x+" "+p.y).join(" ");
+  return <div className="h-full flex flex-col"><div className="flex items-center gap-2 mb-2"><b className="text-[7px] tracking-[.16em]">DESKTOP GRAPH EDITOR</b><span className="text-[6px] text-[#7f858d]">SCALE PROPERTY</span><button onClick={add} className="ml-auto rounded px-2 py-1 text-[6px]">+ KEYFRAME</button></div><div className="flex-1 min-h-0 flex gap-2"><div ref={ref} className="relative flex-1 rounded-lg border border-[#737981]/[.12] bg-[#030204] nx-grid"><svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">{pts.length>1&&<path d={path} fill="none" stroke="#b58b98" strokeWidth="1.2" vectorEffect="non-scaling-stroke"/>}{pts.map(p=><circle key={p.i} cx={p.x} cy={p.y} r="2" fill="#ded6cf" stroke="#9a6574" strokeWidth=".8" onPointerDown={e=>{e.stopPropagation();drag.current=p.i}}/> )}</svg><span className="absolute left-2 bottom-1 text-[6px] text-[#7f858d]">PLAYHEAD {(duration*playhead/100).toFixed(2)}s</span></div><div className="w-28 rounded-lg border border-[#737981]/[.12] bg-[#0b0407] p-2"><p className="text-[6px] tracking-[.14em]">EASING</p>{["LINEAR","EASE IN","EASE OUT","EASE IN OUT","BEZIER","HOLD"].map(x=><button key={x} data-nx-ghost="true" onClick={()=>setEase(x)} className={"block w-full text-left mt-1 px-2 py-1 text-[6px] "+(ease===x?"bg-[#241019] text-white":"text-[#8e949c]")}>{x}</button>)}</div></div></div>;
+}
+
+function ExportCenter({platform,setPlatform,quality,setQuality,shield,setShield,duration,targetFps,onClose,onExport}:{platform:string;setPlatform:(x:string)=>void;quality:string;setQuality:(x:string)=>void;shield:boolean;setShield:(x:boolean)=>void;duration:number;targetFps:number;onClose:()=>void;onExport:()=>void}){
+  const profiles:any={TIKTOK:["1080x1920","H.264","9:16"],YOUTUBE:["3840x2160","H.264","16:9"],INSTAGRAM:["1080x1920","H.264","9:16"],X:["1920x1080","H.264","16:9"],CUSTOM:["SOURCE","H.264","SOURCE"]}; const p=profiles[platform]||profiles.CUSTOM;
+  return <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4"><div className="w-full max-w-xl rounded-2xl border border-[#737981]/[.18] bg-[#0b0407] shadow-2xl"><div className="p-4 border-b border-white/[.08] flex items-center"><div><b className="text-[9px] tracking-[.18em]">NEXUS EXPORT CENTER</b><p className="text-[6px] text-[#7f858d]">PLATFORM DELIVERY + QUALITY SHIELD</p></div><button data-nx-ghost="true" onClick={onClose} className="ml-auto text-xl">x</button></div><div className="p-4 grid grid-cols-2 gap-3"><div><p className="text-[7px] tracking-[.15em]">PLATFORM</p><div className="grid grid-cols-2 gap-1 mt-2">{Object.keys(profiles).map(x=><button key={x} onClick={()=>setPlatform(x)} className={"rounded px-2 py-2 text-[6px] "+(platform===x?"ring-1 ring-white":"")}>{x}</button>)}</div><p className="text-[7px] tracking-[.15em] mt-4">QUALITY</p><div className="grid grid-cols-3 gap-1 mt-2">{["MAXIMUM","BALANCED","SMALLER"].map(x=><button key={x} onClick={()=>setQuality(x)} className={"rounded py-2 text-[6px] "+(quality===x?"ring-1 ring-white":"")}>{x}</button>)}</div></div><div className="rounded-lg border border-white/[.08] p-3"><div className="flex justify-between"><b className="text-[7px]">QUALITY SHIELD</b><button onClick={()=>setShield(!shield)} className="rounded px-2 py-1 text-[6px]">{shield?"ON":"OFF"}</button></div><div className="grid grid-cols-2 gap-1 mt-3 text-[6px]"><span className="bg-[#11060a] p-2">PROFILE<br/><b>{p[0]}</b></span><span className="bg-[#11060a] p-2">ENCODE<br/><b>{p[1]}</b></span><span className="bg-[#11060a] p-2">ASPECT<br/><b>{p[2]}</b></span><span className="bg-[#11060a] p-2">FPS<br/><b>{targetFps}</b></span></div><p className="mt-3 text-[6px] leading-4 text-[#7f858d]">NEXUS prepares compatible H.264/yuv420p delivery with fast-start. Platforms can still recompress uploads.</p></div></div><div className="p-4 flex justify-end gap-2"><button data-nx-ghost="true" onClick={onClose} className="text-[7px]">CANCEL</button><button onClick={onExport} className="rounded px-4 py-2 text-[7px] font-black">EXPORT {platform}</button></div></div></div>;
 }
 function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,split,duration,sceneThumbs}:{onMediaDrop:(x:number)=>void;timelineRef:any;clips:Clip[];setClips:(c:Clip[])=>void;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;split:()=>void;duration:number;sceneThumbs:string[]}) {
   const drag=useRef<{kind:"move"|"trimL"|"trimR";id:string;startX:number;start:number;end:number}|null>(null);
