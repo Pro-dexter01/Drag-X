@@ -48,6 +48,45 @@ function NexusVLab() {
   const effectClass = effect === "GLOW" ? "nexus-glow" : effect === "RGB" ? "nexus-rgb" : effect === "GLITCH" ? "nexus-glitch" : effect === "SHAKE" ? "nexus-shake" : effect === "CHROMA" ? "nexus-chroma" : effect === "VIGNETTE" ? "nexus-vignette" : effect === "GRAIN" ? "nexus-grain" : effect === "TRAIL" ? "nexus-trail" : "";
   const update = (key: keyof NexusEditorState, value: unknown) => commitAction({ ...snapshot(), [key]: value });
 
+  if (!file) return <main className="min-h-screen bg-[#010505] text-white" style={{ fontFamily: "Inter, ui-sans-serif, system-ui" }}>
+    <style>{`.nxlanding-card{transition:transform .2s ease,border-color .2s ease,background .2s ease}.nxlanding-card:hover{transform:translateY(-2px);border-color:rgba(114,245,220,.25);background:rgba(114,245,220,.035)}`}</style>
+    <header className="flex h-16 items-center justify-between border-b border-white/[.06] bg-[#050909]/90 px-6 backdrop-blur-xl">
+      <div className="flex items-center gap-3">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-200/20 bg-cyan-200/[.06]"><Film className="h-4 w-4" style={{ color: aqua }} /></div>
+        <div><p className="text-[12px] font-black tracking-[.2em]">NEXUS <span style={{ color: aqua }}>V LAB</span></p><p className="text-[7px] tracking-[.25em] text-white/25">VIDEO CREATIVE WORKSPACE</p></div>
+      </div>
+      <div className="flex items-center gap-4 text-[8px] font-bold tracking-[.18em] text-white/25"><span>650 MB MAX</span><span>LOCAL-FIRST</span><a href="/tools" className="rounded-md border border-white/[.07] px-3 py-2 hover:text-white/70">EXIT</a></div>
+    </header>
+    <div className="mx-auto flex min-h-[calc(100vh-64px)] max-w-[1450px] flex-col px-6 py-10 lg:px-10">
+      <div className="mb-8 flex items-end justify-between">
+        <div><p className="mb-2 text-[9px] font-black tracking-[.3em]" style={{ color: aqua }}>NEXUS V LAB</p><h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Start a new project</h1><p className="mt-3 max-w-xl text-sm leading-6 text-white/35">Import your footage, then enter the full editing workspace with timeline, layers, VFX, color, motion and export controls.</p></div>
+        <div className="hidden text-right lg:block"><p className="text-[8px] font-bold tracking-[.2em] text-white/20">WORKSPACE</p><p className="mt-1 text-xs text-white/45">EDITOR · VFX · MOTION · COLOR</p></div>
+      </div>
+      <div className="grid flex-1 gap-5 lg:grid-cols-[230px_minmax(0,1fr)_230px]">
+        <aside className="hidden rounded-xl border border-white/[.06] bg-[#050909] p-3 lg:block">
+          <p className="mb-3 px-2 text-[8px] font-black tracking-[.22em] text-white/25">TOOLS</p>
+          <div className="space-y-1">{[[<Scissors className="h-4 w-4"/>, "EDIT"],[<Sparkles className="h-4 w-4"/>, "VFX & EFFECTS"],[<Palette className="h-4 w-4"/>, "COLOR"],[<Gauge className="h-4 w-4"/>, "MOTION"],[<Layers3 className="h-4 w-4"/>, "LAYERS"],[<WandSparkles className="h-4 w-4"/>, "ENHANCE"]].map(([icon,label]) => <button key={String(label)} onClick={() => fileInputRef.current?.click()} className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-[9px] font-bold tracking-widest text-white/35 hover:bg-white/[.04] hover:text-white/70">{icon}<span>{label}</span></button>)}</div>
+        </aside>
+        <section className="flex min-h-[520px] items-center justify-center rounded-2xl border border-white/[.07] bg-[#030707] p-6 shadow-2xl shadow-black/40">
+          <button onClick={() => fileInputRef.current?.click()} className="group flex w-full max-w-[620px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/[.12] bg-black/20 px-8 py-24 text-center transition hover:border-cyan-200/35 hover:bg-cyan-200/[.02]">
+            <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-2xl border border-cyan-200/20 bg-cyan-200/[.045] shadow-[0_0_70px_rgba(114,245,220,.08)] transition group-hover:scale-105 group-hover:border-cyan-200/40">
+              <Plus className="h-12 w-12" style={{ color: aqua }} strokeWidth={1.5} />
+            </div>
+            <p className="text-2xl font-semibold tracking-tight">Import Media</p>
+            <p className="mt-3 text-sm text-white/30">Click to choose a video from your device</p>
+            <p className="mt-2 text-[8px] font-bold tracking-[.2em] text-white/15">MP4 · MOV · WEBM · UP TO 650 MB</p>
+          </button>
+          <input ref={fileInputRef} id="nx-file" type="file" accept="video/*" className="hidden" onChange={e => chooseFile(e.target.files?.[0])} />
+        </section>
+        <aside className="hidden rounded-xl border border-white/[.06] bg-[#050909] p-3 lg:block">
+          <p className="mb-3 px-2 text-[8px] font-black tracking-[.22em] text-white/25">QUICK TOOLS</p>
+          <div className="space-y-2">{[["QUALITY","Clean / Sharpen"],["FPS","60 / 90 / 120"],["COLOR","Grade & Adjust"],["EXPORT","Social / HQ"]].map(([title,desc]) => <button key={title} onClick={() => fileInputRef.current?.click()} className="nxlanding-card w-full rounded-xl border border-white/[.06] bg-white/[.015] p-4 text-left"><p className="text-[9px] font-black tracking-[.16em]" style={{ color: aqua }}>{title}</p><p className="mt-2 text-[9px] text-white/30">{desc}</p></button>)}</div>
+        </aside>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-[8px] font-bold tracking-[.2em] text-white/15"><span>EDIT</span><span>VFX</span><span>KEYFRAMES</span><span>GRAPH EDITOR</span><span>COLOR GRADE</span><span>AUDIO</span><span>EXPORT</span></div>
+    </div>
+  </main>;
+
   return <main className="min-h-screen overflow-hidden bg-[#010505] text-white" style={{ fontFamily: "Inter, ui-sans-serif, system-ui" }}><style>{`.nexus-glow{filter:brightness(1.12) contrast(1.05) saturate(1.15) drop-shadow(0 0 18px rgba(114,245,220,.48))}.nexus-rgb{filter:drop-shadow(3px 0 0 rgba(255,0,80,.42)) drop-shadow(-3px 0 0 rgba(0,210,255,.42))}.nexus-chroma{filter:saturate(1.6) contrast(1.08)}.nexus-vignette{box-shadow:inset 0 0 100px 40px #000}.nexus-grain{filter:contrast(1.08)}@keyframes nxshake{0%,100%{transform:translate(0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-1px)}}.nexus-shake{animation:nxshake .16s infinite}.nexus-glitch{animation:nxshake .25s steps(2) infinite}.nexus-trail{filter:blur(.2px) saturate(1.2)}.nxbtn{display:inline-flex;align-items:center;gap:.35rem;border:1px solid rgba(255,255,255,.07);border-radius:.7rem;padding:.55rem .7rem;font-size:8px;font-weight:800;letter-spacing:.12em;color:rgba(255,255,255,.45)}.nxbtn:hover,.nxbtn.active{border-color:rgba(114,245,220,.3);background:rgba(114,245,220,.06);color:#72f5dc}`}</style>
     <header className="sticky top-0 z-30 border-b border-white/[.07] bg-[#050909]/95 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-5 px-4 sm:px-6">
