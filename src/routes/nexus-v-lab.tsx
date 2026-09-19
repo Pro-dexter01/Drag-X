@@ -287,7 +287,7 @@ function NexusVLab() {
   const addKeyframe=()=>{
     const t=playhead/100*duration;
     const value = selectedProperty==="scale"?scale:selectedProperty==="opacity"?opacity:selectedProperty==="blur"?blur:selectedProperty==="rotation"?rotation:selectedProperty==="positionX"?posX:selectedProperty==="positionY"?posY:selectedProperty==="volume"?volume:scale;
-    setKeyframes(k=>[...k.filter(x=>!(x.property===selectedProperty&&Math.abs(x.time-t)>.03?false:false)),{time:t,value,property:selectedProperty}].filter((x,i,a)=>a.findIndex(y=>y.property===x.property&&Math.abs(y.time-x.time)<.03)===i).sort((a,b)=>a.time-b.time));
+    setKeyframes(k=>[...k.filter(x=>!(x.property===selectedProperty&&Math.abs(x.time-t)<.03)),{time:t,value,property:selectedProperty}].sort((a,b)=>a.time-b.time));
   };
   const updateRamp=(index:number,patch:Partial<SpeedPoint>)=>setSpeedRamp(r=>r.map((p,i)=>i===index?{...p,...patch}:p));
   const selectEffect=(next:Effect)=>{setEffect(next);if(next!=="NONE")setEffectStack(current=>current.some(x=>x.effect===next)?current:[...current,{id:crypto.randomUUID(),effect:next,enabled:true,opacity:100}]);};
@@ -564,17 +564,17 @@ function SpeedGraph({ramp,update}:{ramp:SpeedPoint[];update:(i:number,p:Partial<
 
 function TransformPanel({p,advanced}:{p:any;advanced:boolean}){
   const Btn=({children,onClick,active}:any)=><button onClick={onClick} className={`w-full rounded-lg border px-3 py-2 text-[8px] font-bold tracking-widest ${active?"border-[#9a6574]/30 bg-[#241019]/10 text-[#e5e7eb]":"border-[#737981]/[.12] bg-[#160b10]/20 text-[#e5e7eb]/[.72]"}`}>{children}</button>;
-  const R=({label,value,min=-100,max=100,set}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3">{label}<div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="w-full accent-[#9da2a9]"/><span className="w-10 text-right text-[#e5e7eb]/[.72]">{Math.round(value)}</span></div></label>;
+  const R=({label,value,min=-100,max=100,set,property}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3"><div className="flex items-center justify-between"><span>{label}</span>{property&&<button type="button" title="Select property for keyframing" onClick={()=>p.setSelectedProperty(property)} className="text-[12px] text-[#eee4dd] hover:text-white">◇</button>}</div><div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="w-full accent-[#9da2a9]"/><span className="w-10 text-right text-[#e5e7eb]/[.72]">{Math.round(value)}</span></div></label>;
   return <div className="space-y-3">
     <div><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">TRANSFORM {advanced?"· ADVANCED":"· QUICK"}</p><p className="mt-1 text-[7px] text-[#969ca4]/[.52]">{advanced?"Professional transform controls with keyframe-ready properties.":"Fast /InShot-style transform controls."}</p></div>
     <R label="POSITION X" property="positionX" value={p.posX??0} min={-100} max={100} set={(v:number)=>p.setPosX(v)}/><R label="POSITION Y" property="positionY" value={p.posY??0} min={-100} max={100} set={(v:number)=>p.setPosY(v)}/>
-    <R label="SCALE / ZOOM" value={p.scale} min={50} max={300} set={p.setScale}/><R label="ROTATION" property="rotation" value={p.rotation??0} min={-180} max={180} set={(v:number)=>p.setRotation(v)}/>
+    <R label="SCALE / ZOOM" property="scale" value={p.scale} min={50} max={300} set={p.setScale}/><R label="ROTATION" property="rotation" value={p.rotation??0} min={-180} max={180} set={(v:number)=>p.setRotation(v)}/>
     {advanced&&<><R label="SCALE X" value={p.scaleX??100} min={25} max={300} set={(v:number)=>p.setScaleX(v)}/><R label="SCALE Y" value={p.scaleY??100} min={25} max={300} set={(v:number)=>p.setScaleY(v)}/><R label="ANCHOR X" value={p.anchorX??0} min={-100} max={100} set={(v:number)=>p.setAnchorX(v)}/><R label="ANCHOR Y" value={p.anchorY??0} min={-100} max={100} set={(v:number)=>p.setAnchorY(v)}/><R label="SKEW" value={p.skew??0} min={-45} max={45} set={(v:number)=>p.setSkew(v)}/><Btn onClick={()=>p.setSubTool("Motion Blur")} active={p.subTool==="Motion Blur"}>MOTION BLUR</Btn><Btn onClick={p.addKeyframe}>◇ ADD TRANSFORM KEYFRAME</Btn></>}
     <div className="grid grid-cols-2 gap-2"><Btn onClick={()=>p.setFlipX?.(!p.flipX)}>FLIP H</Btn><Btn onClick={()=>p.setFlipY?.(!p.flipY)}>FLIP V</Btn></div>
   </div>;
 }
 
-function GraphEditor({keyframes,add,duration,setKeyframes}:{keyframes:{time:number;value:number;property:string}[];add:()=>void;duration:number;setKeyframes:(k:{time:number;value:number}[])=>void}){
+function GraphEditor({keyframes,add,duration,setKeyframes}:{keyframes:{time:number;value:number;property:string}[];add:()=>void;duration:number;setKeyframes:(k:{time:number;value:number;property:string}[])=>void}){
   const [mode,setMode]=useState<"VALUE"|"SPEED">("VALUE");
   const drag=useRef<number|null>(null);
 
@@ -586,7 +586,7 @@ function GraphEditor({keyframes,add,duration,setKeyframes}:{keyframes:{time:numb
       const r=el.getBoundingClientRect();
       const t=Math.max(0,Math.min(duration,((e.clientX-r.left)/r.width)*duration));
       const v=Math.max(50,Math.min(200,200-((e.clientY-r.top)/r.height)*150));
-      setKeyframes(keyframes.map((k,i)=>i===drag.current?{time:t,value:v}:k).sort((a,b)=>a.time-b.time));
+      setKeyframes(keyframes.map((k,i)=>i===drag.current?{...k,time:t,value:v}:k).sort((a,b)=>a.time-b.time));
     };
     const up=()=>{drag.current=null};
     window.addEventListener("pointermove",move);
