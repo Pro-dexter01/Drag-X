@@ -90,7 +90,7 @@ export type NexusRenderOptions = {
   interpolation?: boolean;
   enhance?: boolean;
   compression?: "SOCIAL" | "BALANCED" | "HIGH_QUALITY";
-  durationSeconds?: number;
+  durationSeconds?: number;\n  reverse?: boolean;\n  freezeAt?: number;\n  freezeDuration?: number;
 };
 
 const effectFilters: Record<string, string> = {
@@ -243,6 +243,9 @@ export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onPr
   const sourceDuration = Math.max(0.1, Number(o.durationSeconds || 3600));
   const args = ["-i", input];
   const vf = buildVisualFilters(o);
+  const reverse = Boolean(o.reverse);
+  const freezeAtPct = o.freezeAt === undefined ? null : clamp(Number(o.freezeAt), 0, 100) / 100;
+  const freezeSeconds = clamp(Number(o.freezeDuration ?? 0), 0, 30);
   const speed = clamp(Number(o.speed || 1), 0.25, 4);
   const ramp = (o.speedRamp || []).filter(p => Number.isFinite(p.position) && Number.isFinite(p.speed)).sort((a,b)=>a.position-b.position);
 
@@ -277,9 +280,18 @@ export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onPr
     );
   } else {
     args.push("-ss", String(start * sourceDuration), "-t", String(Math.max(0.01, (end - start) * sourceDuration)));
-    if (vf.length) args.push("-vf", vf.join(","));
+    const timeFilters: string[] = [];
+    if (reverse) timeFilters.push("reverse");
+    if (freezeAtPct !== null && freezeSeconds > 0) {
+      const clipDuration = Math.max(0.01, (end - start) * sourceDuration / Math.max(speed, 0.25));
+      const freezeTime = clamp((freezeAtPct - start) * sourceDuration / Math.max(speed, 0.25), 0, clipDuration);
+      timeFilters.push(`tpad=stop_mode=clone:stop_duration=${freezeSeconds}`);
+      if (freezeTime > 0 && freezeTime < clipDuration) timeFilters.push(`trim=start=0:end=${clipDuration + freezeSeconds}`);
+    }
+    const allVideoFilters = [...timeFilters, ...vf];
     if (o.interpolation && o.targetFps) args.push("-r", String(o.targetFps));
-    if (speed !== 1) args.push("-filter:v", `setpts=PTS/${speed}`);
+    if (speed !== 1) allVideoFilters.push(`setpts=PTS/${speed}`);
+    if (allVideoFilters.length) args.push("-vf", allVideoFilters.join(","));
     args.push("-map", "0:v:0", "-map", "0:a?");
   }
 
@@ -311,7 +323,7 @@ export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onPr
     const trimmedDuration = Math.max(0.01, (end - start) * sourceDuration / Math.max(speed, 0.25));
     audioFilters.push(`afade=t=out:st=${Math.max(0, trimmedDuration - fadeOut)}:d=${fadeOut}`);
   }
-  if (speed !== 1 && ramp.length < 2) audioFilters.push(atempoChain(speed));
+  if (speed !== 1 && ramp.length < 2) audioFilters.push(atempoChain(speed));\n  if (reverse) audioFilters.push("areverse");\n  if (freezeSeconds > 0) audioFilters.push(`apad=pad_dur=${freezeSeconds}`);
   args.push("-af", audioFilters.join(","));
   const preset = o.compression || "BALANCED";
   const crf = preset === "SOCIAL" ? "26" : preset === "HIGH_QUALITY" ? "18" : "22";
