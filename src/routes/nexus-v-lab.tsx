@@ -182,7 +182,7 @@ function NexusVLab() {
   const chooseFile=(next?:File)=>{
     if(!next)return;
     const name=next.name.toLowerCase();
-    const isVideo=next.type.startsWith("video/") || /\\.(mp4|mov|webm|m4v|avi|mkv|mpeg|mpg|3gp)$/i.test(name);
+    const isVideo=next.type.startsWith("video/") || /\.(mp4|mov|webm|m4v|avi|mkv|mpeg|mpg|3gp)$/i.test(name);
     if(!isVideo){setError("Choose a supported video file (MP4, MOV, WEBM, M4V, AVI, MKV, MPEG or 3GP).");return;}
     if(next.size>MAX){setError("NEXUS V LAB supports files up to 650 MB.");return;}
     const url=URL.createObjectURL(next);
