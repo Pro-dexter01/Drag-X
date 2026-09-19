@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Outlet, Link, createRootRouteWithContext, useRouter, HeadContent, Scripts } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { I18nProvider } from "@/lib/i18n";
 import { AudioProvider } from "@/lib/audio";
 import { Toaster } from "@/components/ui/sonner";
@@ -30,8 +30,122 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) { return <html lang="en"><head><HeadContent /></head><body>{children}<Scripts /></body></html>; }
 
+function NexusVersionGuard() {
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [editorDirty, setEditorDirty] = useState(false);
+
+  useEffect(() => {
+    if (window.location.pathname !== "/nexus-v-lab") return;
+
+    let initialVersion = sessionStorage.getItem("nexus-build-version");
+    let stopped = false;
+    let reloadTimer: number | undefined;
+
+    const refreshNow = () => {
+      if (reloadTimer !== undefined) window.clearTimeout(reloadTimer);
+      window.location.reload();
+    };
+
+    const isEditor = () => Boolean(document.querySelector("video"));
+
+    const checkVersion = async () => {
+      try {
+        const response = await fetch("/nexus-version.json?ts=" + Date.now(), {
+          cache: "no-store",
+          headers: { "cache-control": "no-cache" },
+        });
+        if (!response.ok) return;
+        const data = await response.json() as { version?: string };
+        if (!data.version || stopped) return;
+
+        if (!initialVersion) {
+          initialVersion = data.version;
+          sessionStorage.setItem("nexus-build-version", data.version);
+          return;
+        }
+
+        if (data.version === initialVersion) return;
+
+        setUpdateAvailable(true);
+
+        // Import screen: nothing can be lost, so update immediately.
+        if (!isEditor()) {
+          refreshNow();
+          return;
+        }
+
+        // Editor with no detected user interaction can update automatically.
+        if (!editorDirty) refreshNow();
+      } catch {
+        // A failed version check must never interrupt the editor.
+      }
+    };
+
+    const markDirty = (event: Event) => {
+      if (!isEditor()) return;
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+
+      // Ignore passive media playback events and version-banner controls.
+      if (target.closest("[data-nexus-version-banner]")) return;
+      setEditorDirty(true);
+    };
+
+    const handleDownload = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const link = target?.closest("a[download]");
+      if (!link) return;
+
+      // The export has produced a downloadable file. Reload after the browser
+      // has had a moment to start the download.
+      setEditorDirty(false);
+      reloadTimer = window.setTimeout(refreshNow, 900);
+    };
+
+    const handleSaveButton = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const button = target?.closest("button");
+      if (!button) return;
+      const label = (button.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
+      if (!/(SAVE PROJECT|SAVE CHANGES)/.test(label)) return;
+
+      setEditorDirty(false);
+      reloadTimer = window.setTimeout(refreshNow, 900);
+    };
+
+    void checkVersion();
+    const interval = window.setInterval(checkVersion, 20000);
+    document.addEventListener("pointerdown", markDirty, true);
+    document.addEventListener("input", markDirty, true);
+    document.addEventListener("change", markDirty, true);
+    document.addEventListener("keydown", markDirty, true);
+    document.addEventListener("click", handleDownload, true);
+    document.addEventListener("click", handleSaveButton, true);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+      if (reloadTimer !== undefined) window.clearTimeout(reloadTimer);
+      document.removeEventListener("pointerdown", markDirty, true);
+      document.removeEventListener("input", markDirty, true);
+      document.removeEventListener("change", markDirty, true);
+      document.removeEventListener("keydown", markDirty, true);
+      document.removeEventListener("click", handleDownload, true);
+      document.removeEventListener("click", handleSaveButton, true);
+    };
+  }, [editorDirty]);
+
+  if (!updateAvailable || window.location.pathname !== "/nexus-v-lab") return null;
+
+  return <div data-nexus-version-banner="true" className="fixed bottom-5 left-1/2 z-[9999] -translate-x-1/2 rounded-full border border-[#eee4df]/20 bg-[#12090d]/95 px-2 py-1.5 shadow-[0_12px_40px_rgba(0,0,0,.55)] backdrop-blur-xl">
+    <button onClick={() => window.location.reload()} className="rounded-full px-4 py-2 text-[8px] font-black tracking-[.16em] text-[#eee4df] transition hover:bg-white/[.08]">
+      NEW VERSION AVAILABLE — REFRESH
+    </button>
+  </div>;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext(); const router = useRouter();
   useEffect(() => { if (!isSupabaseConfigured()) return; const { data } = supabase.auth.onAuthStateChange((event) => { if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return; router.invalidate(); if (event !== "SIGNED_OUT") queryClient.invalidateQueries(); }); return () => data.subscription.unsubscribe(); }, [router, queryClient]);
-  return <QueryClientProvider client={queryClient}><I18nProvider><AudioProvider><Outlet /></AudioProvider></I18nProvider><Toaster position="bottom-right" /></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><AudioProvider><Outlet /></AudioProvider></I18nProvider><Toaster position="bottom-right" /><NexusVersionGuard /></QueryClientProvider>;
 }
