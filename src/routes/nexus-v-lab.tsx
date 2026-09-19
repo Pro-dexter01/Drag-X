@@ -116,29 +116,12 @@ function NexusVLab() {
 
   useEffect(()=>{ void requestNexusPersistentStorage(); void listNexusProjects().then(setProjects).catch(()=>undefined); },[]);
   useEffect(()=>{
-    if(!file) return;
-    let cancelled=false;
-    const analyze=async()=>{
-      try{
-        const AudioCtx=window.AudioContext ?? (window as typeof window & {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
-        if(!AudioCtx) return;
-        const ctx=new AudioCtx();
-        const buffer=await ctx.decodeAudioData(await file.arrayBuffer());
-        if(cancelled){await ctx.close();return;}
-        const channel=buffer.getChannelData(0);
-        const bars=180, step=Math.max(1,Math.floor(channel.length/bars));
-        setWaveform(Array.from({length:bars},(_,i)=>{let sum=0,count=0;for(let j=i*step;j<Math.min(channel.length,(i+1)*step);j+=Math.max(1,Math.floor(step/48))){sum+=Math.abs(channel[j]??0);count++;}return Math.min(1,(sum/Math.max(1,count))*3.2)}));
-        const hop=Math.max(256,Math.floor(buffer.sampleRate*0.025)), frame=Math.max(hop*2,Math.floor(buffer.sampleRate*0.05));
-        const energy:number[]=[];
-        for(let i=0;i+frame<channel.length;i+=hop){let sum=0,count=0;for(let j=i;j<i+frame;j+=8){const v=channel[j]??0;sum+=v*v;count++;}energy.push(Math.sqrt(sum/Math.max(1,count)));}
-        const sorted=[...energy].sort((a,b)=>a-b), threshold=(sorted[Math.floor(sorted.length*.65)]??0)*1.45, raw:number[]=[];
-        for(let i=2;i<energy.length-2;i++){const e=energy[i]??0;if(e>threshold&&e>=(energy[i-1]??0)&&e>=(energy[i+1]??0)&&e>=(energy[i-2]??0)*.92&&e>=(energy[i+2]??0)*.92)raw.push(i*hop/buffer.sampleRate);}
-        const peaks:number[]=[]; for(const t of raw){if(!peaks.length||t-peaks[peaks.length-1]!>.24)peaks.push(t);else{const last=peaks[peaks.length-1]!,li=Math.round(last*buffer.sampleRate/hop),ni=Math.round(t*buffer.sampleRate/hop);if((energy[ni]??0)>(energy[li]??0))peaks[peaks.length-1]=t;}}
-        const intervals=peaks.slice(1).map((t,i)=>t-(peaks[i]??t)).filter(x=>x>.25&&x<1.5), median=intervals.length?[...intervals].sort((a,b)=>a-b)[Math.floor(intervals.length/2)]!:0, detected=median?Math.round(60/median):0;
-        setBpm(detected>=55&&detected<=190?detected:0); setBeatMarkers(peaks.map((time,i)=>({id:crypto.randomUUID(),time,strength:i%4===0?"strong":"beat",label:i%4===0?"BAR":"BEAT"})));
-        await ctx.close();
-      }catch{setWaveform(Array.from({length:180},(_,i)=>.25+.2*Math.abs(Math.sin(i*.37))));setBeatMarkers([]);setBpm(0);}
-    }; void analyze(); return()=>{cancelled=true};
+    if(!file)return;
+    // Keep import lightweight. Decoding a 650 MB video with Web Audio can allocate another
+    // full-size ArrayBuffer and crash the browser before the editor has mounted.
+    setWaveform(Array.from({length:180},(_,i)=>.2+.22*Math.abs(Math.sin(i*.37))));
+    setBeatMarkers([]);
+    setBpm(0);
   },[file]);
 
   useEffect(()=>{
@@ -202,18 +185,13 @@ function NexusVLab() {
     const isVideo=next.type.startsWith("video/") || /\\.(mp4|mov|webm|m4v|avi|mkv|mpeg|mpg|3gp)$/i.test(name);
     if(!isVideo){setError("Choose a supported video file (MP4, MOV, WEBM, M4V, AVI, MKV, MPEG or 3GP).");return;}
     if(next.size>MAX){setError("NEXUS V LAB supports files up to 650 MB.");return;}
-    if(src)URL.revokeObjectURL(src);
     const url=URL.createObjectURL(next);
-    setError("");
-    setFile(next);
-    setSrc(url);
-    setOutput(null);
-    setPlayhead(0);
-    setBeatMarkers([]);
-    setWaveform([]);
-    setBpm(0);
+    if(src)URL.revokeObjectURL(src);
+    setError("");setOutput(null);setPlaying(false);setPlayhead(0);setDuration(1);
+    setBeatMarkers([]);setWaveform([]);setBpm(0);
+    setSceneThumbs(previous=>{previous.forEach(u=>URL.revokeObjectURL(u));return[]});
     setClips([{id:crypto.randomUUID(),name:next.name,start:0,end:100,sourceStart:0,sourceEnd:100,color:"#9a6574"}]);
-    setActiveClip(null);
+    setActiveClip(null);setFile(next);setSrc(url);
   };
   const openProject=async(id:string)=>{
     const {getNexusProject}=await import("@/lib/nexus-storage");
@@ -737,3 +715,4 @@ function Landing({projects,onPick,onOpen,fileRef,onChoose}:{projects:any[];onPic
     <input ref={fileRef} type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.avi,.mkv,.mpeg,.mpg,.3gp" className="hidden" onChange={e=>{const input=e.currentTarget;onChoose(input.files?.[0]);input.value=""}}/>
   </main>;
 }
+
