@@ -90,7 +90,10 @@ export type NexusRenderOptions = {
   interpolation?: boolean;
   enhance?: boolean;
   compression?: "SOCIAL" | "BALANCED" | "HIGH_QUALITY";
-  durationSeconds?: number;\n  reverse?: boolean;\n  freezeAt?: number;\n  freezeDuration?: number;
+  durationSeconds?: number;
+  reverse?: boolean;
+  freezeAt?: number;
+  freezeDuration?: number;
 };
 
 const effectFilters: Record<string, string> = {
@@ -323,7 +326,9 @@ export async function renderNexusVideoV2(file: File, o: NexusRenderOptions, onPr
     const trimmedDuration = Math.max(0.01, (end - start) * sourceDuration / Math.max(speed, 0.25));
     audioFilters.push(`afade=t=out:st=${Math.max(0, trimmedDuration - fadeOut)}:d=${fadeOut}`);
   }
-  if (speed !== 1 && ramp.length < 2) audioFilters.push(atempoChain(speed));\n  if (reverse) audioFilters.push("areverse");\n  if (freezeSeconds > 0) audioFilters.push(`apad=pad_dur=${freezeSeconds}`);
+  if (speed !== 1 && ramp.length < 2) audioFilters.push(atempoChain(speed));
+  if (reverse) audioFilters.push("areverse");
+  if (freezeSeconds > 0) audioFilters.push(`apad=pad_dur=${freezeSeconds}`);
   args.push("-af", audioFilters.join(","));
   const preset = o.compression || "BALANCED";
   const crf = preset === "SOCIAL" ? "26" : preset === "HIGH_QUALITY" ? "18" : "22";
