@@ -8,7 +8,8 @@ import {
   RotateCcw, ScanSearch, Scissors, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Split,
   Square, Sticker, Trash2, Type, Undo2, Redo2, FileInput, Volume2, VolumeX, Wand2, WandSparkles, X
 } from "lucide-react";
-import type { SpeedPoint } from "@/lib/nexus-render-v2";\nimport { NexusEditorDashboard } from "@/components/nexus-editor-dashboard";
+import type { SpeedPoint } from "@/lib/nexus-render-v2";
+import { NexusEditorDashboard } from "@/components/nexus-editor-dashboard";
 import { listNexusProjects, requestNexusPersistentStorage, type NexusProject } from "@/lib/nexus-storage";
 
 export const Route = createFileRoute("/nexus-v-lab")({
