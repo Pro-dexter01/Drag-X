@@ -198,11 +198,22 @@ function NexusVLab() {
 
   const chooseFile=(next?:File)=>{
     if(!next)return;
-    if(!next.type.startsWith("video/"))return setError("Choose a video file.");
-    if(next.size>MAX)return setError("NEXUS V LAB supports files up to 650 MB.");
+    const name=next.name.toLowerCase();
+    const isVideo=next.type.startsWith("video/") || /\\.(mp4|mov|webm|m4v|avi|mkv|mpeg|mpg|3gp)$/i.test(name);
+    if(!isVideo){setError("Choose a supported video file (MP4, MOV, WEBM, M4V, AVI, MKV, MPEG or 3GP).");return;}
+    if(next.size>MAX){setError("NEXUS V LAB supports files up to 650 MB.");return;}
     if(src)URL.revokeObjectURL(src);
     const url=URL.createObjectURL(next);
-    setFile(next);setSrc(url);setOutput(null);setError("");setPlayhead(0);setBeatMarkers([]);setWaveform([]);setBpm(0);setClips([{id:crypto.randomUUID(),name:next.name,start:0,end:100,sourceStart:0,sourceEnd:100,color:"#9a6574"}]);setActiveClip(null);
+    setError("");
+    setFile(next);
+    setSrc(url);
+    setOutput(null);
+    setPlayhead(0);
+    setBeatMarkers([]);
+    setWaveform([]);
+    setBpm(0);
+    setClips([{id:crypto.randomUUID(),name:next.name,start:0,end:100,sourceStart:0,sourceEnd:100,color:"#9a6574"}]);
+    setActiveClip(null);
   };
   const openProject=async(id:string)=>{
     const {getNexusProject}=await import("@/lib/nexus-storage");
@@ -426,7 +437,7 @@ function NexusVLab() {
       </div>
       <button onClick={()=>{setSubTool("Auto Edit");setAutoEditOpen(false)}} className="mt-3 w-full rounded-lg py-2.5 text-[8px] font-black tracking-[.12em]">PREPARE AUTO EDIT</button>
     </div>}
-    <input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={e=>chooseFile(e.target.files?.[0])}/>
+    <input ref={fileRef} type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.avi,.mkv,.mpeg,.mpg,.3gp" className="hidden" onChange={e=>{const input=e.currentTarget;chooseFile(input.files?.[0]);input.value=""}}/>
     {error&&<div className="fixed bottom-3 right-3 z-50 max-w-sm rounded-xl border border-red-300/20 bg-[#1b0c0c] px-4 py-3 text-[9px] text-red-100">{error}</div>}
   </main>;
 }
@@ -723,6 +734,6 @@ function Landing({projects,onPick,onOpen,fileRef,onChoose}:{projects:any[];onPic
         </aside>
       </div>
     </section>
-    <input ref={fileRef} type="file" accept="video/*" className="hidden" onChange={e=>onChoose(e.target.files?.[0])}/>
+    <input ref={fileRef} type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.avi,.mkv,.mpeg,.mpg,.3gp" className="hidden" onChange={e=>{const input=e.currentTarget;onChoose(input.files?.[0]);input.value=""}}/>
   </main>;
 }
