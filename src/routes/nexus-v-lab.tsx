@@ -25,6 +25,7 @@ type Tool =
   | "STOCK" | "SOUND_FX" | "VOICE" | "ENHANCE";
 type Effect = "NONE" | "GLOW" | "RGB" | "GLITCH" | "SHAKE" | "BLUR" | "CHROMA" | "VIGNETTE" | "GRAIN" | "WARP" | "ZOOM" | "FLASH" | "BLOOM" | "SCAN" | "NOISE" | "PIXEL" | "EDGE" | "INVERT" | "SEPIA" | "THERMAL" | "DREAM" | "TILT";
 type Clip = { id: string; name: string; start: number; end: number; sourceStart: number; sourceEnd: number; color: string };
+type BeatMarker = { id: string; time: number; strength: "strong" | "beat"; label?: string };
 type EffectLayer = { id: string; effect: Effect; enabled: boolean; opacity: number };
 
 const beginnerTools: { id: Tool; label: string }[] = ([
@@ -98,6 +99,11 @@ function NexusVLab() {
   const [exportQuality,setExportQuality] = useState("BALANCED");
   const [qualityShield,setQualityShield] = useState(true);
   const [mediaDragging,setMediaDragging] = useState(false);
+  const [beatMarkers,setBeatMarkers] = useState<BeatMarker[]>([]);
+  const [waveform,setWaveform] = useState<number[]>([]);
+  const [bpm,setBpm] = useState(0);
+  const [timelineZoom,setTimelineZoom] = useState(1);
+  const [trackState,setTrackState] = useState({videoVisible:true,videoLocked:false,audioMuted:false,audioLocked:false});
   const [isMobile,setIsMobile] = useState(false);
   useEffect(()=>{const update=()=>setIsMobile(window.innerWidth<768);update();window.addEventListener("resize",update);return()=>window.removeEventListener("resize",update)},[]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -106,6 +112,32 @@ function NexusVLab() {
   const draggingPlayhead = useRef(false);
 
   useEffect(()=>{ void requestNexusPersistentStorage(); void listNexusProjects().then(setProjects).catch(()=>undefined); },[]);
+  useEffect(()=>{
+    if(!file) return;
+    let cancelled=false;
+    const analyze=async()=>{
+      try{
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx) return;
+        const ctx=new AudioCtx();
+        const buffer=await ctx.decodeAudioData(await file.arrayBuffer());
+        if(cancelled){await ctx.close();return;}
+        const channel=buffer.getChannelData(0);
+        const bars=180, step=Math.max(1,Math.floor(channel.length/bars));
+        setWaveform(Array.from({length:bars},(_,i)=>{let sum=0,count=0;for(let j=i*step;j<Math.min(channel.length,(i+1)*step);j+=Math.max(1,Math.floor(step/48))){sum+=Math.abs(channel[j]??0);count++;}return Math.min(1,(sum/Math.max(1,count))*3.2)}));
+        const hop=Math.max(256,Math.floor(buffer.sampleRate*0.025)), frame=Math.max(hop*2,Math.floor(buffer.sampleRate*0.05));
+        const energy:number[]=[];
+        for(let i=0;i+frame<channel.length;i+=hop){let sum=0,count=0;for(let j=i;j<i+frame;j+=8){const v=channel[j]??0;sum+=v*v;count++;}energy.push(Math.sqrt(sum/Math.max(1,count)));}
+        const sorted=[...energy].sort((a,b)=>a-b), threshold=(sorted[Math.floor(sorted.length*.65)]??0)*1.45, raw:number[]=[];
+        for(let i=2;i<energy.length-2;i++){const e=energy[i]??0;if(e>threshold&&e>=(energy[i-1]??0)&&e>=(energy[i+1]??0)&&e>=(energy[i-2]??0)*.92&&e>=(energy[i+2]??0)*.92)raw.push(i*hop/buffer.sampleRate);}
+        const peaks:number[]=[]; for(const t of raw){if(!peaks.length||t-peaks[peaks.length-1]!>.24)peaks.push(t);else{const last=peaks[peaks.length-1]!,li=Math.round(last*buffer.sampleRate/hop),ni=Math.round(t*buffer.sampleRate/hop);if((energy[ni]??0)>(energy[li]??0))peaks[peaks.length-1]=t;}}
+        const intervals=peaks.slice(1).map((t,i)=>t-(peaks[i]??t)).filter(x=>x>.25&&x<1.5), median=intervals.length?[...intervals].sort((a,b)=>a-b)[Math.floor(intervals.length/2)]!:0, detected=median?Math.round(60/median):0;
+        setBpm(detected>=55&&detected<=190?detected:0); setBeatMarkers(peaks.map((time,i)=>({id:crypto.randomUUID(),time,strength:i%4===0?"strong":"beat",label:i%4===0?"BAR":"BEAT"})));
+        await ctx.close();
+      }catch{setWaveform(Array.from({length:180},(_,i)=>.25+.2*Math.abs(Math.sin(i*.37))));setBeatMarkers([]);setBpm(0);}
+    }; void analyze(); return()=>{cancelled=true};
+  },[file]);
+
   useEffect(()=>{
     if(!src||!duration||!Number.isFinite(duration)) return;
     let cancelled=false;
@@ -167,7 +199,7 @@ function NexusVLab() {
     if(next.size>MAX)return setError("NEXUS V LAB supports files up to 650 MB.");
     if(src)URL.revokeObjectURL(src);
     const url=URL.createObjectURL(next);
-    setFile(next);setSrc(url);setOutput(null);setError("");setPlayhead(0);setClips([{id:crypto.randomUUID(),name:next.name,start:0,end:100,sourceStart:0,sourceEnd:100,color:"#9a6574"}]);setActiveClip(null);
+    setFile(next);setSrc(url);setOutput(null);setError("");setPlayhead(0);setBeatMarkers([]);setWaveform([]);setBpm(0);setClips([{id:crypto.randomUUID(),name:next.name,start:0,end:100,sourceStart:0,sourceEnd:100,color:"#9a6574"}]);setActiveClip(null);
   };
   const openProject=async(id:string)=>{
     const {getNexusProject}=await import("@/lib/nexus-storage");
@@ -187,6 +219,11 @@ function NexusVLab() {
     const b={...active,id:crypto.randomUUID(),start:cutTimeline,sourceStart:cutSource};
     setClips(c=>c.flatMap(x=>x.id===active.id?[a,b]:[x]));setActiveClip(b.id);
   };
+  const addManualBeat=()=>{const time=playhead/100*duration;setBeatMarkers(m=>[...m,{id:crypto.randomUUID(),time,strength:"beat",label:"MARK"}].sort((a,b)=>a.time-b.time));};
+  const clearBeatMarkers=()=>setBeatMarkers([]);
+  const autoBeatMarkers=()=>{setSubTool("Auto Beat Markers");if(!beatMarkers.length)setError("No strong beat peaks were detected. Add a marker manually or use a music track with clearer transients.");};
+  const deleteClip=()=>{if(!activeClip)return;setClips(c=>{const n=c.filter(x=>x.id!==activeClip);setActiveClip(n[0]?.id??null);return n;});};
+  const duplicateClip=()=>{const s=clips.find(c=>c.id===activeClip);if(!s)return;const w=s.end-s.start,start=Math.min(100-w,s.end+1),copy={...s,id:crypto.randomUUID(),start,end:start+w};setClips(c=>[...c,copy].sort((a,b)=>a.start-b.start));setActiveClip(copy.id);};
   const resetAdjustments=()=>setAdjustment({exposure:0,brightness:0,contrast:0,saturation:0,vibrance:0,temperature:0,tint:0,highlights:0,shadows:0,whites:0,blacks:0,clarity:0,texture:0,dehaze:0,sharpness:0,fade:0,vignette:0,grain:0,red:0,green:0,blue:0,structure:0,lift:0,gamma:0,gain:0,midtones:0});
   const addKeyframe=()=>{
     const t=playhead/100*duration;
@@ -317,7 +354,7 @@ function NexusVLab() {
         </aside>
       </div>
 
-      <div className="nx-timeline-shell rounded-t-xl overflow-hidden"><Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),sourceStart:0,sourceEnd:100,color:"#9a6574"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} split={split} duration={duration} sceneThumbs={sceneThumbs} />
+      <div className="nx-timeline-shell rounded-t-xl overflow-hidden"><Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),sourceStart:0,sourceEnd:100,color:"#9a6574"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} split={split} deleteClip={deleteClip} duplicateClip={duplicateClip} duration={duration} sceneThumbs={sceneThumbs} beatMarkers={beatMarkers} setBeatMarkers={setBeatMarkers} waveform={waveform} bpm={bpm} addManualBeat={addManualBeat} autoBeatMarkers={autoBeatMarkers} clearBeatMarkers={clearBeatMarkers} zoom={timelineZoom} setZoom={setTimelineZoom} trackState={trackState} setTrackState={setTrackState} effectStack={effectStack} keyframes={keyframes} speedRamp={speedRamp} />
       </div>
     </div>
     {exportOpen&&<ExportCenter platform={exportPlatform} setPlatform={setExportPlatform} quality={exportQuality} setQuality={setExportQuality} shield={qualityShield} setShield={setQualityShield} duration={duration} targetFps={targetFps} onClose={()=>setExportOpen(false)} onExport={()=>{setExportOpen(false);void process("export")}}/>}
@@ -554,125 +591,26 @@ function ExportCenter({platform,setPlatform,quality,setQuality,shield,setShield,
   const profiles:any={TIKTOK:["1080x1920","H.264","9:16"],YOUTUBE:["3840x2160","H.264","16:9"],INSTAGRAM:["1080x1920","H.264","9:16"],X:["1920x1080","H.264","16:9"],CUSTOM:["SOURCE","H.264","SOURCE"]}; const p=profiles[platform]||profiles.CUSTOM;
   return <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4"><div className="w-full max-w-xl rounded-2xl border border-[#737981]/[.18] bg-[#0b0407] shadow-2xl"><div className="p-4 border-b border-white/[.08] flex items-center"><div><b className="text-[9px] tracking-[.18em]">NEXUS EXPORT CENTER</b><p className="text-[6px] text-[#7f858d]">PLATFORM DELIVERY + QUALITY SHIELD</p></div><button data-nx-ghost="true" onClick={onClose} className="ml-auto text-xl">x</button></div><div className="p-4 grid grid-cols-2 gap-3"><div><p className="text-[7px] tracking-[.15em]">PLATFORM</p><div className="grid grid-cols-2 gap-1 mt-2">{Object.keys(profiles).map(x=><button key={x} onClick={()=>setPlatform(x)} className={"rounded px-2 py-2 text-[6px] "+(platform===x?"ring-1 ring-white":"")}>{x}</button>)}</div><p className="text-[7px] tracking-[.15em] mt-4">QUALITY</p><div className="grid grid-cols-3 gap-1 mt-2">{["MAXIMUM","BALANCED","SMALLER"].map(x=><button key={x} onClick={()=>setQuality(x)} className={"rounded py-2 text-[6px] "+(quality===x?"ring-1 ring-white":"")}>{x}</button>)}</div></div><div className="rounded-lg border border-white/[.08] p-3"><div className="flex justify-between"><b className="text-[7px]">QUALITY SHIELD</b><button onClick={()=>setShield(!shield)} className="rounded px-2 py-1 text-[6px]">{shield?"ON":"OFF"}</button></div><div className="grid grid-cols-2 gap-1 mt-3 text-[6px]"><span className="bg-[#11060a] p-2">PROFILE<br/><b>{p[0]}</b></span><span className="bg-[#11060a] p-2">ENCODE<br/><b>{p[1]}</b></span><span className="bg-[#11060a] p-2">ASPECT<br/><b>{p[2]}</b></span><span className="bg-[#11060a] p-2">FPS<br/><b>{targetFps}</b></span></div><p className="mt-3 text-[6px] leading-4 text-[#7f858d]">NEXUS prepares compatible H.264/yuv420p delivery with fast-start. Platforms can still recompress uploads.</p></div></div><div className="p-4 flex justify-end gap-2"><button data-nx-ghost="true" onClick={onClose} className="text-[7px]">CANCEL</button><button onClick={onExport} className="rounded px-4 py-2 text-[7px] font-black">EXPORT {platform}</button></div></div></div>;
 }
-function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,split,duration,sceneThumbs}:{onMediaDrop:(x:number)=>void;timelineRef:any;clips:Clip[];setClips:Dispatch<SetStateAction<Clip[]>>;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;split:()=>void;duration:number;sceneThumbs:string[]}) {
-  const drag=useRef<{kind:"move"|"trimL"|"trimR";id:string;startX:number;start:number;end:number}|null>(null);
-  const playheadDrag=useRef(false);
-
-  useEffect(()=>{
-    const mv=(e:PointerEvent)=>{
-      const d=drag.current;
-      if(!d||!timelineRef.current)return;
-      const r=timelineRef.current.getBoundingClientRect();
-      const delta=(e.clientX-d.startX)/r.width*100;
-      setClips(current=>current.map(c=>{
-        if(c.id!==d.id)return c;
-        if(d.kind==="trimL"){
-          const ns=Math.max(0,Math.min(d.end-.5,d.start+delta));
-          const sourceDelta=ns-d.start;
-          return {...c,start:ns,sourceStart:Math.max(0,Math.min(c.sourceEnd-.5,c.sourceStart+sourceDelta))};
-        }
-        if(d.kind==="trimR"){
-          const ne=Math.min(100,Math.max(d.start+.5,d.end+delta));
-          const sourceDelta=ne-d.end;
-          return {...c,end:ne,sourceEnd:Math.min(100,Math.max(c.sourceStart+.5,c.sourceEnd+sourceDelta))};
-        }
-        const w=d.end-d.start;
-        const ns=Math.max(0,Math.min(100-w,d.start+delta));
-        return {...c,start:ns,end:ns+w};
-      }));
-    };
-    const up=()=>{drag.current=null;};
-    window.addEventListener("pointermove",mv);
-    window.addEventListener("pointerup",up);
-    return()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)};
-  },[timelineRef,setClips]);
-
-  const begin=(kind:"move"|"trimL"|"trimR",c:Clip,e:React.PointerEvent)=>{
-    e.stopPropagation();
-    e.preventDefault();
-    setActiveClip(c.id);
-    // Selecting/moving a clip always brings the playhead to that clip's start.
-    if(kind==="move") seek(c.start);
-    drag.current={kind,id:c.id,startX:e.clientX,start:c.start,end:c.end};
-  };
-
-  const playheadFromPointer=(clientX:number)=>{
-    if(!timelineRef.current)return;
-    const r=timelineRef.current.getBoundingClientRect();
-    const x=Math.max(0,Math.min(r.width,clientX-r.left));
-    const raw=(x/r.width)*100;
-    const selected=clips.find(c=>c.id===activeClip) ?? clips[0];
-    // The playhead belongs to the selected clip and can never leave it.
-    const min=selected?.start ?? 0;
-    const max=selected?.end ?? 100;
-    seek(Math.max(min,Math.min(max,raw)));
-  };
-
-  return <div className="bg-[#050204] border-t border-[#737981]/[.12] min-h-0">
-    <div ref={timelineRef} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onMediaDrop(e.clientX)}} className="relative h-[157px] overflow-hidden select-none">
-      <div className="absolute left-0 right-0 top-0 h-7 border-b border-[#737981]/[.10] bg-[#0b0307] flex items-center">
-        <div className="w-9 shrink-0 text-center text-[5px] text-[#9da3aa]/[.35]">TIME</div>
-        <div className="relative flex-1 h-full">
-          {[0,10,20,30,40,50,60,70,80,90,100].map(p=><span key={p} className="absolute top-2 text-[6px] text-[#d7d0cc]/[.58]" style={{left:`${p}%`}}>{(duration*p/100).toFixed(1)}s</span>)}
-        </div>
-        <div className="absolute right-2 top-1 flex items-center gap-1"><button data-nx-ghost="true" onClick={split} className="px-2 py-1 text-[7px] text-[#eee4dd]/[.82] hover:text-white">SPLIT</button></div>
+function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,split,deleteClip,duplicateClip,duration,sceneThumbs,beatMarkers,setBeatMarkers,waveform,bpm,addManualBeat,autoBeatMarkers,clearBeatMarkers,zoom,setZoom,trackState,setTrackState,effectStack,keyframes,speedRamp}:{onMediaDrop:(x:number)=>void;timelineRef:RefObject<HTMLDivElement|null>;clips:Clip[];setClips:Dispatch<SetStateAction<Clip[]>>;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;split:()=>void;deleteClip:()=>void;duplicateClip:()=>void;duration:number;sceneThumbs:string[];beatMarkers:BeatMarker[];setBeatMarkers:Dispatch<SetStateAction<BeatMarker[]>>;waveform:number[];bpm:number;addManualBeat:()=>void;autoBeatMarkers:()=>void;clearBeatMarkers:()=>void;zoom:number;setZoom:(x:number)=>void;trackState:{videoVisible:boolean;videoLocked:boolean;audioMuted:boolean;audioLocked:boolean};setTrackState:Dispatch<SetStateAction<{videoVisible:boolean;videoLocked:boolean;audioMuted:boolean;audioLocked:boolean}>>;effectStack:EffectLayer[];keyframes:{time:number;value:number}[];speedRamp:SpeedPoint[]}) {
+  const drag=useRef<{kind:"move"|"trimL"|"trimR";id:string;startX:number;start:number;end:number}|null>(null); const playheadDrag=useRef(false);
+  useEffect(()=>{const mv=(e:PointerEvent)=>{const d=drag.current;if(!d||!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect(),delta=e.clientX-d.startX;const pct=delta/r.width*100;setClips(cs=>cs.map(c=>{if(c.id!==d.id)return c;if(d.kind==="trimL"){const ns=Math.max(0,Math.min(d.end-.5,d.start+pct)),sd=ns-d.start;return {...c,start:ns,sourceStart:Math.max(0,Math.min(c.sourceEnd-.5,c.sourceStart+sd))};}if(d.kind==="trimR"){const ne=Math.min(100,Math.max(d.start+.5,d.end+pct)),sd=ne-d.end;return {...c,end:ne,sourceEnd:Math.min(100,Math.max(c.sourceStart+.5,c.sourceEnd+sd))};}const w=d.end-d.start,ns=Math.max(0,Math.min(100-w,d.start+pct));return {...c,start:ns,end:ns+w};}));};const up=()=>{drag.current=null};window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)}},[timelineRef,setClips]);
+  const begin=(kind:"move"|"trimL"|"trimR",c:Clip,e:React.PointerEvent)=>{e.preventDefault();e.stopPropagation();setActiveClip(c.id);drag.current={kind,id:c.id,startX:e.clientX,start:c.start,end:c.end};};
+  const pos=(x:number)=>{if(!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect();seek(Math.max(0,Math.min(100,(x-r.left)/r.width*100)));};
+  const addMarkerAt=(x:number)=>{if(!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect(),time=Math.max(0,Math.min(duration,(x-r.left)/r.width*duration));setBeatMarkers(m=>[...m,{id:crypto.randomUUID(),time,strength:"beat",label:"MARK"}].sort((a,b)=>a.time-b.time));};
+  const marker=(m:BeatMarker)=><button key={m.id} data-nx-ghost="true" title={m.label??"Beat"} onClick={e=>{e.stopPropagation();seek(m.time/Math.max(.001,duration)*100)}} className="absolute top-0 z-30 -translate-x-1/2" style={{left:`${m.time/Math.max(.001,duration)*100}%`}}><span className={`block w-0.5 h-3 ${m.strength==="strong"?"bg-[#eee4d9]":"bg-[#9a6574]"}`}/><span className="text-[4px] text-[#cfc7c2]">{m.strength==="strong"?"◆":"•"}</span></button>;
+  const btn=(label:string,fn:()=>void)=><button data-nx-ghost="true" onClick={fn} className="rounded px-2 py-1 text-[6px] text-[#bfc4ca] hover:text-white">{label}</button>;
+  return <div className="bg-[#050204] border-t border-white/[.10] min-h-0">
+    <div className="h-8 flex items-center justify-between px-2 border-b border-white/[.08] bg-[#0b0307]"><div className="flex items-center gap-1"><span className="text-[6px] font-black tracking-[.16em]">TIMELINE</span><span className="text-[5px] text-[#7f858d]">{bpm?bpm+" BPM":"AUDIO READY"}</span>{btn("AUTO BEAT",autoBeatMarkers)}{btn("+ BEAT",addManualBeat)}{btn("CLEAR",clearBeatMarkers)}</div><div className="flex items-center gap-1">{btn("−",()=>setZoom(Math.max(.75,zoom-.25)))}<span className="text-[5px]">{Math.round(zoom*100)}%</span>{btn("+",()=>setZoom(Math.min(2.5,zoom+.25)))}{btn("SPLIT",split)}{btn("DUP",duplicateClip)}{btn("DELETE",deleteClip)}</div></div>
+    <div ref={timelineRef} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onMediaDrop(e.clientX)}} className="relative h-[197px] overflow-x-auto overflow-y-hidden nx-scroll select-none">
+      <div className="relative h-full" style={{width:`${Math.max(100,zoom*100)}%`}}>
+        <div className="absolute inset-x-0 top-0 h-6 border-b border-white/[.08] bg-[#0b0307]">{[0,10,20,30,40,50,60,70,80,90,100].map(p=><span key={p} className="absolute top-1 text-[5px] text-[#d7d0cc]/[.58]" style={{left:`${p}%`}}>{(duration*p/100).toFixed(2)}s</span>)}</div>
+        <div className="absolute inset-x-0 top-6 h-5 border-b border-white/[.06] bg-[#080306]"><div className="absolute left-0 top-0 w-10 text-[5px] text-center py-1">MARK</div><div className="absolute left-10 right-0 top-0 h-full" onDoubleClick={e=>addMarkerAt(e.clientX)}>{beatMarkers.map(marker)}</div></div>
+        <div className="absolute inset-x-0 top-11 h-8 flex border-b border-white/[.08]"><div className="w-10 shrink-0 border-r border-white/[.10] flex items-center justify-center gap-1"><button data-nx-ghost="true" onClick={()=>setTrackState(s=>({...s,videoVisible:!s.videoVisible}))}>{trackState.videoVisible?"◉":"○"}</button><span className="text-[5px] font-black">V1</span></div><div className="relative flex-1 overflow-hidden opacity-50">{sceneThumbs.map((s,i)=><img key={i} src={s} alt="" className="h-full flex-1 min-w-0 object-cover" />)}</div></div>
+        <div className="absolute inset-x-0 top-[91px] h-[70px] flex border-b border-white/[.08] bg-[#070306]"><div className="w-10 shrink-0 border-r border-white/[.10] flex flex-col items-center justify-center"><span className="text-[5px] font-black">V1</span><button data-nx-ghost="true" onClick={()=>setTrackState(s=>({...s,videoLocked:!s.videoLocked}))} className="text-[5px]">{trackState.videoLocked?"🔒":"🔓"}</button></div><div className="relative flex-1" onPointerDown={e=>{if((e.target as HTMLElement).closest(".nx-clip,.nx-handle"))return;pos(e.clientX)}}>{clips.map(c=><div key={c.id} className={`nx-clip absolute top-2 bottom-2 rounded-md overflow-hidden border cursor-grab ${activeClip===c.id?"border-[#eee4dd] ring-1 ring-[#9a6574]/60":"border-[#737981]/20"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"30"}} onPointerDown={e=>begin("move",c,e)}><div className="absolute inset-0 flex pointer-events-none">{sceneThumbs.length?sceneThumbs.map((s,i)=><img key={i} src={s} alt="" className="h-full flex-1 min-w-0 object-cover opacity-65"/>):<div className="w-full h-full bg-[#241019]"/>}</div><div className="relative z-10 flex justify-between"><span className="truncate px-2 py-1 text-[6px] font-black bg-[#11060a]/75 max-w-[70%]">{c.name}</span><span className="m-1 px-1 rounded bg-black/60 text-[5px]">{((c.end-c.start)/100*duration).toFixed(2)}s</span></div>{activeClip===c.id&&<><div className="nx-handle absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize bg-[#9a6574]/80 z-20" onPointerDown={e=>begin("trimL",c,e)}/><div className="nx-handle absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize bg-[#9a6574]/70 z-20" onPointerDown={e=>begin("trimR",c,e)}/></>}</div>)}{clips.slice(0,-1).map((c,i)=>{const n=clips[i+1];return n&&Math.abs(c.end-n.start)<=.8?<button key={c.id+"tr"} data-nx-ghost="true" title="Transition" className="absolute z-30 top-7 -translate-x-1/2 rounded bg-[#9a6574] text-[#16070b] px-1 text-[4px]" style={{left:`${n.start}%`}}>TR</button>:null})}</div></div>
+        <div className="absolute inset-x-0 top-[161px] h-9 flex border-b border-white/[.08] bg-[#070306]"><div className="w-10 shrink-0 border-r border-white/[.10] flex items-center justify-center gap-1"><button data-nx-ghost="true" onClick={()=>setTrackState(s=>({...s,audioMuted:!s.audioMuted}))}>{trackState.audioMuted?"🔇":"🔊"}</button><span className="text-[5px] font-black">A1</span></div><div className="relative flex-1 overflow-hidden">{waveform.map((v,i)=><span key={i} className="absolute bottom-0 w-[.45%] min-w-[1px] rounded-t bg-[#9a6574]/55" style={{left:`${i/waveform.length*100}%`,height:`${Math.max(3,v*28)}px`}}/>)}{!waveform.length&&<span className="absolute inset-2 rounded bg-[#11060a]"/>}</div></div>
+        <div className="absolute inset-x-0 top-[170px] h-7 flex bg-[#080306]"><div className="w-10 shrink-0 border-r border-white/[.10] text-[5px] flex items-center justify-center">FX</div><div className="relative flex-1">{effectStack.map((e,i)=><span key={e.id} className="absolute top-1 px-1 rounded bg-[#9a6574]/45 text-[4px]" style={{left:`${Math.min(96,i*8)}%`}}>{effectNames[e.effect]??e.effect}</span>)}{keyframes.map(k=><span key={k.time} className="absolute bottom-1 w-1.5 h-1.5 rotate-45 bg-[#eee4dd]" style={{left:`${k.time/Math.max(.001,duration)*100}%`}}/>)}{speedRamp.map(p=><span key={p.position} className="absolute bottom-1 w-1 h-1 rounded-full bg-[#9a6574]" style={{left:`${p.position*100}%`}}/>)}</div></div>
+        <div className="absolute top-0 bottom-0 w-px bg-[#e1d4d8] z-40 pointer-events-none" style={{left:`${playhead}%`}}/><button data-nx-ghost="true" aria-label="Move playhead" className="absolute top-0 bottom-0 w-7 -ml-3.5 cursor-ew-resize z-50 bg-transparent" style={{left:`${playhead}%`}} onPointerDown={e=>{e.preventDefault();e.stopPropagation();playheadDrag.current=true;pos(e.clientX)}} onPointerMove={e=>{if(playheadDrag.current)pos(e.clientX)}} onPointerUp={()=>{playheadDrag.current=false}} onPointerCancel={()=>{playheadDrag.current=false}}/>
       </div>
-
-      <div className="absolute left-0 right-0 top-7 bottom-0">
-        <div className="h-7 flex border-b border-[#737981]/[.10] bg-[#080306]"><div className="w-9 shrink-0 border-r border-[#737981]/[.16] flex items-center justify-center text-[5px] font-black text-[#d7d0cc]/[.35]">SCENE</div><div className="relative flex-1 flex">{sceneThumbs.length?sceneThumbs.map((thumb,i)=><div key={i} className="flex-1 min-w-0 relative overflow-hidden border-r border-[#737981]/[.12]"><img src={thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60"/><span className="relative z-10 px-1 text-[5px] font-bold text-white/80 bg-black/40">SC {String(i+1).padStart(2,"0")}</span></div>):<div className="flex-1 flex items-center px-2 text-[6px] text-[#7f858d]">SCENE ANALYSIS · IMPORTED FOOTAGE</div>}</div></div>
-      <div className="h-12 flex border-b border-[#737981]/[.10]">
-          <div className="w-9 shrink-0 border-r border-[#737981]/[.16] flex items-end justify-center pb-1 text-[5px] font-black text-[#d7d0cc]/[.35]">V1</div>
-          <div
-            className="relative flex-1"
-            onPointerDown={e=>{
-              if((e.target as HTMLElement).closest(".nx-clip,.nx-handle"))return;
-              playheadFromPointer(e.clientX);
-            }}
-          >
-            {clips.map(c=><div key={c.id} className={`nx-clip absolute top-2 bottom-2 rounded border overflow-hidden cursor-grab active:cursor-grabbing ${activeClip===c.id?"border-[#9a6574]/80":"border-[#737981]/[.16]"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"22"}} onPointerDown={e=>begin("move",c,e)}>
-              <div className="absolute inset-0 flex pointer-events-none">{sceneThumbs.map((s,i)=><img key={i} src={s} alt="" className="h-full flex-1 min-w-0 object-cover opacity-55"/>)}</div>
-              <span className="relative z-10 block w-fit max-w-full truncate px-2 py-1 text-[7px] font-bold text-[#f0e8e2] bg-[#11060a]/70">{c.name}</span>
-              {activeClip===c.id&&<>
-                <div className="nx-handle absolute left-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-[#9a6574]/75 hover:bg-[#c08a98] z-20" onPointerDown={e=>begin("trimL",c,e)}/>
-                <div className="nx-handle absolute right-0 top-0 bottom-0 w-2.5 cursor-ew-resize bg-[#9a6574]/55 hover:bg-[#c08a98] z-20" onPointerDown={e=>begin("trimR",c,e)}/>
-              </>}
-            </div>)}
-          </div>
-        </div>
-        <div className="h-10 flex border-b border-[#737981]/[.10]">
-          <div className="w-9 shrink-0 border-r border-[#737981]/[.16] flex items-end justify-center pb-1 text-[5px] font-black text-[#d7d0cc]/[.35]">A1</div>
-          <div className="flex-1 relative"><div className="absolute inset-2 rounded bg-[#11060a]/40 border border-[#737981]/[.16]"><div className="mt-5 h-px bg-[#9a6574]/25"/></div></div>
-        </div>
-        <div className="h-10 flex"><div className="w-9 shrink-0 border-r border-[#737981]/[.16] flex items-end justify-center pb-1 text-[5px] font-black text-[#d7d0cc]/[.35]">FX</div><div className="flex-1 border-dashed border-[#737981]/[.10]"/></div>
-      </div>
-
-      <div className="absolute top-0 bottom-0 w-px bg-[#c9aab3] z-30 pointer-events-none" style={{left:`${playhead}%`}}>
-        <div className="absolute -left-1.5 top-0 h-3 w-3 rounded-b bg-[#9a6574] shadow-[0_2px_10px_rgba(255,122,0,.55)]"/>
-      </div>
-
-      <button
-        data-nx-ghost="true"
-        aria-label="Move playhead"
-        className="absolute top-0 bottom-0 w-7 -ml-3.5 cursor-ew-resize z-40 bg-transparent touch-none"
-        style={{left:`${playhead}%`}}
-        onPointerDown={e=>{
-          e.preventDefault();
-          e.stopPropagation();
-          playheadDrag.current=true;
-          e.currentTarget.setPointerCapture?.(e.pointerId);
-          playheadFromPointer(e.clientX);
-        }}
-        onPointerMove={e=>{
-          if(!playheadDrag.current)return;
-          e.preventDefault();
-          playheadFromPointer(e.clientX);
-        }}
-        onPointerUp={e=>{
-          playheadDrag.current=false;
-          e.currentTarget.releasePointerCapture?.(e.pointerId);
-        }}
-        onPointerCancel={()=>{playheadDrag.current=false}}
-      />
     </div>
   </div>;
 }
