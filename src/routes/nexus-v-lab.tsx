@@ -8,7 +8,7 @@ import {
   RotateCcw, ScanSearch, Scissors, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Split,
   Square, Sticker, Trash2, Type, Undo2, Redo2, FileInput, Volume2, VolumeX, Wand2, WandSparkles, X
 } from "lucide-react";
-import type { SpeedPoint } from "@/lib/nexus-render-v2";
+import type { SpeedPoint } from "@/lib/nexus-render-v2";\nimport { NexusEditorDashboard } from "@/components/nexus-editor-dashboard";
 import { listNexusProjects, requestNexusPersistentStorage, type NexusProject } from "@/lib/nexus-storage";
 
 export const Route = createFileRoute("/nexus-v-lab")({
@@ -284,7 +284,7 @@ function NexusVLab() {
   };
 
   if(!file)return <Landing projects={projects} onPick={()=>fileRef.current?.click()} onOpen={openProject} fileRef={fileRef} onChoose={chooseFile}/>;
-  if(isMobile) return <MobileEditor file={file} src={src} output={output} videoRef={videoRef} duration={duration} setDuration={setDuration} playhead={playhead} setPlayhead={setPlayhead} seek={seek} playing={playing} setPlaying={setPlaying} muted={muted} setMuted={setMuted} split={split} tool={tool} setTool={setTool} effect={effect} setEffect={selectEffect} effectStack={effectStack} updateEffectLayer={updateEffectLayer} removeEffectLayer={removeEffectLayer} speed={speed} setSpeed={setSpeed} volume={volume} setVolume={setVolume} adjustment={adjustment} setAdjustment={setAdjustment} text={text} setText={setText} keyframes={keyframes} addKeyframe={addKeyframe} setKeyframes={setKeyframes} processing={processing} progress={progress} process={process}/>;
+  return <NexusEditorDashboard p={{file,src,output,videoRef,duration,setDuration,playhead,setPlayhead,seek,playing,setPlaying,muted,setMuted,tool,subTool,setTool,setSubTool,clips,setClips,activeClip,setActiveClip,effect,setEffect:selectEffect,effectStack,updateEffectLayer,removeEffectLayer,speed,setSpeed,speedRamp,updateRamp,volume,setVolume,pan,setPan,bass,setBass,treble,setTreble,adjustment,setAdjustment,resetAdjustments,text,setText,mask,setMask,maskFeather,setMaskFeather,blendMode,setBlendMode,chromaKey,setChromaKey,chromaColor,setChromaColor,scale,setScale,posX,setPosX,posY,setPosY,rotation,setRotation,scaleX,setScaleX,scaleY,setScaleY,opacity,setOpacity,keyframes,addKeyframe,setKeyframes,selectedProperty,setSelectedProperty,waveform,beatMarkers,addManualBeat,autoBeatMarkers,clearBeatMarkers,targetFps,setTargetFps,enhance,setEnhance,compression,setCompression,processing,progress,process,error,setError,split,deleteClip,duplicateClip,cutRange,rippleDelete,trimToPlayhead,reverseClip,freezeFrame,markIn,markOut,rangeStart,rangeEnd,mediaCollapsed,setMediaCollapsed,fileRef}}/>;
 
   const visualStyle={
     opacity:opacity/100,
