@@ -442,9 +442,9 @@ function MobileEditor(p:any){
     ["FILTERS","Filters",Palette],["ADJUST","Adjust",SlidersHorizontal],["TEXT","Text",Type],["STICKERS","Stickers",Sticker],
     ["EFFECTS","Effects",Wand2],["TRANSITIONS","Trans",ArrowLeftRight],["AUDIO","Audio",Music2],["GRAPH","Graph",SlidersHorizontal]
   ] as const;
-  const =["Smooth","Fast","Ease In","Ease Out","Ease In-Out","Bounce"];
+  const beginner=["Smooth","Fast","Ease In","Ease Out","Ease In-Out","Bounce"];
   const alight=["Linear","Bezier","Overshoot","Elastic","Spring","Custom"];
-  const presets=graphStyle===""?:alight;
+  const presets=graphStyle===""?beginner:alight;
   const applyPreset=(name:string)=>{
     setGraphPreset(name);
     const t=p.duration||1;
@@ -462,14 +462,14 @@ function MobileEditor(p:any){
       "Spring":[{time:0,value:100},{time:t*.35,value:150},{time:t*.6,value:108},{time:t,value:130}],
       "Custom":[{time:0,value:100},{time:t,value:130}]
     };
-    p.setKeyframes(shapes[name]??shapes["Custom"]);
+    p.setKeyframes((shapes[name]??shapes["Custom"]).map(k=>({...k,property:p.selectedProperty??"scale"})));
   };
   const onGraphPointer=(e:React.PointerEvent)=>{
     if(dragIndex===null||!graphRef.current)return;
     const r=graphRef.current.getBoundingClientRect();
     const time=Math.max(0,Math.min(p.duration,((e.clientX-r.left)/r.width)*p.duration));
     const value=Math.max(50,Math.min(200,200-((e.clientY-r.top)/r.height)*150));
-    p.setKeyframes(p.keyframes.map((k:any,i:number)=>i===dragIndex?{time,value}:k).sort((a:any,b:any)=>a.time-b.time));
+    p.setKeyframes(p.keyframes.map((k:any,i:number)=>i===dragIndex?{...k,time,value}:k).sort((a:any,b:any)=>a.time-b.time));
   };
   const graph=panel==="GRAPH"?(
     <div className="absolute inset-0 z-50 bg-[#080306] flex flex-col nx-mobile-editor">
@@ -642,7 +642,7 @@ function GraphEditor({keyframes,add,duration,setKeyframes}:{keyframes:{time:numb
 }
 function GraphWorkspace({keyframes,duration,add,setKeyframes,playhead}:{keyframes:{time:number;value:number;property:string}[];duration:number;add:()=>void;setKeyframes:(k:{time:number;value:number;property:string}[])=>void;playhead:number}){
   const ref=useRef<HTMLDivElement>(null); const drag=useRef<number|null>(null); const [ease,setEase]=useState("EASE IN OUT");
-  useEffect(()=>{const move=(e:PointerEvent)=>{if(drag.current===null||!ref.current)return;const r=ref.current.getBoundingClientRect();const time=Math.max(0,Math.min(duration,((e.clientX-r.left)/r.width)*duration));const value=Math.max(50,Math.min(200,200-((e.clientY-r.top)/r.height)*150));setKeyframes(keyframes.map((k,i)=>i===drag.current?{time,value}:k).sort((a,b)=>a.time-b.time))};const up=()=>{drag.current=null};window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up)}},[duration,keyframes,setKeyframes]);
+  useEffect(()=>{const move=(e:PointerEvent)=>{if(drag.current===null||!ref.current)return;const r=ref.current.getBoundingClientRect();const time=Math.max(0,Math.min(duration,((e.clientX-r.left)/r.width)*duration));const value=Math.max(50,Math.min(200,200-((e.clientY-r.top)/r.height)*150));setKeyframes(keyframes.map((k,i)=>i===drag.current?{...k,time,value}:k).sort((a,b)=>a.time-b.time))};const up=()=>{drag.current=null};window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up)}},[duration,keyframes,setKeyframes]);
   const pts=keyframes.map((k,i)=>({i,x:k.time/Math.max(.001,duration)*100,y:100-(k.value-50)/150*80})); const path=pts.map((p,i)=>(i?"L":"M")+" "+p.x+" "+p.y).join(" ");
   return <div className="h-full flex flex-col"><div className="flex items-center gap-2 mb-2"><b className="text-[7px] tracking-[.16em]">DESKTOP GRAPH EDITOR</b><span className="text-[6px] text-[#7f858d]">SCALE PROPERTY</span><button onClick={add} className="ml-auto rounded px-2 py-1 text-[6px]">+ KEYFRAME</button></div><div className="flex-1 min-h-0 flex gap-2"><div ref={ref} className="relative flex-1 rounded-lg border border-[#737981]/[.12] bg-[#030204] nx-grid"><svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">{pts.length>1&&<path d={path} fill="none" stroke="#b58b98" strokeWidth="1.2" vectorEffect="non-scaling-stroke"/>}{pts.map(p=><circle key={p.i} cx={p.x} cy={p.y} r="2" fill="#ded6cf" stroke="#9a6574" strokeWidth=".8" onPointerDown={e=>{e.stopPropagation();drag.current=p.i}}/> )}</svg><span className="absolute left-2 bottom-1 text-[6px] text-[#7f858d]">PLAYHEAD {(duration*playhead/100).toFixed(2)}s</span></div><div className="w-28 rounded-lg border border-[#737981]/[.12] bg-[#0b0407] p-2"><p className="text-[6px] tracking-[.14em]">EASING</p>{["LINEAR","EASE IN","EASE OUT","EASE IN OUT","BEZIER","HOLD"].map(x=><button key={x} data-nx-ghost="true" onClick={()=>setEase(x)} className={"block w-full text-left mt-1 px-2 py-1 text-[6px] "+(ease===x?"bg-[#241019] text-white":"text-[#8e949c]")}>{x}</button>)}</div></div></div>;
 }
