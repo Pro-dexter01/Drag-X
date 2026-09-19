@@ -160,23 +160,21 @@ function buildVisualFilters(o: NexusRenderOptions) {
   const gain = Number(o.gain || 0);
   const midtones = Number(o.midtones || 0);
 
-  if (exposure || b || c || s || vibrance) filters.push(`eq=brightness=${(b + exposure * 0.55) / 100}:contrast=${1 + c / 100}:saturation=${1 + s / 100}:gamma=${1 + vibrance / 500}`);
+  // Stable color pipeline: map editor controls to FFmpeg filters with bounded values.
+  const eqBrightness = clamp((b + exposure * 0.55 + midtones * 0.08) / 100, -1, 1);
+  const eqContrast = clamp(1 + (c + structure * 0.12 + clarity * 0.08 + dehaze * 0.08) / 100, 0.1, 3);
+  const eqSaturation = clamp(1 + (s + vibrance * 0.35 + texture * 0.08) / 100, 0, 3);
+  const eqGamma = clamp(1 - gamma / 200, 0.1, 10);
+  if (eqBrightness || c || s || vibrance || midtones || gamma || structure || clarity || texture || dehaze) filters.push(`eq=brightness=${eqBrightness}:contrast=${eqContrast}:saturation=${eqSaturation}:gamma=${eqGamma}`);
   if (h) filters.push(`hue=h=${h}`);
-  if (temperature || tint) filters.push(`colorbalance=rs=${clamp(temperature / 200, -1, 1)}:gs=${clamp(tint / 250, -1, 1)}:bs=${clamp(-temperature / 200, -1, 1)}`);
-  if (whites || blacks) filters.push(`curves=all='0/${clamp(-blacks / 250, 0, 0.18)} ${clamp(0.75 - whites / 500, 0.55, 0.9)}/${clamp(0.75 + whites / 350, 0.6, 1)} 1/${clamp(1 + whites / 400, 0.82, 1)}'`);
-  if (red || green || blue) filters.push(`colorchannelmixer=rr=${1 + red / 100}:gg=${1 + green / 100}:bb=${1 + blue / 100}`);
-  if (lift || gamma || gain || midtones) filters.push(`colorlevels=rimin=${clamp(0.0 - lift / 500, 0, 0.25)}:gimin=${clamp(0.0 - lift / 500, 0, 0.25)}:bimin=${clamp(0.0 - lift / 500, 0, 0.25)}:romin=${clamp(0.0 + gain / 500, 0, 0.25)}:gomin=${clamp(0.0 + gain / 500, 0, 0.25)}:bomin=${clamp(0.0 + gain / 500, 0, 0.25)}`);
-  if (shadows || highlights) {
-    filters.push(`curves=all='0/0 ${clamp(0.25 + shadows / 400, 0.05, 0.45)}/${clamp(0.25 + shadows / 300, 0.05, 0.65)} ${clamp(0.75 - highlights / 400, 0.55, 0.95)}/${clamp(0.75 - highlights / 300, 0.35, 0.95)} 1/1'`);
-  }
-  if (structure) { filters.push(`unsharp=7:7:${clamp(structure / 75, 0, 2.2)}`); filters.push(`eq=contrast=${1 + clamp(structure / 500, 0, 0.22)}`); }
-  if (clarity) filters.push(`unsharp=5:5:${clamp(clarity / 100, 0, 1.5)}`);
-  if (texture) filters.push(`unsharp=3:3:${clamp(texture / 120, 0, 1.2)}`);
-  if (dehaze) filters.push(`eq=contrast=${1 + clamp(dehaze / 180, -0.5, 0.8)}:brightness=${clamp(dehaze / 1200, -0.2, 0.2)}`);
-  if (sharpness) filters.push(`unsharp=5:5:${clamp(sharpness / 80, 0, 1.8)}`);
-  if (fade) filters.push(`eq=contrast=${1 - fade / 180}:brightness=${fade / 700}`);
+  if (temperature || tint) filters.push(`colorbalance=rs=${clamp(temperature / 100, -1, 1)}:gs=${clamp(tint / 120, -1, 1)}:bs=${clamp(-temperature / 100, -1, 1)}`);
+  if (whites || blacks) { const black = clamp(-blacks / 100, -0.8, 0.8); const white = clamp(1 - whites / 100, 0.2, 1); filters.push(`colorlevels=rimin=${black}:gimin=${black}:bimin=${black}:rimax=${white}:gimax=${white}:bimax=${white}`); }
+  if (red || green || blue) filters.push(`colorchannelmixer=rr=${clamp(1 + red / 100, 0, 2)}:gg=${clamp(1 + green / 100, 0, 2)}:bb=${clamp(1 + blue / 100, 0, 2)}`);
+  if (lift || gain || shadows || highlights) filters.push(`colorbalance=rs=${clamp((lift + shadows) / 180, -1, 1)}:gs=${clamp((lift + shadows) / 220, -1, 1)}:bs=${clamp((lift + shadows) / 260, -1, 1)}:rh=${clamp((gain + highlights) / 180, -1, 1)}:gh=${clamp((gain + highlights) / 220, -1, 1)}:bh=${clamp((gain + highlights) / 260, -1, 1)}`);
+  if (fade) filters.push(`eq=contrast=${clamp(1 - fade / 180, 0.2, 2)}:brightness=${clamp(fade / 700, 0, 0.3)}`);
   if (vignette) filters.push(`vignette=PI/${clamp(4 - vignette / 25, 1, 4)}`);
   if (grain) filters.push(`noise=alls=${clamp(grain / 3, 0, 32)}:allf=t+u`);
+  if (sharpness) filters.push(`unsharp=5:5:${clamp(sharpness / 80, 0, 1.8)}`);
   if (o.blur) filters.push(`gblur=sigma=${clamp(Number(o.blur), 0, 20)}`);
   if (o.flipX || o.mirrorX) filters.push("hflip");
   if (o.flipY || o.mirrorY) filters.push("vflip");
