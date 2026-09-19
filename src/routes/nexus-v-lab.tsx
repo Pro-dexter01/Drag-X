@@ -240,38 +240,43 @@ function NexusVLab() {
       .nx-button-surface:hover{filter:brightness(1.07);transform:translateY(-1px)}
       .nx-button-surface:active{filter:brightness(.91);transform:translateY(1px) scale(.985)}
       @keyframes nxshake{0%,100%{translate:0}50%{translate:3px -2px}} .nx-shake{animation:nxshake .12s infinite}
-      /* NEXUS editor redesign: distinct desktop chrome + touch-first mobile workspace. */
-      .nx-desktop-shell{background:radial-gradient(circle at 50% 0%,rgba(78,27,45,.18),transparent 38%),#050204}
-      .nx-desktop-toolbar{background:linear-gradient(180deg,#14070d,#0a0306);border-color:rgba(207,190,195,.12)!important}
-      .nx-panel-title{font-size:7px;letter-spacing:.18em;font-weight:900;color:#d7d0d3}
-      .nx-inspector-rail{box-shadow:inset 1px 0 0 rgba(238,228,217,.025),-14px 0 36px rgba(0,0,0,.16)}
-      .nx-section-card{background:linear-gradient(180deg,rgba(28,11,18,.92),rgba(10,4,7,.96));border:1px solid rgba(202,191,196,.11);border-radius:10px}
-      .nx-metal-line{height:1px;background:linear-gradient(90deg,transparent,rgba(229,222,224,.32),transparent)}
-      .nx-auto-edit{background:linear-gradient(135deg,#d8d2d0,#9e8a91 48%,#5d3d49);color:#20181b;border:1px solid rgba(239,232,229,.55);box-shadow:0 8px 24px rgba(70,25,43,.32),inset 0 1px 0 rgba(255,255,255,.65)}
+      /* NEXUS premium editor chrome — fintech precision + professional post-production. */
+      .nx-desktop-shell{background:radial-gradient(900px 520px at 50% -12%,rgba(139,65,88,.22),transparent 62%),radial-gradient(520px 420px at 96% 55%,rgba(54,76,96,.12),transparent 70%),#060709}
+      .nx-desktop-toolbar{background:linear-gradient(180deg,#111419,#090b0f);border-color:rgba(225,232,238,.10)!important;box-shadow:0 1px 0 rgba(255,255,255,.025),0 12px 35px rgba(0,0,0,.24)}
+      .nx-panel-title{font-size:7px;letter-spacing:.18em;font-weight:900;color:#e6ebef}
+      .nx-inspector-rail{background:linear-gradient(180deg,#0d1014,#080a0d);box-shadow:inset 1px 0 0 rgba(231,237,242,.06),-18px 0 42px rgba(0,0,0,.28)}
+      .nx-section-card{background:linear-gradient(180deg,rgba(20,24,29,.96),rgba(10,12,15,.98));border:1px solid rgba(225,232,238,.10);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.24)}
+      .nx-metal-line{height:1px;background:linear-gradient(90deg,transparent,rgba(214,222,229,.24),transparent)}
+      .nx-auto-edit{background:linear-gradient(135deg,#f1eee9,#b7a8ac 48%,#6e4b59);color:#171a1d;border:1px solid rgba(245,241,235,.55);box-shadow:0 10px 30px rgba(88,38,57,.30),inset 0 1px 0 rgba(255,255,255,.65)}
       .nx-auto-edit:hover{filter:brightness(1.08);transform:translateY(-1px)}
-      .nx-mobile-toolbar{background:linear-gradient(180deg,#12070c,#080306)}
-      .nx-mobile-tool{min-width:62px;height:58px;border:1px solid rgba(219,209,213,.07);background:rgba(25,10,16,.72);border-radius:12px}
-      .nx-mobile-tool-active{background:linear-gradient(180deg,#3a1828,#1c0a12);border-color:rgba(218,178,190,.42);box-shadow:0 6px 18px rgba(77,23,47,.3)}
-      .nx-mobile-sheet{background:linear-gradient(180deg,#180910,#0b0407 72%);border:1px solid rgba(218,205,211,.13);box-shadow:0 -20px 55px rgba(0,0,0,.58)}
-      .nx-graph-grid{background-image:linear-gradient(rgba(196,182,190,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(196,182,190,.08) 1px,transparent 1px);background-size:24px 24px}
+      .nx-mobile-toolbar{background:linear-gradient(180deg,#101318,#080a0d);box-shadow:0 -10px 30px rgba(0,0,0,.22)}
+      .nx-mobile-tool{min-width:64px;height:58px;border:1px solid rgba(224,231,236,.08);background:linear-gradient(180deg,rgba(24,29,34,.94),rgba(13,16,20,.94));border-radius:13px}
+      .nx-mobile-tool-active{background:linear-gradient(180deg,#47202f,#21121a);border-color:rgba(231,204,214,.45);box-shadow:0 7px 22px rgba(80,30,50,.34)}
+      .nx-mobile-sheet{background:linear-gradient(180deg,#171b20,#090b0e 72%);border:1px solid rgba(224,231,236,.12);box-shadow:0 -20px 55px rgba(0,0,0,.64)}
+      .nx-graph-grid{background-image:linear-gradient(rgba(210,220,228,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(210,220,228,.07) 1px,transparent 1px);background-size:24px 24px}
+      .nx-fintech-card{background:linear-gradient(145deg,rgba(24,29,35,.94),rgba(12,15,19,.98));border:1px solid rgba(225,232,238,.10);box-shadow:0 10px 30px rgba(0,0,0,.22)}
+      .nx-kpi{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+      .nx-viewer-shell{background:radial-gradient(ellipse at center,rgba(42,49,58,.24),transparent 62%),#07090c;border:1px solid rgba(224,231,236,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.025),0 18px 50px rgba(0,0,0,.22)}
+      .nx-timeline-shell{background:linear-gradient(180deg,#0c0f13,#07090c);border-top:1px solid rgba(224,231,236,.10);box-shadow:0 -14px 36px rgba(0,0,0,.22)}
+      .nx-timeline-ruler{background:linear-gradient(180deg,rgba(255,255,255,.025),transparent)}
       @media(max-width:767px){
         .nx-mobile-editor{font-family:Inter,system-ui,sans-serif}
-        .nx-mobile-preview{background:radial-gradient(circle at 50% 50%,#241019,#090407 72%)}
-        .nx-mobile-timeline{background:#070306;border-top:1px solid rgba(214,199,205,.1)}
+        .nx-mobile-preview{background:radial-gradient(circle at 50% 50%,#242a31,#080a0d 72%)}
+        .nx-mobile-timeline{background:#07090c;border-top:1px solid rgba(224,231,236,.10)}
       }
     `}</style>
-    <header className="h-[44px] shrink-0 border-b border-[#737981]/[.12] bg-[#0a0306] nx-desktop-toolbar">
-      <div className="h-9 flex items-center gap-4 px-3">
-        <div className="flex items-center gap-2 shrink-0"><div className="h-7 w-7 rounded-md bg-[#3a3335] border border-[#737981]/25 flex items-center justify-center"><Film className="h-3.5 w-3.5"/></div><b className="text-[10px] tracking-[.18em]">NEXUS</b></div>
+    <header className="h-[52px] shrink-0 border-b border-[#737981]/[.12] bg-[#0a0306] nx-desktop-toolbar">
+      <div className="h-full flex items-center gap-4 px-4">
+        <div className="flex items-center gap-3 shrink-0"><div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[#eee9e4] via-[#9b8790] to-[#4e2b39] border border-white/20 flex items-center justify-center shadow-lg"><Film className="h-4 w-4 text-[#17191c]"/></div><div><b className="text-[11px] tracking-[.2em]">NEXUS</b><p className="text-[5px] tracking-[.22em] text-[#9da5ad]/60">CREATIVE FINANCE FOR YOUR FOOTAGE</p></div></div>
         <nav className="flex items-center gap-4 text-[8px] text-[#c7cbd1]/[.68]">
           {["File","Edit","Clip","Timeline","Layer","View","Window","Help"].map(x=><button key={x} data-nx-ghost="true" className="text-[#d7d0cc]/[.72] hover:text-[#f0e8e2]">{x}</button>)}
         </nav>
-        <div className="ml-auto flex items-center gap-2 text-[7px] text-[#9da2a9]/[.55]"><span>LOCAL PROJECT</span><button data-nx-ghost="true" className="px-2 py-1 rounded border border-[#737981]/[.16] text-[#d7d0cc]">100%</button><button onClick={()=>setExportOpen(true)} className="rounded-md border border-[#b8aeb3]/[.55] bg-[linear-gradient(180deg,#c8c9ca,#85878b)] px-3 py-1.5 font-black text-[#171318] shadow-[0_5px_16px_rgba(0,0,0,.32),inset_0_1px_0_rgba(255,255,255,.38)] hover:brightness-110">EXPORT</button><a href="/tools" className="h-7 w-7 rounded-md border border-[#737981]/[.16] flex items-center justify-center"><X className="h-3.5 w-3.5"/></a></div>
+        <div className="ml-auto flex items-center gap-3 text-[7px] text-[#9da2a9]/[.65]"><span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-emerald-300/15 bg-emerald-300/[.04] px-2 py-1 text-emerald-200/70">● LOCAL ENGINE</span><span>LOCAL PROJECT</span><button data-nx-ghost="true" className="px-2 py-1 rounded border border-[#737981]/[.16] text-[#d7d0cc]">100%</button><button onClick={()=>setExportOpen(true)} className="rounded-md border border-[#b8aeb3]/[.55] bg-[linear-gradient(180deg,#c8c9ca,#85878b)] px-3 py-1.5 font-black text-[#171318] shadow-[0_5px_16px_rgba(0,0,0,.32),inset_0_1px_0_rgba(255,255,255,.38)] hover:brightness-110">EXPORT</button><a href="/tools" className="h-7 w-7 rounded-md border border-[#737981]/[.16] flex items-center justify-center"><X className="h-3.5 w-3.5"/></a></div>
       </div>
       
     </header>
 
-    <div className="h-[calc(100vh-44px)] min-h-0 grid grid-rows-[minmax(0,1fr)_210px]">
+    <div className="h-[calc(100vh-52px)] min-h-0 grid grid-rows-[minmax(0,1fr)_228px]">
       <div className="min-h-0 grid grid-cols-[170px_minmax(0,1fr)_300px] max-lg:grid-cols-[1fr]">
         {!mediaCollapsed && <aside className="w-[150px] border-r border-[#737981]/[.14] bg-[#080306] p-3 max-lg:hidden">
           <div className="flex items-center justify-between mb-3"><span className="text-[8px] font-black tracking-[.2em] text-[#bfc4ca]/[.58]">MEDIA POOL</span><button onClick={()=>setMediaCollapsed(true)}><Menu className="h-4 w-4 text-[#bfc4ca]/[.58]"/></button></div>
@@ -280,20 +285,20 @@ function NexusVLab() {
         </aside>}
         {mediaCollapsed && <button onClick={()=>setMediaCollapsed(false)} className="absolute left-2 top-20 z-30 h-8 w-8 rounded-lg bg-[#090407] border border-[#737981]/[.16] flex items-center justify-center max-lg:hidden"><Menu className="h-4 w-4"/></button>}
 
-        <section className="min-w-0 min-h-0 bg-[#050204] flex flex-col">
-          <div className="h-7 shrink-0 border-b border-[#737981]/[.16] flex items-center justify-between px-4 text-[6px] text-[#969ca4]/[.55]"><span>{tool} / {subTool.toUpperCase()}</span><span>FIT · 100% · {Math.round(duration)}s</span></div>
-          <div className="flex-1 min-h-0 flex items-center justify-center bg-[#090407] px-3 py-2 relative">
+        <section className="min-w-0 min-h-0 bg-[#07090c] flex flex-col p-2 gap-2">
+          <div className="h-8 shrink-0 rounded-lg border border-[#737981]/[.10] bg-[#0b0e12] flex items-center justify-between px-3 text-[6px] text-[#969ca4]/[.65]"><span>{tool} / {subTool.toUpperCase()}</span><span>FIT · 100% · {Math.round(duration)}s</span></div>
+          <div className="flex-1 min-h-0 flex items-center justify-center nx-viewer-shell px-5 py-4 relative">
             <video ref={videoRef} src={output??src??undefined} muted={muted} className={`max-h-full max-w-full object-contain ${effect==="SHAKE"?"nx-shake":""}`} style={visualStyle} onLoadedMetadata={e=>setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>setPlayhead(duration?e.currentTarget.currentTime/duration*100:0)} onEnded={()=>setPlaying(false)}/>{(tool==="GRAPH"||tool==="KEYFRAMES")&&<div className="absolute left-3 right-3 bottom-2 h-[190px] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><GraphWorkspace keyframes={keyframes} duration={duration} add={addKeyframe} setKeyframes={setKeyframes} playhead={playhead}/></div>}{(tool==="COLOR"||tool==="ADJUST")&&<div className="absolute left-3 bottom-2 w-[430px] max-w-[calc(100%-24px)] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><div className="text-[7px] font-black tracking-[.16em] mb-2">LIVE COLOR LAB</div><ColorScopes videoRef={videoRef}/></div>}
             {text&&<div className="absolute pointer-events-none text-4xl font-black drop-shadow-[0_0_20px_rgba(255,255,255,.25)]">{text}</div>}
             
           </div>
-          <div className="h-10 shrink-0 border-y border-[#737981]/[.16] bg-[#050204] flex items-center justify-center gap-2">
+          <div className="h-11 shrink-0 rounded-lg border border-[#737981]/[.10] bg-[#0b0e12] flex items-center justify-center gap-3">
             <button onClick={()=>{if(videoRef.current){if(videoRef.current.paused){void videoRef.current.play();setPlaying(true)}else{videoRef.current.pause();setPlaying(false)}}}} className="h-7 w-7 rounded-md bg-[#3a3335] border border-[#737981]/25 flex items-center justify-center">{playing?<Pause className="h-3.5 w-3.5"/>:<Play className="h-3.5 w-3.5"/>}</button>
             <button onClick={()=>setMuted(v=>!v)} className="h-7 w-7 rounded-md bg-[#3a3335] border border-[#737981]/25 flex items-center justify-center">{muted?<VolumeX className="h-3.5 w-3.5"/>:<Volume2 className="h-3.5 w-3.5"/>}</button>
             <button onClick={()=>setPlayhead(0)} className="h-7 px-2 rounded-md bg-[#3a3335] border border-[#737981]/25 text-[7px]">00:00</button>
             <span className="text-[8px] text-[#bfc4ca]/[.58]">{duration?(duration*playhead/100).toFixed(2):"0.00"}s</span>
           </div>
-          <ToolDock tool={tool} setTool={setTool} level={editingLevel} setLevel={setEditingLevel} autoEditOpen={autoEditOpen} setAutoEditOpen={setAutoEditOpen}/>
+          <div className="rounded-xl border border-[#737981]/[.10] bg-[#0b0e12] overflow-hidden shadow-lg"><ToolDock tool={tool} setTool={setTool} level={editingLevel} setLevel={setEditingLevel} autoEditOpen={autoEditOpen} setAutoEditOpen={setAutoEditOpen}/></div>
         </section>
 
         <aside className="min-w-0 border-l border-[#737981]/[.18] bg-[#090407] flex flex-col overflow-hidden nx-inspector-rail"><div className="h-11 shrink-0 border-b border-[#737981]/[.14] bg-[#0d0509] px-3 flex items-center justify-between"><div><p className="text-[8px] font-black tracking-[.2em] text-[#eee4dd]">INSPECTOR</p><p className="text-[6px] tracking-[.12em] text-[#969ca4]/[.55] mt-1">{tool} · {subTool}</p></div><span className="rounded border border-[#737981]/[.14] px-1.5 py-1 text-[5px] tracking-[.14em] text-[#9da2a9]/[.48]">CONTEXT</span></div><div className="flex-1 min-h-0 p-3 overflow-y-auto nx-scroll">{processing&&<RenderBattery progress={progress} mode={tool==="ENHANCE"?"ENHANCING":"RENDERING"}/>} {!processing&&output&&<div className="mb-3 rounded-lg border border-[#737981]/[.16] bg-[#160b10]/20 px-3 py-2 text-[7px] text-[#9da2a9]/[.55]">PROCESS COMPLETE · READY</div>}<Inspector src={src} tool={tool} subTool={subTool} setSubTool={setSubTool}
@@ -311,7 +316,8 @@ function NexusVLab() {
         </aside>
       </div>
 
-      <Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),sourceStart:0,sourceEnd:100,color:"#9a6574"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} split={split} duration={duration} sceneThumbs={sceneThumbs} />
+      <div className="nx-timeline-shell rounded-t-xl overflow-hidden"><Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),sourceStart:0,sourceEnd:100,color:"#9a6574"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} split={split} duration={duration} sceneThumbs={sceneThumbs} />
+      </div>
     </div>
     {exportOpen&&<ExportCenter platform={exportPlatform} setPlatform={setExportPlatform} quality={exportQuality} setQuality={setExportQuality} shield={qualityShield} setShield={setQualityShield} duration={duration} targetFps={targetFps} onClose={()=>setExportOpen(false)} onExport={()=>{setExportOpen(false);void process("export")}}/>}
     {autoEditOpen&&<div className="fixed left-1/2 bottom-[270px] -translate-x-1/2 z-50 w-[360px] nx-section-card p-4 shadow-2xl">
