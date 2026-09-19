@@ -88,7 +88,7 @@ function NexusVLab() {
   const [chromaSimilarity,setChromaSimilarity] = useState(0.28);
   const [chromaBlend,setChromaBlend] = useState(0.08);
   const [backgroundRemoved,setBackgroundRemoved] = useState(false);
-  const [keyframes,setKeyframes] = useState<{time:number;value:number}[]>([]);
+  const [keyframes,setKeyframes] = useState<{time:number;value:number;property:string}[]>([]);
   const [processing,setProcessing] = useState(false);
   const [progress,setProgress] = useState(0);
   const [error,setError] = useState("");
@@ -104,6 +104,9 @@ function NexusVLab() {
   const [bpm,setBpm] = useState(0);
   const [timelineZoom,setTimelineZoom] = useState(1);
   const [trackState,setTrackState] = useState({videoVisible:true,videoLocked:false,audioMuted:false,audioLocked:false});
+  const [rangeStart,setRangeStart] = useState<number|null>(null);
+  const [rangeEnd,setRangeEnd] = useState<number|null>(null);
+  const [selectedProperty,setSelectedProperty] = useState("scale");
   const [isMobile,setIsMobile] = useState(false);
   useEffect(()=>{const update=()=>setIsMobile(window.innerWidth<768);update();window.addEventListener("resize",update);return()=>window.removeEventListener("resize",update)},[]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -174,24 +177,24 @@ function NexusVLab() {
   },[duration]);
 
   const active = clips.find(c=>c.id===activeClip) ?? clips[0];
-  const currentAnimatedScale = useMemo(()=>{
-    if(!keyframes.length) return scale;
+  const animatedValue=(property:string,fallback:number)=>{
+    const points=keyframes.filter(k=>k.property===property).sort((a,b)=>a.time-b.time);
+    if(!points.length)return fallback;
     const t=playhead/100*duration;
-    const sorted=[...keyframes].sort((a,b)=>a.time-b.time);
-    const first=sorted[0],last=sorted[sorted.length-1];
-    if(!first||!last) return scale;
-    if(t<=first.time) return first.value;
-    if(t>=last.time) return last.value;
-    for(let i=1;i<sorted.length;i++){
-      const a=sorted[i-1],b=sorted[i];
-      if(!a||!b) continue;
-      if(t<=b.time){
-        const q=(t-a.time)/Math.max(.001,b.time-a.time);
-        return a.value+(b.value-a.value)*q;
-      }
-    }
-    return scale;
-  },[keyframes,playhead,duration,scale]);
+    const first=points[0],last=points[points.length-1];
+    if(!first||!last)return fallback;
+    if(t<=first.time)return first.value;
+    if(t>=last.time)return last.value;
+    for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];if(!a||!b)continue;if(t<=b.time){const q=(t-a.time)/Math.max(.001,b.time-a.time);return a.value+(b.value-a.value)*q;}}
+    return fallback;
+  };
+  const currentAnimatedScale=animatedValue("scale",scale);
+  const currentAnimatedOpacity=animatedValue("opacity",opacity);
+  const currentAnimatedBlur=animatedValue("blur",blur);
+  const currentAnimatedRotation=animatedValue("rotation",rotation);
+  const currentAnimatedPosX=animatedValue("positionX",posX);
+  const currentAnimatedPosY=animatedValue("positionY",posY);
+  const currentAnimatedVolume=animatedValue("volume",volume);
 
   const chooseFile=(next?:File)=>{
     if(!next)return;
@@ -217,7 +220,60 @@ function NexusVLab() {
     if(cutTimeline<=active.start+.5||cutTimeline>=active.end-.5)return;
     const a={...active,id:crypto.randomUUID(),end:cutTimeline,sourceEnd:cutSource};
     const b={...active,id:crypto.randomUUID(),start:cutTimeline,sourceStart:cutSource};
-    setClips(c=>c.flatMap(x=>x.id===active.id?[a,b]:[x]));setActiveClip(b.id);
+    setClips(cs=>cs.flatMap(x=>x.id===active.id?[a,b]:[x]).sort((x,y)=>x.start-y.start));setActiveClip(b.id);
+  };
+  const markIn=()=>setRangeStart(playhead);
+  const markOut=()=>setRangeEnd(playhead);
+  const normalizedRange=()=>{
+    if(rangeStart===null||rangeEnd===null)return null;
+    return rangeStart<=rangeEnd?[rangeStart,rangeEnd]:[rangeEnd,rangeStart];
+  };
+  const cutRange=()=>{
+    if(!active)return;
+    const r=normalizedRange();
+    if(!r){setError("Set MARK IN and MARK OUT before using CUT.");return;}
+    const [rs,re]=r;
+    const s=Math.max(active.start,rs), e=Math.min(active.end,re);
+    if(e-s<.5)return;
+    const span=active.end-active.start, srcSpan=active.sourceEnd-active.sourceStart;
+    const leftRatio=(s-active.start)/Math.max(.001,span), rightRatio=(e-active.start)/Math.max(.001,span);
+    const left=s>active.start+.01?{...active,id:crypto.randomUUID(),end:s,sourceEnd:active.sourceStart+srcSpan*leftRatio}:null;
+    const right=e<active.end-.01?{...active,id:crypto.randomUUID(),start:e,sourceStart:active.sourceStart+srcSpan*rightRatio}:null;
+    setClips(cs=>cs.flatMap(x=>x.id===active.id?[...(left?[left]:[]),...(right?[right]:[])]:[x]).sort((a,b)=>a.start-b.start));
+    setActiveClip(right?.id??left?.id??null);
+  };
+  const rippleDelete=()=>{
+    const r=normalizedRange();
+    if(r){
+      const [rs,re]=r, gap=re-rs;
+      if(gap<.01)return;
+      setClips(cs=>cs.flatMap(c=>{
+        if(c.end<=rs)return [c];
+        if(c.start>=re)return [{...c,start:c.start-gap,end:c.end-gap}];
+        const span=c.end-c.start, srcSpan=c.sourceEnd-c.sourceStart;
+        const pieces:Clip[]=[];
+        if(c.start<rs){const ratio=(rs-c.start)/Math.max(.001,span);pieces.push({...c,id:crypto.randomUUID(),end:rs,sourceEnd:c.sourceStart+srcSpan*ratio});}
+        if(c.end>re){const ratio=(re-c.start)/Math.max(.001,span);pieces.push({...c,id:crypto.randomUUID(),start:rs,end:c.end-gap,sourceStart:c.sourceStart+srcSpan*ratio});}
+        return pieces;
+      }).sort((a,b)=>a.start-b.start));
+      setRangeStart(null);setRangeEnd(null);setPlayhead(Math.min(100,rs));
+      return;
+    }
+    if(!active)return;
+    const width=active.end-active.start;
+    setClips(cs=>cs.filter(c=>c.id!==active.id).map(c=>c.start>active.end?{...c,start:c.start-width,end:c.end-width}:c).sort((a,b)=>a.start-b.start));
+    setActiveClip(null);
+  };
+  const trimToPlayhead=(side:"start"|"end")=>{
+    if(!active)return;
+    if(playhead<=active.start||playhead>=active.end){setError("Place the playhead inside the selected clip to trim.");return;}
+    const span=active.end-active.start, srcSpan=active.sourceEnd-active.sourceStart, ratio=(playhead-active.start)/Math.max(.001,span);
+    setClips(cs=>cs.map(c=>{
+      if(c.id!==active.id)return c;
+      return side==="start"
+        ? {...c,start:playhead,sourceStart:c.sourceStart+srcSpan*ratio}
+        : {...c,end:playhead,sourceEnd:c.sourceStart+srcSpan*ratio};
+    }));
   };
   const addManualBeat=()=>{const time=playhead/100*duration;setBeatMarkers(m=>[...m,{id:crypto.randomUUID(),time,strength:"beat",label:"MARK"}].sort((a,b)=>a.time-b.time));};
   const clearBeatMarkers=()=>setBeatMarkers([]);
@@ -230,7 +286,8 @@ function NexusVLab() {
   const resetAdjustments=()=>setAdjustment({exposure:0,brightness:0,contrast:0,saturation:0,vibrance:0,temperature:0,tint:0,highlights:0,shadows:0,whites:0,blacks:0,clarity:0,texture:0,dehaze:0,sharpness:0,fade:0,vignette:0,grain:0,red:0,green:0,blue:0,structure:0,lift:0,gamma:0,gain:0,midtones:0});
   const addKeyframe=()=>{
     const t=playhead/100*duration;
-    setKeyframes(k=>[...k.filter(x=>Math.abs(x.time-t)>.03),{time:t,value:scale}].sort((a,b)=>a.time-b.time));
+    const value = selectedProperty==="scale"?scale:selectedProperty==="opacity"?opacity:selectedProperty==="blur"?blur:selectedProperty==="rotation"?rotation:selectedProperty==="positionX"?posX:selectedProperty==="positionY"?posY:selectedProperty==="volume"?volume:scale;
+    setKeyframes(k=>[...k.filter(x=>!(x.property===selectedProperty&&Math.abs(x.time-t)>.03?false:false)),{time:t,value,property:selectedProperty}].filter((x,i,a)=>a.findIndex(y=>y.property===x.property&&Math.abs(y.time-x.time)<.03)===i).sort((a,b)=>a.time-b.time));
   };
   const updateRamp=(index:number,patch:Partial<SpeedPoint>)=>setSpeedRamp(r=>r.map((p,i)=>i===index?{...p,...patch}:p));
   const selectEffect=(next:Effect)=>{setEffect(next);if(next!=="NONE")setEffectStack(current=>current.some(x=>x.effect===next)?current:[...current,{id:crypto.randomUUID(),effect:next,enabled:true,opacity:100}]);};
@@ -244,7 +301,7 @@ function NexusVLab() {
       const renderCompression=mode==="enhance"?compression:(exportQuality==="MAXIMUM"?"HIGH_QUALITY":exportQuality==="SMALLER"?"SOCIAL":compression);
       const blob=await renderNexusVideoV2(file,{
         trimStart:active?.sourceStart??0,trimEnd:active?.sourceEnd??100,speed:active?.speed??speed,speedRamp:tool==="SPEED"?speedRamp:[],reverse:active?.reverse??false,freezeAt:active?.freezeAt,freezeDuration:active?.freezeDuration,
-        volume,muted,pan,bass,treble,compress,audioFadeIn,audioFadeOut,normalizeAudio,opacity,blur,blendMode,maskType:mask,maskFeather,effect:chromaKey?"CHROMA":effect,effects:effectStack.filter(x=>x.enabled).map(x=>({effect:x.effect,enabled:x.enabled,opacity:x.opacity})),chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,scaleX,scaleY,positionX:posX,positionY:posY,rotation,flipX,flipY,skew,upscale:mode==="enhance"?upscale:100,
+        volume:currentAnimatedVolume,muted,pan,bass,treble,compress,audioFadeIn,audioFadeOut,normalizeAudio,opacity:currentAnimatedOpacity,blur:currentAnimatedBlur,blendMode,maskType:mask,maskFeather,effect:chromaKey?"CHROMA":effect,effects:effectStack.filter(x=>x.enabled).map(x=>({effect:x.effect,enabled:x.enabled,opacity:x.opacity})),chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,scaleX,scaleY,positionX:currentAnimatedPosX,positionY:currentAnimatedPosY,rotation:currentAnimatedRotation,flipX,flipY,skew,upscale:mode==="enhance"?upscale:100,
         targetFps,interpolation:tool==="SPEED"&&targetFps>30,enhance:mode==="enhance"||enhance,compression:renderCompression,durationSeconds:duration
       },setProgress);
       setOutput(URL.createObjectURL(blob));
@@ -357,7 +414,7 @@ function NexusVLab() {
         </aside>
       </div>
 
-      <div className="nx-timeline-shell rounded-t-xl overflow-hidden"><Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),sourceStart:0,sourceEnd:100,color:"#9a6574"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} split={split} deleteClip={deleteClip} duplicateClip={duplicateClip} reverseClip={reverseClip} freezeFrame={freezeFrame} setFreezeDuration={setFreezeDuration} duration={duration} sceneThumbs={sceneThumbs} beatMarkers={beatMarkers} setBeatMarkers={setBeatMarkers} waveform={waveform} bpm={bpm} addManualBeat={addManualBeat} autoBeatMarkers={autoBeatMarkers} clearBeatMarkers={clearBeatMarkers} zoom={timelineZoom} setZoom={setTimelineZoom} trackState={trackState} setTrackState={setTrackState} effectStack={effectStack} keyframes={keyframes} addKeyframe={addKeyframe} speedRamp={speedRamp} />
+      <div className="nx-timeline-shell rounded-t-xl overflow-hidden"><Timeline onMediaDrop={(position:number)=>{if(file&&timelineRef.current){const rect=timelineRef.current.getBoundingClientRect();const p=Math.max(0,Math.min(90,((position-rect.left)/rect.width)*100));setClips(c=>{const id=crypto.randomUUID();return [...c,{id,name:file.name,start:p,end:Math.min(100,p+20),sourceStart:0,sourceEnd:100,color:"#9a6574"}]});}}} timelineRef={timelineRef} clips={clips} setClips={setClips} activeClip={activeClip} setActiveClip={setActiveClip} playhead={playhead} seek={seek} split={split} deleteClip={deleteClip} duplicateClip={duplicateClip} reverseClip={reverseClip} freezeFrame={freezeFrame} setFreezeDuration={setFreezeDuration} duration={duration} sceneThumbs={sceneThumbs} beatMarkers={beatMarkers} setBeatMarkers={setBeatMarkers} waveform={waveform} bpm={bpm} addManualBeat={addManualBeat} autoBeatMarkers={autoBeatMarkers} clearBeatMarkers={clearBeatMarkers} zoom={timelineZoom} setZoom={setTimelineZoom} trackState={trackState} setTrackState={setTrackState} effectStack={effectStack} keyframes={keyframes} addKeyframe={addKeyframe} speedRamp={speedRamp} rangeStart={rangeStart} rangeEnd={rangeEnd} />
       </div>
     </div>
     {exportOpen&&<ExportCenter platform={exportPlatform} setPlatform={setExportPlatform} quality={exportQuality} setQuality={setExportQuality} shield={qualityShield} setShield={setQualityShield} duration={duration} targetFps={targetFps} onClose={()=>setExportOpen(false)} onExport={()=>{setExportOpen(false);void process("export")}}/>}
@@ -448,9 +505,9 @@ function ToolGlyph({tool}:{tool:Tool}){const glyphs:Record<Tool,any>={MEDIA:Imag
 function DiamondIcon({className}:{className?:string}){return <span className={className}>◇</span>;}
 function RenderBattery({progress,mode}:{progress:number;mode:string}){const pct=Math.round(Math.max(0,Math.min(1,progress))*100);return <div className="mb-3 rounded-xl border border-[#737981]/[.16] bg-[#0b0307] p-3"><div className="flex items-center justify-between mb-2"><span className="text-[7px] font-black tracking-[.18em] text-[#c7cbd1]/[.68]">{mode}</span><span className="text-[9px] font-black text-white">{pct}%</span></div><div className="flex items-center gap-1.5"><div className="flex-1 h-5 rounded-[5px] border border-white/15 p-0.5 flex gap-0.5 overflow-hidden">{Array.from({length:20}).map((_,i)=><span key={i} className={i<Math.ceil(pct/5)?"flex-1 rounded-[2px] bg-[#241019]":"flex-1 rounded-[2px] bg-[#241019]/[.06]"}/>)}</div><span className="w-1.5 h-2.5 rounded-r-sm bg-[#3a3335]/30"/></div><p className="mt-2 text-[6px] text-[#9da3aa]/[.34]">NEXUS PROCESSING</p></div>;}
 function Inspector(p:any){
-  const R=({label,value,min=-100,max=100,set}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3">{label}<div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="w-full accent-[#9da2a9]"/><span className="w-8 text-right text-[#e5e7eb]/[.72]">{Math.round(value)}</span></div></label>;
+  const R=({label,value,min=-100,max=100,set,property}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3"><div className="flex items-center justify-between"><span>{label}</span>{property&&<button type="button" title="Animate this property" onClick={()=>{p.setSelectedProperty(property);p.setTool("KEYFRAMES");p.setSubTool(label);}} className="text-[#eee4dd] text-[11px]">◇</button>}</div><div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="w-full accent-[#9da2a9]"/><span className="w-8 text-right text-[#e5e7eb]/[.72]">{Math.round(value)}</span></div></label>;
   const Btn=({children,onClick,active}:any)=><button onClick={onClick} className={`w-full rounded-lg border px-3 py-2 text-[8px] font-bold tracking-widest ${active?"border-[#9a6574]/30 bg-[#241019]/10 text-[#e5e7eb]":"border-[#737981]/[.12] bg-[#160b10]/20 text-[#e5e7eb]/[.72]"}`}>{children}</button>;
-  if(p.tool==="EDIT") return <div className="space-y-4"><p className="text-[8px] leading-5 text-[#9da2a9]/[.62]">Quick clip controls. Split, Trim and Freeze stay on the timeline.</p><R label="OPACITY" value={p.opacity??100} min={0} max={100} set={p.setOpacity}/><Btn onClick={()=>p.setSubTool("Transform")}>TRANSFORM</Btn><Btn onClick={()=>p.setSubTool("Adjustment")} active={p.subTool==="Adjustment"}>ADJUSTMENT</Btn>{p.subTool==="Transform"&&<TransformPanel p={p} advanced={false}/>} {p.subTool==="Adjustment"&&<AdjustmentPanel p={p}/>}</div>;
+  if(p.tool==="EDIT") return <div className="space-y-4"><p className="text-[8px] leading-5 text-[#9da2a9]/[.62]">Quick clip controls. Split, Trim and Freeze stay on the timeline.</p><R label="OPACITY" property="opacity" value={p.opacity??100} min={0} max={100} set={p.setOpacity}/><Btn onClick={()=>p.setSubTool("Transform")}>TRANSFORM</Btn><Btn onClick={()=>p.setSubTool("Adjustment")} active={p.subTool==="Adjustment"}>ADJUSTMENT</Btn>{p.subTool==="Transform"&&<TransformPanel p={p} advanced={false}/>} {p.subTool==="Adjustment"&&<AdjustmentPanel p={p}/>}</div>;
   if(p.tool==="TRANSFORM") return <TransformPanel p={p} advanced={true}/>;
   if(p.tool==="LAYERS") return <div className="space-y-3"><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">COMPOSITING</p><label className="block text-[8px] text-[#aeb3b9]/[.60]">BLEND MODE<select value={p.blendMode} onChange={e=>p.setBlendMode(e.target.value)} className="mt-1 w-full rounded-lg border border-[#737981]/[.16] bg-[#11060a] p-2 text-[8px] text-white"><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="darken">Darken</option><option value="lighten">Lighten</option></select></label><R label="COMPOSITE OPACITY" value={p.opacity??100} min={0} max={100} set={p.setOpacity}/><Btn onClick={()=>p.setSubTool("Track Matte")}>TRACK MATTE / ALPHA</Btn><Btn onClick={()=>p.setSubTool("Precompose")}>PRECOMPOSE / GROUP</Btn><p className="text-[7px] leading-4 text-[#969ca4]/[.55]">Blend modes and opacity render directly into the exported clip.</p></div>;
   if(p.tool==="TRACKING") return <div className="space-y-3"><p className="text-[8px] leading-5 text-[#bfc4ca]/[.58]">Advanced motion analysis workspace.</p><Btn onClick={()=>p.setSubTool("Point Track")}>POINT TRACK</Btn><Btn onClick={()=>p.setSubTool("Planar Track")}>PLANAR TRACK</Btn><Btn onClick={()=>p.setSubTool("Object Track")}>OBJECT TRACK</Btn><Btn onClick={()=>p.setSubTool("Stabilize Track")}>TRACK + STABILIZE</Btn></div>;
@@ -461,7 +518,7 @@ function Inspector(p:any){
   if(p.tool==="SPEED") return <div><R label="BASE SPEED" value={p.speed*100} min={25} max={400} set={(v:number)=>p.setSpeed(v/100)}/><p className="text-[8px] font-black tracking-[.18em] text-[#bfc4ca]/[.58] mb-2">SPEED GRAPH / VELOCITY CURVE</p><SpeedGraph ramp={p.ramp} update={p.updateRamp}/><p className="mt-2 text-[8px] text-[#bfc4ca]/[.58]">Drag graph points vertically to change velocity and horizontally to change timing. This graph is used by the render engine.</p></div>;
   if(p.tool==="GRAPH") return <GraphEditor keyframes={p.keyframes} add={p.addKeyframe} duration={p.duration} setKeyframes={p.setKeyframes}/>;
   if(p.tool==="ANIMATION") return <div><p className="text-[8px] text-[#969ca4]/[.55] mb-3">Real property keyframes. The viewer interpolates the animated scale while you scrub.</p><Btn onClick={p.addKeyframe}>◇ ADD KEYFRAME AT PLAYHEAD</Btn><div className="mt-3 space-y-2">{p.keyframes.map((k:any,i:number)=><div key={i} className="flex justify-between text-[8px] text-[#aeb3b9]/[.60]"><span>{k.time.toFixed(2)}s</span><span>{Math.round(k.value)}%</span></div>)}</div></div>;
-  if(p.tool==="AUDIO") return <div className="space-y-2"><R label="VOLUME" value={p.volume} min={0} max={200} set={p.setVolume}/><R label="PAN" value={p.pan} min={-100} max={100} set={p.setPan}/><R label="BASS" value={p.bass} min={-12} max={12} set={p.setBass}/><R label="TREBLE" value={p.treble} min={-12} max={12} set={p.setTreble}/><R label="COMPRESSOR" value={p.compress} min={0} max={100} set={p.setCompress}/><R label="FADE IN" value={p.audioFadeIn} min={0} max={10} set={p.setAudioFadeIn}/><R label="FADE OUT" value={p.audioFadeOut} min={0} max={10} set={p.setAudioFadeOut}/><Btn onClick={()=>p.setNormalizeAudio(!p.normalizeAudio)} active={p.normalizeAudio}>NORMALIZE AUDIO</Btn><Btn onClick={()=>p.setMuted(!p.muted)} active={p.muted}>{p.muted?<VolumeX className="inline h-3 w-3 mr-1"/>:<Volume2 className="inline h-3 w-3 mr-1"/>}{p.muted?"MUTED":"MUTE AUDIO"}</Btn></div>;
+  if(p.tool==="AUDIO") return <div className="space-y-2"><R label="VOLUME" property="volume" value={p.volume} min={0} max={200} set={p.setVolume}/><R label="PAN" value={p.pan} min={-100} max={100} set={p.setPan}/><R label="BASS" value={p.bass} min={-12} max={12} set={p.setBass}/><R label="TREBLE" value={p.treble} min={-12} max={12} set={p.setTreble}/><R label="COMPRESSOR" value={p.compress} min={0} max={100} set={p.setCompress}/><R label="FADE IN" value={p.audioFadeIn} min={0} max={10} set={p.setAudioFadeIn}/><R label="FADE OUT" value={p.audioFadeOut} min={0} max={10} set={p.setAudioFadeOut}/><Btn onClick={()=>p.setNormalizeAudio(!p.normalizeAudio)} active={p.normalizeAudio}>NORMALIZE AUDIO</Btn><Btn onClick={()=>p.setMuted(!p.muted)} active={p.muted}>{p.muted?<VolumeX className="inline h-3 w-3 mr-1"/>:<Volume2 className="inline h-3 w-3 mr-1"/>}{p.muted?"MUTED":"MUTE AUDIO"}</Btn></div>;
   if(p.tool==="TEXT") return <div><textarea value={p.text} onChange={e=>p.setText(e.target.value)} placeholder="Type text overlay" className="w-full h-24 rounded-lg border border-[#737981]/[.16] bg-[#11060a] p-3 text-xs outline-none"/><p className="mt-2 text-[8px] text-[#bfc4ca]/[.58]">Text is visible in the live viewer. Typography controls can be expanded without changing the core timeline.</p></div>;
   if(p.tool==="REMOVE_BG") return <div className="space-y-3"><p className="text-[8px] leading-5 text-[#bfc4ca]/[.58]">Background removal and chroma key are exposed here. Automatic subject segmentation needs a local AI segmentation model; chroma key renders through FFmpeg.</p><Btn onClick={()=>{const next=!p.backgroundRemoved;p.setBackgroundRemoved(next);p.setChromaKey(next)}} active={p.backgroundRemoved}>{p.backgroundRemoved?"BACKGROUND REMOVAL ACTIVE":"REMOVE BACKGROUND"}</Btn><Btn onClick={()=>p.setSubTool("Chroma Key")} active={p.subTool==="Chroma Key"}>CHROMA KEY</Btn>{p.subTool==="Chroma Key"&&<><label className="text-[8px] text-[#aeb3b9]/[.60]">KEY COLOR<input type="color" value={p.chromaColor} onChange={e=>p.setChromaColor(e.target.value)} className="mt-2 block w-full h-8 rounded bg-[#11060a]"/></label><R label="SIMILARITY" value={p.chromaSimilarity*100} min={0} max={100} set={(v:number)=>p.setChromaSimilarity(v/100)}/><R label="BLEND" value={p.chromaBlend*100} min={0} max={30} set={(v:number)=>p.setChromaBlend(v/100)}/><Btn onClick={()=>p.setChromaKey(!p.chromaKey)} active={p.chromaKey}>{p.chromaKey?"CHROMA KEY ON":"ENABLE CHROMA KEY"}</Btn></>}</div>;
   if(p.tool==="MASK") return <div className="space-y-2"><Btn onClick={()=>p.setMask("RECT")} active={p.mask==="RECT"}>RECTANGLE MASK</Btn><Btn onClick={()=>p.setMask("CIRCLE")} active={p.mask==="CIRCLE"}>CIRCLE MASK</Btn><Btn onClick={()=>p.setMask("NONE")} active={p.mask==="NONE"}>REMOVE MASK</Btn><R label="FEATHER" value={p.maskFeather} min={0} max={100} set={p.setMaskFeather}/></div>;
@@ -510,14 +567,14 @@ function TransformPanel({p,advanced}:{p:any;advanced:boolean}){
   const R=({label,value,min=-100,max=100,set}:any)=><label className="block text-[8px] text-[#aeb3b9]/[.60] mb-3">{label}<div className="flex items-center gap-2 mt-1"><input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="w-full accent-[#9da2a9]"/><span className="w-10 text-right text-[#e5e7eb]/[.72]">{Math.round(value)}</span></div></label>;
   return <div className="space-y-3">
     <div><p className="text-[8px] font-black tracking-[.16em] text-[#c7cbd1]">TRANSFORM {advanced?"· ADVANCED":"· QUICK"}</p><p className="mt-1 text-[7px] text-[#969ca4]/[.52]">{advanced?"Professional transform controls with keyframe-ready properties.":"Fast /InShot-style transform controls."}</p></div>
-    <R label="POSITION X" value={p.posX??0} min={-100} max={100} set={(v:number)=>p.setPosX(v)}/><R label="POSITION Y" value={p.posY??0} min={-100} max={100} set={(v:number)=>p.setPosY(v)}/>
-    <R label="SCALE / ZOOM" value={p.scale} min={50} max={300} set={p.setScale}/><R label="ROTATION" value={p.rotation??0} min={-180} max={180} set={(v:number)=>p.setRotation(v)}/>
+    <R label="POSITION X" property="positionX" value={p.posX??0} min={-100} max={100} set={(v:number)=>p.setPosX(v)}/><R label="POSITION Y" property="positionY" value={p.posY??0} min={-100} max={100} set={(v:number)=>p.setPosY(v)}/>
+    <R label="SCALE / ZOOM" value={p.scale} min={50} max={300} set={p.setScale}/><R label="ROTATION" property="rotation" value={p.rotation??0} min={-180} max={180} set={(v:number)=>p.setRotation(v)}/>
     {advanced&&<><R label="SCALE X" value={p.scaleX??100} min={25} max={300} set={(v:number)=>p.setScaleX(v)}/><R label="SCALE Y" value={p.scaleY??100} min={25} max={300} set={(v:number)=>p.setScaleY(v)}/><R label="ANCHOR X" value={p.anchorX??0} min={-100} max={100} set={(v:number)=>p.setAnchorX(v)}/><R label="ANCHOR Y" value={p.anchorY??0} min={-100} max={100} set={(v:number)=>p.setAnchorY(v)}/><R label="SKEW" value={p.skew??0} min={-45} max={45} set={(v:number)=>p.setSkew(v)}/><Btn onClick={()=>p.setSubTool("Motion Blur")} active={p.subTool==="Motion Blur"}>MOTION BLUR</Btn><Btn onClick={p.addKeyframe}>◇ ADD TRANSFORM KEYFRAME</Btn></>}
     <div className="grid grid-cols-2 gap-2"><Btn onClick={()=>p.setFlipX?.(!p.flipX)}>FLIP H</Btn><Btn onClick={()=>p.setFlipY?.(!p.flipY)}>FLIP V</Btn></div>
   </div>;
 }
 
-function GraphEditor({keyframes,add,duration,setKeyframes}:{keyframes:{time:number;value:number}[];add:()=>void;duration:number;setKeyframes:(k:{time:number;value:number}[])=>void}){
+function GraphEditor({keyframes,add,duration,setKeyframes}:{keyframes:{time:number;value:number;property:string}[];add:()=>void;duration:number;setKeyframes:(k:{time:number;value:number}[])=>void}){
   const [mode,setMode]=useState<"VALUE"|"SPEED">("VALUE");
   const drag=useRef<number|null>(null);
 
@@ -594,7 +651,7 @@ function ExportCenter({platform,setPlatform,quality,setQuality,shield,setShield,
   const profiles:any={TIKTOK:["1080x1920","H.264","9:16"],YOUTUBE:["3840x2160","H.264","16:9"],INSTAGRAM:["1080x1920","H.264","9:16"],X:["1920x1080","H.264","16:9"],CUSTOM:["SOURCE","H.264","SOURCE"]}; const p=profiles[platform]||profiles.CUSTOM;
   return <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4"><div className="w-full max-w-xl rounded-2xl border border-[#737981]/[.18] bg-[#0b0407] shadow-2xl"><div className="p-4 border-b border-white/[.08] flex items-center"><div><b className="text-[9px] tracking-[.18em]">NEXUS EXPORT CENTER</b><p className="text-[6px] text-[#7f858d]">PLATFORM DELIVERY + QUALITY SHIELD</p></div><button data-nx-ghost="true" onClick={onClose} className="ml-auto text-xl">x</button></div><div className="p-4 grid grid-cols-2 gap-3"><div><p className="text-[7px] tracking-[.15em]">PLATFORM</p><div className="grid grid-cols-2 gap-1 mt-2">{Object.keys(profiles).map(x=><button key={x} onClick={()=>setPlatform(x)} className={"rounded px-2 py-2 text-[6px] "+(platform===x?"ring-1 ring-white":"")}>{x}</button>)}</div><p className="text-[7px] tracking-[.15em] mt-4">QUALITY</p><div className="grid grid-cols-3 gap-1 mt-2">{["MAXIMUM","BALANCED","SMALLER"].map(x=><button key={x} onClick={()=>setQuality(x)} className={"rounded py-2 text-[6px] "+(quality===x?"ring-1 ring-white":"")}>{x}</button>)}</div></div><div className="rounded-lg border border-white/[.08] p-3"><div className="flex justify-between"><b className="text-[7px]">QUALITY SHIELD</b><button onClick={()=>setShield(!shield)} className="rounded px-2 py-1 text-[6px]">{shield?"ON":"OFF"}</button></div><div className="grid grid-cols-2 gap-1 mt-3 text-[6px]"><span className="bg-[#11060a] p-2">PROFILE<br/><b>{p[0]}</b></span><span className="bg-[#11060a] p-2">ENCODE<br/><b>{p[1]}</b></span><span className="bg-[#11060a] p-2">ASPECT<br/><b>{p[2]}</b></span><span className="bg-[#11060a] p-2">FPS<br/><b>{targetFps}</b></span></div><p className="mt-3 text-[6px] leading-4 text-[#7f858d]">NEXUS prepares compatible H.264/yuv420p delivery with fast-start. Platforms can still recompress uploads.</p></div></div><div className="p-4 flex justify-end gap-2"><button data-nx-ghost="true" onClick={onClose} className="text-[7px]">CANCEL</button><button onClick={onExport} className="rounded px-4 py-2 text-[7px] font-black">EXPORT {platform}</button></div></div></div>;
 }
-function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,split,deleteClip,duplicateClip,duration,sceneThumbs,beatMarkers,setBeatMarkers,waveform,bpm,addManualBeat,autoBeatMarkers,clearBeatMarkers,zoom,setZoom,trackState,setTrackState,effectStack,keyframes,speedRamp}:{onMediaDrop:(x:number)=>void;timelineRef:RefObject<HTMLDivElement|null>;clips:Clip[];setClips:Dispatch<SetStateAction<Clip[]>>;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;split:()=>void;deleteClip:()=>void;duplicateClip:()=>void;reverseClip:()=>void;freezeFrame:()=>void;setFreezeDuration:(seconds:number)=>void;duration:number;sceneThumbs:string[];beatMarkers:BeatMarker[];setBeatMarkers:Dispatch<SetStateAction<BeatMarker[]>>;waveform:number[];bpm:number;addManualBeat:()=>void;autoBeatMarkers:()=>void;clearBeatMarkers:()=>void;zoom:number;setZoom:(x:number)=>void;trackState:{videoVisible:boolean;videoLocked:boolean;audioMuted:boolean;audioLocked:boolean};setTrackState:Dispatch<SetStateAction<{videoVisible:boolean;videoLocked:boolean;audioMuted:boolean;audioLocked:boolean}>>;effectStack:EffectLayer[];keyframes:{time:number;value:number}[];addKeyframe:()=>void;speedRamp:SpeedPoint[]}) {
+function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveClip,playhead,seek,split,deleteClip,duplicateClip,cutRange,rippleDelete,trimToPlayhead,markIn,markOut,duration,sceneThumbs,beatMarkers,setBeatMarkers,waveform,bpm,addManualBeat,autoBeatMarkers,clearBeatMarkers,zoom,setZoom,trackState,setTrackState,effectStack,keyframes,speedRamp,rangeStart,rangeEnd}:{onMediaDrop:(x:number)=>void;timelineRef:RefObject<HTMLDivElement|null>;clips:Clip[];setClips:Dispatch<SetStateAction<Clip[]>>;activeClip:string|null;setActiveClip:(x:string)=>void;playhead:number;seek:(x:number)=>void;split:()=>void;deleteClip:()=>void;duplicateClip:()=>void;cutRange:()=>void;rippleDelete:()=>void;trimToPlayhead:(side:"start"|"end")=>void;markIn:()=>void;markOut:()=>void;reverseClip:()=>void;freezeFrame:()=>void;setFreezeDuration:(seconds:number)=>void;duration:number;sceneThumbs:string[];beatMarkers:BeatMarker[];setBeatMarkers:Dispatch<SetStateAction<BeatMarker[]>>;waveform:number[];bpm:number;addManualBeat:()=>void;autoBeatMarkers:()=>void;clearBeatMarkers:()=>void;zoom:number;setZoom:(x:number)=>void;trackState:{videoVisible:boolean;videoLocked:boolean;audioMuted:boolean;audioLocked:boolean};setTrackState:Dispatch<SetStateAction<{videoVisible:boolean;videoLocked:boolean;audioMuted:boolean;audioLocked:boolean}>>;effectStack:EffectLayer[];rangeStart:number|null;rangeEnd:number|null;keyframes:{time:number;value:number}[];addKeyframe:()=>void;speedRamp:SpeedPoint[]}) {
   const drag=useRef<{kind:"move"|"trimL"|"trimR";id:string;startX:number;start:number;end:number}|null>(null); const playheadDrag=useRef(false);
   useEffect(()=>{const mv=(e:PointerEvent)=>{const d=drag.current;if(!d||!timelineRef.current)return;const r=timelineRef.current.getBoundingClientRect(),delta=e.clientX-d.startX;const pct=delta/r.width*100;setClips(cs=>cs.map(c=>{if(c.id!==d.id)return c;if(d.kind==="trimL"){const ns=Math.max(0,Math.min(d.end-.5,d.start+pct)),sd=ns-d.start;return {...c,start:ns,sourceStart:Math.max(0,Math.min(c.sourceEnd-.5,c.sourceStart+sd))};}if(d.kind==="trimR"){const ne=Math.min(100,Math.max(d.start+.5,d.end+pct)),sd=ne-d.end;return {...c,end:ne,sourceEnd:Math.min(100,Math.max(c.sourceStart+.5,c.sourceEnd+sd))};}const w=d.end-d.start,ns=Math.max(0,Math.min(100-w,d.start+pct));return {...c,start:ns,end:ns+w};}));};const up=()=>{drag.current=null};window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up)}},[timelineRef,setClips]);
   const begin=(kind:"move"|"trimL"|"trimR",c:Clip,e:React.PointerEvent)=>{e.preventDefault();e.stopPropagation();setActiveClip(c.id);drag.current={kind,id:c.id,startX:e.clientX,start:c.start,end:c.end};};
@@ -603,11 +660,11 @@ function Timeline({onMediaDrop,timelineRef,clips,setClips,activeClip,setActiveCl
   const marker=(m:BeatMarker)=><button key={m.id} data-nx-ghost="true" title={m.label??"Beat"} onClick={e=>{e.stopPropagation();seek(m.time/Math.max(.001,duration)*100)}} className="absolute top-0 z-30 -translate-x-1/2" style={{left:`${m.time/Math.max(.001,duration)*100}%`}}><span className={`block w-0.5 h-3 ${m.strength==="strong"?"bg-[#eee4d9]":"bg-[#9a6574]"}`}/><span className="text-[4px] text-[#cfc7c2]">{m.strength==="strong"?"◆":"•"}</span></button>;
   const btn=(label:string,fn:()=>void)=><button data-nx-ghost="true" onClick={fn} className="rounded px-2 py-1 text-[6px] text-[#bfc4ca] hover:text-white">{label}</button>;
   return <div className="bg-[#050204] border-t border-white/[.10] min-h-0">
-    <div className="h-8 flex items-center justify-between px-2 border-b border-white/[.08] bg-[#0b0307]"><div className="flex items-center gap-1"><span className="text-[6px] font-black tracking-[.16em]">TIMELINE</span><span className="text-[5px] text-[#7f858d]">{bpm?bpm+" BPM":"AUDIO READY"}</span>{btn("AUTO BEAT",autoBeatMarkers)}{btn("+ BEAT",addManualBeat)}{btn("CLEAR",clearBeatMarkers)}</div><div className="flex items-center gap-1">{btn("−",()=>setZoom(Math.max(.75,zoom-.25)))}<span className="text-[5px]">{Math.round(zoom*100)}%</span>{btn("+",()=>setZoom(Math.min(2.5,zoom+.25)))}{btn("SPLIT",split)}{btn("DUP",duplicateClip)}{btn("DELETE",deleteClip)}{btn("REVERSE",reverseClip)}{btn("FREEZE",freezeFrame)}{btn("KEYFRAME +",addKeyframe)}</div></div>
+    <div className="h-8 flex items-center justify-between px-2 border-b border-white/[.08] bg-[#0b0307]"><div className="flex items-center gap-1"><span className="text-[6px] font-black tracking-[.16em]">TIMELINE</span><span className="text-[5px] text-[#7f858d]">{bpm?bpm+" BPM":"AUDIO READY"}</span>{btn("AUTO BEAT",autoBeatMarkers)}{btn("+ BEAT",addManualBeat)}{btn("CLEAR",clearBeatMarkers)}</div><div className="flex items-center gap-1">{btn("−",()=>setZoom(Math.max(.75,zoom-.25)))}<span className="text-[5px]">{Math.round(zoom*100)}%</span>{btn("+",()=>setZoom(Math.min(2.5,zoom+.25)))}{btn("IN",markIn)}{btn("OUT",markOut)}{btn("SPLIT",split)}{btn("CUT",cutRange)}{btn("TRIM END",()=>trimToPlayhead("end"))}{btn("RIPPLE DELETE",rippleDelete)}{btn("DELETE",deleteClip)}{btn("DUP",duplicateClip)}{btn("REVERSE",reverseClip)}{btn("FREEZE",freezeFrame)}{btn("KEYFRAME +",addKeyframe)}</div></div>
     <div ref={timelineRef} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();onMediaDrop(e.clientX)}} className="relative h-[197px] overflow-x-auto overflow-y-hidden nx-scroll select-none">
       <div className="relative h-full" style={{width:`${Math.max(100,zoom*100)}%`}}>
         <div className="absolute inset-x-0 top-0 h-6 border-b border-white/[.08] bg-[#0b0307]">{[0,10,20,30,40,50,60,70,80,90,100].map(p=><span key={p} className="absolute top-1 text-[5px] text-[#d7d0cc]/[.58]" style={{left:`${p}%`}}>{(duration*p/100).toFixed(2)}s</span>)}</div>
-        <div className="absolute inset-x-0 top-6 h-5 border-b border-white/[.06] bg-[#080306]"><div className="absolute left-0 top-0 w-10 text-[5px] text-center py-1">MARK</div><div className="absolute left-10 right-0 top-0 h-full" onDoubleClick={e=>addMarkerAt(e.clientX)}>{beatMarkers.map(marker)}</div></div>
+        <div className="absolute inset-x-0 top-6 h-5 border-b border-white/[.06] bg-[#080306]">{rangeStart!==null&&rangeEnd!==null&&<div className="absolute top-0 bottom-0 bg-[#9a6574]/20 border-x border-[#9a6574]/60 pointer-events-none" style={{left:`${Math.min(rangeStart,rangeEnd)}%`,width:`${Math.abs(rangeEnd-rangeStart)}%`}}/>}<div className="absolute left-0 top-0 w-10 text-[5px] text-center py-1">MARK</div><div className="absolute left-10 right-0 top-0 h-full" onDoubleClick={e=>addMarkerAt(e.clientX)}>{beatMarkers.map(marker)}</div></div>
         <div className="absolute inset-x-0 top-11 h-8 flex border-b border-white/[.08]"><div className="w-10 shrink-0 border-r border-white/[.10] flex items-center justify-center gap-1"><button data-nx-ghost="true" onClick={()=>setTrackState(s=>({...s,videoVisible:!s.videoVisible}))}>{trackState.videoVisible?"◉":"○"}</button><span className="text-[5px] font-black">V1</span></div><div className="relative flex-1 overflow-hidden opacity-50">{sceneThumbs.map((s,i)=><img key={i} src={s} alt="" className="h-full flex-1 min-w-0 object-cover" />)}</div></div>
         <div className="absolute inset-x-0 top-[91px] h-[70px] flex border-b border-white/[.08] bg-[#070306]"><div className="w-10 shrink-0 border-r border-white/[.10] flex flex-col items-center justify-center"><span className="text-[5px] font-black">V1</span><button data-nx-ghost="true" onClick={()=>setTrackState(s=>({...s,videoLocked:!s.videoLocked}))} className="text-[5px]">{trackState.videoLocked?"🔒":"🔓"}</button></div><div className="relative flex-1" onPointerDown={e=>{if((e.target as HTMLElement).closest(".nx-clip,.nx-handle"))return;pos(e.clientX)}}>{clips.map(c=><div key={c.id} className={`nx-clip absolute top-2 bottom-2 rounded-md overflow-hidden border cursor-grab ${activeClip===c.id?"border-[#eee4dd] ring-1 ring-[#9a6574]/60":"border-[#737981]/20"}`} style={{left:`${c.start}%`,width:`${c.end-c.start}%`,backgroundColor:c.color+"30"}} onPointerDown={e=>begin("move",c,e)}><div className="absolute inset-0 flex pointer-events-none">{sceneThumbs.length?sceneThumbs.map((s,i)=><img key={i} src={s} alt="" className="h-full flex-1 min-w-0 object-cover opacity-65"/>):<div className="w-full h-full bg-[#241019]"/>}</div><div className="relative z-10 flex justify-between"><span className="truncate px-2 py-1 text-[6px] font-black bg-[#11060a]/75 max-w-[70%]">{c.name}</span><span className="m-1 px-1 rounded bg-black/60 text-[5px]">{((c.end-c.start)/100*duration).toFixed(2)}s {c.reverse?"↔":""} {c.freezeDuration?"❄":""}</span></div>{activeClip===c.id&&<><div className="nx-handle absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize bg-[#9a6574]/80 z-20" onPointerDown={e=>begin("trimL",c,e)}/><div className="nx-handle absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize bg-[#9a6574]/70 z-20" onPointerDown={e=>begin("trimR",c,e)}/></>}</div>)}{clips.slice(0,-1).map((c,i)=>{const n=clips[i+1];return n&&Math.abs(c.end-n.start)<=.8?<button key={c.id+"tr"} data-nx-ghost="true" title="Transition" className="absolute z-30 top-7 -translate-x-1/2 rounded bg-[#9a6574] text-[#16070b] px-1 text-[4px]" style={{left:`${n.start}%`}}>TR</button>:null})}</div></div>
         <div className="absolute inset-x-0 top-[161px] h-9 flex border-b border-white/[.08] bg-[#070306]"><div className="w-10 shrink-0 border-r border-white/[.10] flex items-center justify-center gap-1"><button data-nx-ghost="true" onClick={()=>setTrackState(s=>({...s,audioMuted:!s.audioMuted}))}>{trackState.audioMuted?"🔇":"🔊"}</button><span className="text-[5px] font-black">A1</span></div><div className="relative flex-1 overflow-hidden">{waveform.map((v,i)=><span key={i} className="absolute bottom-0 w-[.45%] min-w-[1px] rounded-t bg-[#9a6574]/55" style={{left:`${i/waveform.length*100}%`,height:`${Math.max(3,v*28)}px`}}/>)}{!waveform.length&&<span className="absolute inset-2 rounded bg-[#11060a]"/>}</div></div>
