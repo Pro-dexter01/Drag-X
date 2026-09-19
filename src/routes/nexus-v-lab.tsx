@@ -8,7 +8,7 @@ import {
   RotateCcw, ScanSearch, Scissors, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Split,
   Square, Sticker, Trash2, Type, Undo2, Redo2, FileInput, Volume2, VolumeX, Wand2, WandSparkles, X
 } from "lucide-react";
-import { renderNexusVideoV2, type SpeedPoint } from "@/lib/nexus-render-v2";
+import type { SpeedPoint } from "@/lib/nexus-render-v2";
 import { listNexusProjects, requestNexusPersistentStorage, type NexusProject } from "@/lib/nexus-storage";
 
 export const Route = createFileRoute("/nexus-v-lab")({
@@ -272,6 +272,7 @@ function NexusVLab() {
     setProcessing(true);setProgress(0);setError("");setOutput(null);
     try{
       const renderCompression=mode==="enhance"?compression:(exportQuality==="MAXIMUM"?"HIGH_QUALITY":exportQuality==="SMALLER"?"SOCIAL":compression);
+      const { renderNexusVideoV2 } = await import("@/lib/nexus-render-v2");
       const blob=await renderNexusVideoV2(file,{
         trimStart:active?.sourceStart??0,trimEnd:active?.sourceEnd??100,speed:active?.speed??speed,speedRamp:tool==="SPEED"?speedRamp:[],reverse:active?.reverse??false,freezeAt:active?.freezeAt,freezeDuration:active?.freezeDuration,
         volume:currentAnimatedVolume,muted,pan,bass,treble,compress,audioFadeIn,audioFadeOut,normalizeAudio,opacity:currentAnimatedOpacity,blur:currentAnimatedBlur,blendMode,maskType:mask,maskFeather,effect:chromaKey?"CHROMA":effect,effects:effectStack.filter(x=>x.enabled).map(x=>({effect:x.effect,enabled:x.enabled,opacity:x.opacity})),chromaColor,chromaSimilarity,chromaBlend,...adjustment,scale:currentAnimatedScale,scaleX,scaleY,positionX:currentAnimatedPosX,positionY:currentAnimatedPosY,rotation:currentAnimatedRotation,flipX,flipY,skew,upscale:mode==="enhance"?upscale:100,
