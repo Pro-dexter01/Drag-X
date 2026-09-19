@@ -135,7 +135,7 @@ function NexusVersionGuard() {
     };
   }, [editorDirty]);
 
-  if (!updateAvailable || window.location.pathname !== "/nexus-v-lab") return null;
+  if (!updateAvailable || !isNexusRoute) return null;
 
   return <div data-nexus-version-banner="true" className="fixed bottom-5 left-1/2 z-[9999] -translate-x-1/2 rounded-full border border-[#eee4df]/20 bg-[#12090d]/95 px-2 py-1.5 shadow-[0_12px_40px_rgba(0,0,0,.55)] backdrop-blur-xl">
     <button onClick={() => window.location.reload()} className="rounded-full px-4 py-2 text-[8px] font-black tracking-[.16em] text-[#eee4df] transition hover:bg-white/[.08]">
