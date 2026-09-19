@@ -125,27 +125,11 @@ function NexusVLab() {
   },[file]);
 
   useEffect(()=>{
-    if(!src||!duration||!Number.isFinite(duration)) return;
-    let cancelled=false;
-    const make=async()=>{
-      const v=document.createElement("video"); v.src=src; v.muted=true; v.playsInline=true; v.preload="auto";
-      await new Promise<void>(resolve=>{v.onloadedmetadata=()=>resolve();v.onerror=()=>resolve()});
-      const canvas=document.createElement("canvas"); canvas.width=240; canvas.height=135; const ctx=canvas.getContext("2d");
-      if(!ctx)return;
-      const urls:string[]=[];
-      for(let i=0;i<8&&!cancelled;i++){
-        v.currentTime=Math.min(Math.max(0,duration*(i/8)+0.05),Math.max(0,duration-0.05));
-        await new Promise<void>(resolve=>{v.onseeked=()=>resolve()});
-        if(cancelled)break;
-        ctx.drawImage(v,0,0,canvas.width,canvas.height);
-        const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",.72));
-        if(blob)urls.push(URL.createObjectURL(blob));
-      }
-      if(!cancelled)setSceneThumbs(urls); else urls.forEach(URL.revokeObjectURL);
-    };
-    void make();
-    return()=>{cancelled=true};
-  },[src,duration]);
+    if(!src)return;
+    // The editor video element is the single media decoder. Avoid creating a second
+    // decoder for large local files during import.
+    setSceneThumbs([]);
+  },[src]);
   useEffect(()=>{
     const move=(e:PointerEvent)=>{
       if(!draggingPlayhead.current || !timelineRef.current) return;
@@ -375,7 +359,7 @@ function NexusVLab() {
         <section className="min-w-0 min-h-0 bg-[#07090c] flex flex-col p-2 gap-2">
           <div className="h-8 shrink-0 rounded-lg border border-[#737981]/[.10] bg-[#0b0e12] flex items-center justify-between px-3 text-[6px] text-[#969ca4]/[.65]"><span>{tool} / {subTool.toUpperCase()}</span><span>FIT · 100% · {Math.round(duration)}s</span></div>
           <div className="flex-1 min-h-0 flex items-center justify-center nx-viewer-shell px-5 py-4 relative">
-            <video ref={videoRef} src={output??src??undefined} muted={muted} className={`max-h-full max-w-full object-contain ${effect==="SHAKE"?"nx-shake":""}`} style={visualStyle} onLoadedMetadata={e=>setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>setPlayhead(duration?e.currentTarget.currentTime/duration*100:0)} onEnded={()=>setPlaying(false)}/>{(tool==="GRAPH"||tool==="KEYFRAMES")&&<div className="absolute left-3 right-3 bottom-2 h-[190px] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><GraphWorkspace keyframes={keyframes} duration={duration} add={addKeyframe} setKeyframes={setKeyframes} playhead={playhead}/></div>}{(tool==="COLOR"||tool==="ADJUST")&&<div className="absolute left-3 bottom-2 w-[430px] max-w-[calc(100%-24px)] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><div className="text-[7px] font-black tracking-[.16em] mb-2">LIVE COLOR LAB</div><ColorScopes videoRef={videoRef}/></div>}
+            <video ref={videoRef} src={output??src??undefined} muted={muted} playsInline preload="metadata" className={`max-h-full max-w-full object-contain ${effect==="SHAKE"?"nx-shake":""}`} style={visualStyle} onLoadedMetadata={e=>setDuration(Number.isFinite(e.currentTarget.duration)?e.currentTarget.duration||1:1)} onError={()=>setError("NEXUS could not decode this video in your browser. Try MP4 (H.264/AAC) or another supported format.")} onTimeUpdate={e=>setPlayhead(duration?e.currentTarget.currentTime/duration*100:0)} onEnded={()=>setPlaying(false)}/>{(tool==="GRAPH"||tool==="KEYFRAMES")&&<div className="absolute left-3 right-3 bottom-2 h-[190px] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><GraphWorkspace keyframes={keyframes} duration={duration} add={addKeyframe} setKeyframes={setKeyframes} playhead={playhead}/></div>}{(tool==="COLOR"||tool==="ADJUST")&&<div className="absolute left-3 bottom-2 w-[430px] max-w-[calc(100%-24px)] z-20 rounded-xl border border-[#737981]/[.18] bg-[#070305]/[.96] p-3"><div className="text-[7px] font-black tracking-[.16em] mb-2">LIVE COLOR LAB</div><ColorScopes videoRef={videoRef}/></div>}
             {text&&<div className="absolute pointer-events-none text-4xl font-black drop-shadow-[0_0_20px_rgba(255,255,255,.25)]">{text}</div>}
             
           </div>
@@ -480,7 +464,7 @@ function MobileEditor(p:any){
     {graph}
     <header className="h-12 shrink-0 border-b border-white/[.08] bg-[#0a0306] flex items-center px-3 gap-3"><b className="text-[11px] tracking-[.18em]">NEXUS</b><span className="truncate text-[8px] text-[#9da2a9]/[.55]">{p.file.name}</span><button onClick={()=>void p.process("export")} className="ml-auto rounded-md px-3 py-1.5 text-[7px] font-black">EXPORT</button></header>
     <section className="flex-1 min-h-0 flex flex-col">
-      <div className="flex-1 min-h-0 flex items-center justify-center bg-[#090407] p-3"><video ref={p.videoRef} src={p.output??p.src??undefined} muted={p.muted} playsInline className="max-w-full max-h-full object-contain" onLoadedMetadata={e=>p.setDuration(e.currentTarget.duration||1)} onTimeUpdate={e=>p.setPlayhead(p.duration?p.videoRef.current?.currentTime/p.duration*100:0)} onEnded={()=>p.setPlaying(false)}/></div>
+      <div className="flex-1 min-h-0 flex items-center justify-center bg-[#090407] p-3"><video ref={p.videoRef} src={p.output??p.src??undefined} muted={p.muted} playsInline preload="metadata" className="max-w-full max-h-full object-contain" onLoadedMetadata={e=>p.setDuration(Number.isFinite(e.currentTarget.duration)?e.currentTarget.duration||1:1)} onError={()=>p.setError?.("NEXUS could not decode this video in your browser. Try MP4 (H.264/AAC) or another supported format.")} onTimeUpdate={e=>p.setPlayhead(p.duration?p.videoRef.current?.currentTime/p.duration*100:0)} onEnded={()=>p.setPlaying(false)}/></div>
       <div className="h-11 shrink-0 border-y border-white/[.08] flex items-center justify-center gap-4"><button data-nx-ghost="true" onClick={()=>{if(p.videoRef.current){if(p.videoRef.current.paused){void p.videoRef.current.play();p.setPlaying(true)}else{p.videoRef.current.pause();p.setPlaying(false)}}}}>{p.playing?<Pause className="h-4 w-4"/>:<Play className="h-4 w-4"/>}</button><button data-nx-ghost="true" onClick={()=>p.setMuted(!p.muted)}>{p.muted?<VolumeX className="h-4 w-4"/>:<Volume2 className="h-4 w-4"/>}</button><span className="text-[8px] text-[#9da2a9]/[.55]">{(p.duration*p.playhead/100).toFixed(2)}s / {p.duration.toFixed(2)}s</span></div>
       <div className="h-28 shrink-0 p-2 bg-[#080306] border-b border-white/[.08]"><div className="relative h-16 rounded-lg border border-[#737981]/[.14] bg-[#11060a] overflow-hidden" onPointerDown={e=>p.seek(Math.max(0,Math.min(100,(e.nativeEvent.offsetX/e.currentTarget.clientWidth)*100)))}><div className="absolute inset-y-0 left-0 bg-[#9a6574]/[.18]" style={{width:p.playhead+"%"}}/><div className="absolute top-0 bottom-0 w-px bg-[#d5b9c1]" style={{left:p.playhead+"%"}}/><span className="absolute left-2 top-2 truncate max-w-[80%] text-[7px]">{p.file.name}</span></div></div>
       <div className="h-20 shrink-0 flex items-center gap-1 overflow-x-auto px-2 bg-[#0b0508] border-t border-white/[.08] nx-scroll nx-mobile-toolbar"><button data-nx-ghost="true" onClick={()=>setPanel("Auto Edit")} className={"nx-mobile-tool shrink-0 flex flex-col items-center justify-center gap-1 "+(panel==="Auto Edit"?"nx-mobile-tool-active":"")}><Sparkles className="h-4 w-4"/><span className="text-[7px]">Auto Edit</span></button>{tools.map(([id,label,Icon])=><button key={label} data-nx-ghost="true" onClick={()=>id==="GRAPH"?setPanel("GRAPH"):setPanel(label)} className={"nx-mobile-tool shrink-0 flex flex-col items-center justify-center gap-1 "+(panel===label?"nx-mobile-tool-active":"")}><Icon className="h-4 w-4"/><span className="text-[7px]">{label}</span></button>)}</div>
