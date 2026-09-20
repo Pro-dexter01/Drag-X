@@ -110,11 +110,97 @@ function GraphPanel({p}:{p:NexusEditorDashboardProps}) {
   const apply=(name:string)=>{const t=p.duration||1;const shapes:any={Smooth:[0,1,0],Fast:[0,1.4,0],"Ease In":[0,.5,1],"Ease Out":[0,1,1],"Ease In-Out":[0,1.3,0],Bounce:[0,1.3,.3,0],Linear:[0,1],Bezier:[0,.4,1.2,1],Overshoot:[0,1.5,.7,1],Elastic:[0,1.5,-.1,1.2,1],Spring:[0,1.5,.2,1],Custom:[0,1]};const vals=shapes[name]??shapes.Custom;p.setKeyframes(vals.map((v:number,i:number)=>({time:vals.length===1?0:i/(vals.length-1)*t,value:100+v*40,property:p.selectedProperty||"scale"})));};
   return <><Section title="GRAPH EDITOR" action={<span className="text-[8px] text-[#756e72]">{p.selectedProperty.toUpperCase()}</span>}><div className="grid grid-cols-2 gap-1 rounded-lg bg-[#10090c] p-1 border border-white/[.07] mb-3"><button onClick={()=>setMode("PRESETS")} className={`rounded-md py-2 text-[8px] ${mode==="PRESETS"?"bg-[#321923] text-white":"text-[#777074]"}`}>CURVE PRESETS</button><button onClick={()=>setMode("CUSTOM")} className={`rounded-md py-2 text-[8px] ${mode==="CUSTOM"?"bg-[#321923] text-white":"text-[#777074]"}`}>CUSTOM</button></div><div className="h-40 rounded-lg border border-white/[.08] bg-[#040304] relative overflow-hidden" style={{backgroundImage:"linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px)",backgroundSize:"25px 25px"}}><svg viewBox="0 0 300 150" className="absolute inset-0 w-full h-full"><path d="M10 140 C80 130 130 45 205 65 S260 110 290 20" fill="none" stroke="#a76b7e" strokeWidth="3"/><circle cx="10" cy="140" r="5" fill="#eee4df"/><circle cx="290" cy="20" r="5" fill="#eee4df"/></svg><span className="absolute left-2 bottom-2 text-[7px] text-[#625b5f]">TIME</span><span className="absolute right-2 top-2 text-[7px] text-[#625b5f]">VALUE</span></div></Section>{mode==="PRESETS"&&<div className="grid grid-cols-2 gap-2">{presets.map(x=><button key={x} onClick={()=>apply(x)} className="rounded-lg border border-white/[.08] bg-[#10090c] py-2.5 text-[8px] hover:border-[#a76b7e]/50">{x}</button>)}</div>}<Section title="KEYFRAMES"><div className="space-y-2">{p.keyframes.filter(k=>k.property===p.selectedProperty).map((k,i)=><div key={i} className="flex items-center justify-between rounded-lg bg-[#10090c] border border-white/[.06] px-3 py-2 text-[8px]"><span>{k.time.toFixed(2)}s</span><span>{k.value.toFixed(1)}</span><button onClick={()=>p.setKeyframes(x=>x.filter((_:any,j:number)=>j!==i))}><Trash2 className="h-3 w-3"/></button></div>)}</div><button onClick={p.addKeyframe} className="w-full mt-2 rounded-lg border border-[#a76b7e]/40 py-2 text-[9px]">+ ADD KEYFRAME</button></Section></>;
 }
+function EditorMenuBar({p}:{p:NexusEditorDashboardProps}) {
+  const [open,setOpen]=useState<string|null>(null);
+  const menu=(name:string,items:{label:string;action:()=>void;disabled?:boolean}[]) => (
+    <div className="relative">
+      <button onClick={()=>setOpen(open===name?null:name)} className={`px-2 py-1.5 rounded text-[8px] ${open===name?"bg-[#1d0d14] text-white":"text-[#9b9498] hover:text-white hover:bg-white/[.04]"}`}>{name}</button>
+      {open===name&&<div className="absolute top-8 left-0 z-[100] min-w-[170px] rounded-lg border border-white/[.12] bg-[#10080c] shadow-2xl p-1">
+        {items.map((it,i)=><button key={i} disabled={it.disabled} onClick={()=>{setOpen(null);it.action()}} className="w-full flex items-center justify-between rounded px-3 py-2 text-left text-[8px] text-[#c9c1c4] hover:bg-[#241119] disabled:opacity-30">{it.label}<span className="text-[6px] text-[#655d61]">{i<9?[["Ctrl+O"],["Ctrl+Z"],["Ctrl+Y"],["S"],["Delete"],["Ctrl+D"],["I"],["O"],["Ctrl+E"]][i]?.[0]:""}</span></button>)}
+      </div>}
+    </div>
+  );
+  return <div className="h-9 shrink-0 border-b border-white/[.07] bg-[#080507] flex items-center px-3 gap-0.5">
+    {menu("File",[
+      {label:"Open Media",action:()=>p.fileRef.current?.click()},
+      {label:"Save Project",action:()=>p.setError("Project state is saved locally when the project is updated.")},
+      {label:"Export",action:()=>void p.process("export")},
+      {label:"Close",action:()=>window.location.assign("/tools")}
+    ])}
+    {menu("Edit",[
+      {label:"Undo",action:()=>p.setError("Undo history will be enabled as timeline history is committed.")},
+      {label:"Redo",action:()=>p.setError("Redo history will be enabled as timeline history is committed.")},
+      {label:"Duplicate Clip",action:p.duplicateClip},
+      {label:"Delete Clip",action:p.deleteClip}
+    ])}
+    {menu("Clip",[
+      {label:"Split at Playhead",action:p.split},
+      {label:"Trim End to Playhead",action:()=>p.trimToPlayhead("end")},
+      {label:"Reverse",action:p.reverseClip},
+      {label:"Freeze Frame",action:p.freezeFrame}
+    ])}
+    {menu("Timeline",[
+      {label:"Zoom In",action:()=>window.dispatchEvent(new CustomEvent("nexus-timeline-zoom",{detail:1}))},
+      {label:"Zoom Out",action:()=>window.dispatchEvent(new CustomEvent("nexus-timeline-zoom",{detail:-1}))},
+      {label:"Mark In",action:p.markIn},
+      {label:"Mark Out",action:p.markOut},
+      {label:"Split",action:p.split}
+    ])}
+    {menu("Layer",[
+      {label:"Add Keyframe",action:p.addKeyframe},
+      {label:"Duplicate Clip Layer",action:p.duplicateClip},
+      {label:"Delete Selected Layer",action:p.deleteClip}
+    ])}
+    {menu("View",[
+      {label:"Focus Timeline",action:()=>window.dispatchEvent(new CustomEvent("nexus-focus-timeline"))},
+      {label:"Fit Timeline",action:()=>window.dispatchEvent(new CustomEvent("nexus-timeline-fit"))}
+    ])}
+    {menu("Window",[
+      {label:"Toggle Full Screen",action:()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen()}}
+    ])}
+    {menu("Help",[
+      {label:"Keyboard Shortcuts",action:()=>p.setError("Shortcuts: V Select · S Split · I Mark In · O Mark Out · Delete Remove · Ctrl+D Duplicate.")},
+      {label:"About NEXUS",action:()=>p.setError("NEXUS — professional video creative workspace.")}
+    ])}
+    <div className="ml-auto flex items-center gap-2 text-[6px] tracking-[.12em] text-[#666064]">PROJECT · {p.file.name}</div>
+  </div>;
+}
+function TimelineToolStrip({p}:{p:NexusEditorDashboardProps}) {
+  const [mode,setMode]=useState("SELECT");
+  const [snap,setSnap]=useState(true);
+  const [zoom,setZoom]=useState(1);
+  useEffect(()=>{
+    const zoomHandler=(e:Event)=>{const d=(e as CustomEvent<number>).detail;setZoom(z=>Math.max(.75,Math.min(3,z+d*.25)))};
+    const fitHandler=()=>setZoom(1);
+    window.addEventListener("nexus-timeline-zoom",zoomHandler);
+    window.addEventListener("nexus-timeline-fit",fitHandler);
+    return()=>{window.removeEventListener("nexus-timeline-zoom",zoomHandler);window.removeEventListener("nexus-timeline-fit",fitHandler)};
+  },[]);
+  return <div className="h-10 shrink-0 border-b border-white/[.07] bg-[#0b0609] flex items-center px-3 gap-1.5">
+    <div className="flex items-center gap-0.5">
+      {[
+        ["SELECT","V"],["BLADE","C"],["HAND","H"],["ZOOM","Z"]
+      ].map(([id,key])=><button key={id} title={`${id} tool · ${key}`} onClick={()=>setMode(id)} className={`h-7 min-w-7 px-1.5 rounded text-[7px] border ${mode===id?"bg-[#2b141d] border-[#a76b7e]/60 text-white":"border-white/[.06] text-[#81797d] hover:text-white"}`}>{id}</button>)}
+    </div>
+    <div className="h-5 w-px bg-white/[.08] mx-1"/>
+    <button onClick={()=>setSnap(!snap)} className={`h-7 px-2 rounded border text-[7px] ${snap?"border-[#a76b7e]/50 bg-[#1d0d14] text-[#ddd3d0]":"border-white/[.06] text-[#777074]"}`}>SNAP {snap?"ON":"OFF"}</button>
+    <button onClick={p.markIn} className="h-7 px-2 rounded border border-white/[.06] text-[7px] text-[#8e868a] hover:text-white">IN</button>
+    <button onClick={p.markOut} className="h-7 px-2 rounded border border-white/[.06] text-[7px] text-[#8e868a] hover:text-white">OUT</button>
+    <button onClick={p.split} className="h-7 px-2 rounded border border-white/[.06] text-[7px] text-[#8e868a] hover:text-white">SPLIT</button>
+    <button onClick={p.addKeyframe} className="h-7 px-2 rounded border border-white/[.06] text-[7px] text-[#8e868a] hover:text-white">◇ KEYFRAME</button>
+    <button onClick={p.addManualBeat} className="h-7 px-2 rounded border border-white/[.06] text-[7px] text-[#8e868a] hover:text-white">+ MARKER</button>
+    <div className="ml-auto flex items-center gap-1">
+      <button onClick={()=>setZoom(z=>Math.max(.75,z-.25))} className="h-7 w-7 rounded border border-white/[.06] text-[8px]">−</button>
+      <span className="w-9 text-center text-[7px] text-[#777074]">{Math.round(zoom*100)}%</span>
+      <button onClick={()=>setZoom(z=>Math.min(3,z+.25))} className="h-7 w-7 rounded border border-white/[.06] text-[8px]">+</button>
+    </div>
+  </div>;
+}
 function Timeline({p}:{p:NexusEditorDashboardProps}) {
   const [zoom,setZoom]=useState(1);
   const active=p.clips.find(c=>c.id===p.activeClip)||p.clips[0];
   const play=(x:number)=>{const r=(document.getElementById("nexus-new-timeline") as HTMLElement|null)?.getBoundingClientRect();if(r)p.seek(Math.max(0,Math.min(100,(x-r.left)/r.width*100)));};
-  return <section className="h-[285px] shrink-0 border-t border-white/[.09] bg-[#080507] flex flex-col">
+  return <section className="h-[250px] shrink-0 border-t border-white/[.09] bg-[#080507] flex flex-col">
     <div className="h-11 shrink-0 px-3 border-b border-white/[.07] flex items-center gap-2"><span className="text-[10px] font-bold tracking-[.15em] mr-2">TIMELINE</span><button onClick={()=>setZoom(Math.max(.75,zoom-.25))} className="h-7 w-7 rounded border border-white/[.08]">−</button><span className="text-[9px] text-[#777074] w-10 text-center">{Math.round(zoom*100)}%</span><button onClick={()=>setZoom(Math.min(3,zoom+.25))} className="h-7 w-7 rounded border border-white/[.08]">+</button><div className="h-5 w-px bg-white/[.08] mx-1"/>{[["IN",p.markIn],["OUT",p.markOut],["SPLIT",p.split],["CUT",p.cutRange],["TRIM",()=>p.trimToPlayhead("end")],["RIPPLE",p.rippleDelete],["DELETE",p.deleteClip],["DUP",p.duplicateClip],["REVERSE",p.reverseClip],["FREEZE",p.freezeFrame]].map(([label,fn])=><button key={String(label)} onClick={fn as any} className="px-2.5 h-7 rounded border border-white/[.08] text-[8px] text-[#a8a0a4] hover:bg-[#160b10]">{String(label)}</button>)}<div className="ml-auto flex items-center gap-2"><button onClick={p.autoBeatMarkers} className="text-[8px] text-[#a76b7e]">AUTO BEAT</button><button onClick={p.addManualBeat} className="text-[8px] text-[#a76b7e]">+ BEAT</button><button onClick={p.clearBeatMarkers} className="text-[8px] text-[#777074]">CLEAR</button></div></div>
     <div id="nexus-new-timeline" className="flex-1 min-h-0 overflow-auto" onPointerDown={e=>play(e.clientX)}>
       <div className="min-w-[760px] h-full relative" style={{width:`${Math.max(100,zoom*100)}%`}}>
@@ -144,13 +230,13 @@ export function NexusEditorDashboard({p}:{p:NexusEditorDashboardProps}) {
   return <main className="h-screen max-h-screen overflow-hidden bg-[#050305] text-[#eee7e5] flex flex-col">
     <header className="h-12 shrink-0 border-b border-white/[.08] bg-[#090608] flex items-center px-4 gap-5">
       <div className="flex items-center gap-3 shrink-0"><div className="h-7 w-7 rounded-md bg-gradient-to-br from-[#eee7e4] via-[#9c8990] to-[#4a2836] flex items-center justify-center"><Clapperboard className="h-3.5 w-3.5 text-[#1a1215]"/></div><div><b className="text-[11px] tracking-[.2em]">NEXUS</b><p className="text-[6px] tracking-[.18em] text-[#686166]">VIDEO CREATIVE WORKSPACE</p></div></div>
-      <nav className="hidden lg:flex items-center gap-4 text-[9px] text-[#888084]">{["File","Edit","Clip","Timeline","Layer","View","Window","Help"].map(x=><button key={x} className="hover:text-white">{x}</button>)}</nav>
+      <nav className="hidden lg:flex"><EditorMenuBar p={p}/></nav>
       <div className="ml-auto flex items-center gap-3"><span className="hidden xl:block text-[8px] text-[#666064]">LOCAL PROJECT</span><button className="h-7 px-3 rounded-md border border-white/[.1] text-[8px]">SAVE</button><button onClick={()=>void p.process("export")} className="h-8 px-4 rounded-md bg-gradient-to-b from-[#eee7e3] to-[#9f8e92] text-[#1b1215] text-[8px] font-black">EXPORT</button><a href="/tools" className="h-7 w-7 rounded-md border border-white/[.1] flex items-center justify-center"><X className="h-3.5 w-3.5"/></a></div>
     </header>
     <div className="flex-1 min-h-0 flex">
       <ToolRail active={p.tool} onSelect={p.setTool}/>
       {!p.mediaCollapsed&&<MediaPool p={p}/>}
-      <div className="min-w-0 min-h-0 flex-1 flex flex-col"><Viewer p={p}/><Timeline p={p}/></div>
+      <div className="min-w-0 min-h-0 flex-1 flex flex-col"><Viewer p={p}/><TimelineToolStrip p={p}/><Timeline p={p}/></div>
       <Inspector p={p}/>
     </div>
     {p.processing&&<div className="absolute top-16 right-4 w-72 rounded-xl border border-[#a76b7e]/30 bg-[#12090d] p-4 shadow-2xl"><div className="flex justify-between text-[9px]"><span>{p.tool==="ENHANCE"?"ENHANCING":"RENDERING"}</span><b>{Math.round(p.progress*100)}%</b></div><div className="mt-3 h-1.5 bg-white/[.08] rounded-full overflow-hidden"><div className="h-full bg-[#a76b7e]" style={{width:`${p.progress*100}%`}}/></div></div>}
