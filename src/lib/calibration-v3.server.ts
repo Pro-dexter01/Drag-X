@@ -59,10 +59,10 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    },{onConflict:"normalized_key"}).select("id").maybeSingle();
    effectiveDeviceId=(up.data?.id as string)??resolved.deviceId;
  }
- const gfxProfile=deriveGfxKnowledge(bp?.profile??resolved.profile,isAndroid?(bp?.rawSignals.density_dpi??input.dpi):null,bp?.rawSignals.thermal_status??null,bp?.rawSignals.thermal_headroom??null);
+ const gfxProfile=deriveGfxKnowledge(bp??resolved.profile,isAndroid?(bp?.rawSignals.density_dpi??input.dpi):null,bp?.rawSignals.thermal_status??null,bp?.rawSignals.thermal_headroom??null);
  const result=calibrate({
    deviceLabel:bp?.model??input.device,
-   profileData:bp?.profile??resolved.profile,
+   profileData:bp??resolved.profile,
    platform:input.platform,
    ramGb:effectiveRam,
    refreshHz:effectiveRefresh,
