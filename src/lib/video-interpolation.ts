@@ -70,5 +70,5 @@ export async function interpolateVideo(
   await engine.deleteFile(outputName).catch(() => undefined);
 
   onProgress?.(1);
-  return new Blob([data], { type: "video/mp4" });
+  return new Blob([data as unknown as BlobPart], { type: "video/mp4" });
 }
