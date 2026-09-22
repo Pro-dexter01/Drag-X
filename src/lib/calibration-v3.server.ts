@@ -1,5 +1,6 @@
 import { getAdminClient, normalizeDeviceKey, callMobileApi } from "./dragx.server";
 import { normalizeMobileApiPayload } from "./mobileapi-normalizer";
+import { hashBridgeToken, type NormalizedDeviceBridge } from "./device-bridge";
 import { calibrate, type DeviceProfile, type Sensitivity, type DataSource, type SimilarPattern } from "./engine-v3";
 
 const EMPTY:DeviceProfile={brand:null,model:null,ram_gb:null,chipset:null,cpu:null,gpu:null,resolution:null,refresh_hz:null,os:null,touch_sampling_hz:null,year:null};
@@ -9,21 +10,67 @@ export async function registerPublicUsername(username:string){const value=userna
 
 export async function resolveDeviceV3(raw:string){const db=await getAdminClient();const key=normalizeDeviceKey(raw);const exact=await db.from("devices").select("id,normalized_key,brand,model,specs,source,fetched_at").eq("normalized_key",key).maybeSingle();if(exact.data)return{key,deviceId:exact.data.id as string,source:exact.data.source as DataSource,profile:{...EMPTY,...normalizeMobileApiPayload(exact.data.specs??{},key)},apiError:null as string|null};const terms=key.split(" ").filter(Boolean).slice(0,3);let candidates:any[]=[];if(terms.length){const{data}=await db.from("devices").select("id,normalized_key,brand,model,specs,source").or(terms.map(t=>`normalized_key.ilike.%${t}%`).join(",")).limit(80);candidates=data??[];}const best=candidates.sort((a,b)=>matchScore(`${b.brand??""} ${b.model??""} ${b.normalized_key}`,key)-matchScore(`${a.brand??""} ${a.model??""} ${a.normalized_key}`,key))[0];if(best&&matchScore(`${best.brand??""} ${best.model??""} ${best.normalized_key}`,key)>=Math.max(4,terms.length*2))return{key,deviceId:best.id as string,source:best.source as DataSource,profile:{...EMPTY,...normalizeMobileApiPayload(best.specs??{},key)},apiError:null as string|null};const api=await callMobileApi(raw);if(api.ok&&api.body){const profile=normalizeMobileApiPayload(api.body,key);const has=Boolean(profile.chipset||profile.cpu||profile.ram_gb||profile.refresh_hz||profile.gpu||profile.resolution);if(has){const up=await db.from("devices").upsert({normalized_key:key,brand:profile.brand,model:profile.model,specs:profile,source:"API",fetched_at:new Date().toISOString()},{onConflict:"normalized_key"}).select("id").maybeSingle();return{key,deviceId:(up.data?.id as string)??null,source:"API" as const,profile,apiError:null as string|null};}}return{key,deviceId:null,source:"ESTIMATED" as const,profile:{...EMPTY},apiError:api.error??"No verified device data was found."};}
 
-export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:{averageSpeed:number;averageDistance:number;averageDuration:number;consistency:number;samples:number}|null;accessKey:string;sessionToken:string;username:string}){
+async function consumeBridge(db:any, token:string, accessKeyId:string, sessionToken:string):Promise<NormalizedDeviceBridge|null>{
+  const hash=await hashBridgeToken(token);
+  const sessionHash=await hashBridgeToken(sessionToken);
+  const {data:row}=await db.from("device_bridge_sessions")
+    .select("id,status,expires_at,raw_profile,normalized_profile")
+    .eq("bridge_token_hash",hash).eq("access_key_id",accessKeyId).eq("session_token_hash",sessionHash).maybeSingle();
+  if(!row) throw new Error("Device bridge session is invalid.");
+  if(row.status!=="RECEIVED") throw new Error(row.status==="EXPIRED"?"Device bridge session expired.":"Connect the Drag X Mobile API app and wait for device data.");
+  if(new Date(row.expires_at).getTime()<=Date.now()){await db.from("device_bridge_sessions").update({status:"EXPIRED"}).eq("id",row.id);throw new Error("Device bridge session expired.");}
+  return row.normalized_profile as NormalizedDeviceBridge;
+}
+
+export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:{averageSpeed:number;averageDistance:number;averageDuration:number;consistency:number;samples:number}|null;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string}){
  const db=await getAdminClient();
  const{data:accessRow,error:accessError}=await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at").eq("code",input.accessKey).maybeSingle();
  const{data:accessSession}=accessRow?await db.from("access_key_sessions").select("id").eq("access_key_id",accessRow.id).eq("session_token",input.sessionToken).maybeSingle():{data:null};
  if(accessError||!accessRow||!accessSession||accessRow.status!=="ACTIVE"||Number(accessRow.uses)>Number(accessRow.max_uses)||(accessRow.expires_at&&new Date(accessRow.expires_at).getTime()<=Date.now()))throw new Error("This access key session is no longer valid.");
- await registerPublicUsername(input.username);const resolved=await resolveDeviceV3(input.device);const{data:app}=await db.from("app_settings").select("engine_version").eq("id",true).maybeSingle();
+
+ let bridge:NormalizedDeviceBridge|null=null;
+ if(input.bridgeToken) bridge=await consumeBridge(db,input.bridgeToken,accessRow.id,input.sessionToken);
+
+ await registerPublicUsername(input.username);
+ const resolved=await resolveDeviceV3(input.device);
+ const{data:app}=await db.from("app_settings").select("engine_version").eq("id",true).maybeSingle();
  const{data:exactPattern}=await db.from("device_patterns").select("sensitivity,samples,drs").eq("normalized_key",resolved.key).order("samples",{ascending:false}).limit(1).maybeSingle();
  const learnedPattern=exactPattern&&Number(exactPattern.samples)>=3?(exactPattern.sensitivity as Sensitivity):null;
  const{data:patternRows}=await db.from("device_patterns").select("normalized_key,sensitivity,samples,drs").gte("samples",1).order("samples",{ascending:false}).limit(150);
  const keys=[...new Set((patternRows??[]).map((x:any)=>x.normalized_key).filter(Boolean))];const deviceMap=new Map<string,any>();if(keys.length){const{data:devices}=await db.from("devices").select("normalized_key,brand,model,specs").in("normalized_key",keys.slice(0,150));for(const d of devices??[])deviceMap.set(d.normalized_key,d);}
  const similarPatterns:SimilarPattern[]=(patternRows??[]).map((row:any)=>{const d=deviceMap.get(row.normalized_key);return{sensitivity:row.sensitivity as Sensitivity,samples:Number(row.samples??1),drs:row.drs==null?null:Number(row.drs),profile:d?{...EMPTY,...normalizeMobileApiPayload(d.specs??{},row.normalized_key)}:null,label:d?.brand&&d?.model?`${d.brand} ${d.model}`:row.normalized_key};});
  const isAndroid=input.platform==="ANDROID";
- const result=calibrate({deviceLabel:input.device,profileData:resolved.profile,platform:input.platform,ramGb:isAndroid?input.ramGb:null,refreshHz:isAndroid?input.refreshHz:null,smallestWidth:isAndroid?input.smallestWidth:null,dpi:isAndroid?input.dpi:null,resolutionWidth:input.resolutionWidth,resolutionHeight:input.resolutionHeight,fpsMode:input.fpsMode,aimPrecision:input.aimPrecision,learnedPattern,similarPatterns,dataSource:resolved.source,engineVersion:(app?.engine_version as string)||undefined});
+ const bp=bridge?.profile??null;
+ const effectiveRam=isAndroid?(bp?.ram_gb??input.ramGb):null;
+ const effectiveRefresh=isAndroid?(bp?.refresh_hz??input.refreshHz):null;
+ const effectiveResolution=bp?.resolution??null;
+ const resolutionMatch=effectiveResolution?.match(/(\d{3,5})[×x](\d{3,5})/i);
+ const result=calibrate({
+   deviceLabel:bp?.model??input.device,
+   profileData:bp?bp:resolved.profile,
+   platform:input.platform,
+   ramGb:effectiveRam,
+   refreshHz:effectiveRefresh,
+   smallestWidth:isAndroid?input.smallestWidth:null,
+   dpi:isAndroid?(bp?bridge?.rawSignals.density_dpi??input.dpi:input.dpi):null,
+   resolutionWidth:resolutionMatch?Number(resolutionMatch[1]):input.resolutionWidth,
+   resolutionHeight:resolutionMatch?Number(resolutionMatch[2]):input.resolutionHeight,
+   fpsMode:input.fpsMode,
+   aimPrecision:input.aimPrecision,
+   learnedPattern,
+   similarPatterns,
+   dataSource:bridge?"BRIDGE":resolved.source,
+   engineVersion:(app?.engine_version as string)||undefined
+ });
+ if(bridge){
+   result.reasons.push(`Live Android bridge data received: ${bridge.verifiedFieldCount} verified device/display fields.`);
+   if(bridge.rawSignals.density_dpi)result.reasons.push(`Display density reported by Android: ${bridge.rawSignals.density_dpi} dpi.`);
+   if(bridge.rawSignals.refresh_rates_hz.length)result.reasons.push(`Supported refresh-rate modes reported: ${bridge.rawSignals.refresh_rates_hz.join(", ")} Hz.`);
+   if(bridge.rawSignals.thermal_status)result.reasons.push(`Thermal state reported by Android: ${bridge.rawSignals.thermal_status}.`);
+   if(bridge.rawSignals.thermal_headroom!==null)result.reasons.push(`Thermal headroom reported by Android: ${bridge.rawSignals.thermal_headroom}.`);
+ }
  if(input.dragProfile){const speedScore=Math.max(0,Math.min(1,(input.dragProfile.averageSpeed-350)/2200));const speedAdjustment=Math.round((0.5-speedScore)*10);const stabilityAdjustment=input.dragProfile.consistency<0.55?-2:0;const s=result.sensitivity;const clamp=(n:number)=>Math.max(1,Math.min(200,n));result.sensitivity={general:clamp(s.general+speedAdjustment+stabilityAdjustment),red_dot:clamp(s.red_dot+Math.round(speedAdjustment*.8)),scope_2x:clamp(s.scope_2x+Math.round(speedAdjustment*.5)),scope_4x:clamp(s.scope_4x+Math.round(speedAdjustment*.25)),sniper:s.sniper,free_look:s.free_look};result.reasons.push(`Drag profile applied: ${Math.round(input.dragProfile.averageSpeed)} px/s, ${Math.round(input.dragProfile.consistency*100)}% consistency.`);}
- if(resolved.apiError)result.reasons.push(resolved.apiError);
+ if(resolved.apiError&&!bridge)result.reasons.push(resolved.apiError);
  const{data:row,error}=await db.from("calibrations").insert({user_id:null,username:input.username.trim(),access_key_id:accessRow.id,device_query:input.device,normalized_key:resolved.key,device_id:resolved.deviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
  if(resolved.deviceId){const{data:d}=await db.from("devices").select("calibration_count").eq("id",resolved.deviceId).maybeSingle();await db.from("devices").update({calibration_count:Number(d?.calibration_count??0)+1}).eq("id",resolved.deviceId);}
  return{calibrationId:(row?.id as string)??null,result,expiresAt:accessRow.expires_at};
