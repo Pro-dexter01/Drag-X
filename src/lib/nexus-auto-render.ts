@@ -43,5 +43,5 @@ export async function renderAutoEdit(video: File, music: File, plan: AutoEditPla
   if(!(data instanceof Uint8Array)) throw new Error("NEXUS Auto-Edit returned an invalid file.");
   await f.deleteFile(input).catch(()=>undefined); await f.deleteFile(audio).catch(()=>undefined); await f.deleteFile(output).catch(()=>undefined);
   onProgress?.(1);
-  return new Blob([data],{type:"video/mp4"});
+  return new Blob([data as unknown as BlobPart],{type:"video/mp4"});
 }
