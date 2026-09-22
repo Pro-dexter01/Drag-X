@@ -1,4 +1,4 @@
-import { useMemo, useState, type RefObject, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useState, type RefObject, type Dispatch, type SetStateAction } from "react";
 import {
   Activity, AudioLines, AudioWaveform, Captions, ChevronDown, CircleDot, Clapperboard, Crop,
   Crosshair, Diamond, Download, Eraser, Eye, Film, Gauge, Grid3X3, Layers3, Lock, Maximize2,
@@ -41,7 +41,7 @@ export type NexusEditorDashboardProps = {
   mediaCollapsed:boolean; setMediaCollapsed:(v:boolean)=>void; fileRef:RefObject<HTMLInputElement|null>;
 };
 
-const toolGroups:{title:string;items:{id:ToolId;label:string;icon:any}[]}[] = [
+const toolGroups:{title:string;items:[ToolId,string,any][]}[] = [
   {title:"PROJECT",items:[["MEDIA","Media",Film],["EDIT","Edit",Scissors],["LAYERS","Layers",Layers3],["TRANSFORM","Transform",Maximize2]]},
   {title:"MOTION",items:[["KEYFRAMES","Keyframes",Diamond],["GRAPH","Graph",Waves],["ANIMATION","Animation",Activity],["SPEED","Speed",Gauge],["TRACKING","Tracking",Crosshair],["STABILIZE","Stabilize",CircleDot]]},
   {title:"VISUAL",items:[["EFFECTS","Effects",Wand2],["TRANSITIONS","Transitions",Split],["FILTERS","Filters",Star],["ADJUST","Adjust",SlidersHorizontal],["COLOR","Color",Palette],["MASK","Masks",Crop],["REMOVE_BG","Remove BG",Eraser],["RETOUCH","Retouch",Sparkles],["ENHANCE","Enhance",Sparkles]]},
