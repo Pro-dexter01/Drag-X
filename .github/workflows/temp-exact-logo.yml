@@ -1,0 +1,15 @@
+name: Temp exact logo export
+on:
+  push:
+    branches: [temp-exact-logo]
+  workflow_dispatch:
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-dragx-logo
+          path: src/assets/dragx-logo.png
+          retention-days: 1
