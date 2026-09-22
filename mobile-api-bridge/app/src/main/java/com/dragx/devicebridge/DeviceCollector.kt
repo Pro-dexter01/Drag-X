@@ -36,9 +36,10 @@ object DeviceCollector {
       }
     }
 
-    val headroom = if (Build.VERSION.SDK_INT >= 30) {
+    val headroomRaw = if (Build.VERSION.SDK_INT >= 30) {
       runCatching { pm?.getThermalHeadroom(10) }.getOrNull()
     } else null
+    val headroom = headroomRaw?.takeIf { it.isFinite() }
 
     val cpuInfo = runCatching {
       File("/proc/cpuinfo").readText().take(12000)
