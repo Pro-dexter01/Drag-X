@@ -45,6 +45,19 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  const effectiveRefresh=isAndroid?(bp?.refresh_hz??input.refreshHz):null;
  const effectiveResolution=bp?.resolution??null;
  const resolutionMatch=effectiveResolution?.match(/(\d{3,5})[×x](\d{3,5})/i);
+ let effectiveDeviceId=resolved.deviceId;
+ if(bridge){
+   const bridgeKey=normalizeDeviceKey(bridge.profile.model??input.device);
+   const up=await db.from("devices").upsert({
+     normalized_key:bridgeKey,
+     brand:bridge.profile.brand,
+     model:bridge.profile.model??input.device,
+     specs:bridge.profile,
+     source:"BRIDGE",
+     fetched_at:new Date().toISOString()
+   },{onConflict:"normalized_key"}).select("id").maybeSingle();
+   effectiveDeviceId=(up.data?.id as string)??resolved.deviceId;
+ }
  const result=calibrate({
    deviceLabel:bp?.model??input.device,
    profileData:bp?.profile??resolved.profile,
@@ -71,7 +84,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  }
  if(input.dragProfile){const speedScore=Math.max(0,Math.min(1,(input.dragProfile.averageSpeed-350)/2200));const speedAdjustment=Math.round((0.5-speedScore)*10);const stabilityAdjustment=input.dragProfile.consistency<0.55?-2:0;const s=result.sensitivity;const clamp=(n:number)=>Math.max(1,Math.min(200,n));result.sensitivity={general:clamp(s.general+speedAdjustment+stabilityAdjustment),red_dot:clamp(s.red_dot+Math.round(speedAdjustment*.8)),scope_2x:clamp(s.scope_2x+Math.round(speedAdjustment*.5)),scope_4x:clamp(s.scope_4x+Math.round(speedAdjustment*.25)),sniper:s.sniper,free_look:s.free_look};result.reasons.push(`Drag profile applied: ${Math.round(input.dragProfile.averageSpeed)} px/s, ${Math.round(input.dragProfile.consistency*100)}% consistency.`);}
  if(resolved.apiError&&!bridge)result.reasons.push(resolved.apiError);
- const{data:row,error}=await db.from("calibrations").insert({user_id:null,username:input.username.trim(),access_key_id:accessRow.id,device_query:input.device,normalized_key:resolved.key,device_id:resolved.deviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
+ const{data:row,error}=await db.from("calibrations").insert({user_id:null,username:input.username.trim(),access_key_id:accessRow.id,device_query:input.device,normalized_key:resolved.key,device_id:effectiveDeviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
  if(resolved.deviceId){const{data:d}=await db.from("devices").select("calibration_count").eq("id",resolved.deviceId).maybeSingle();await db.from("devices").update({calibration_count:Number(d?.calibration_count??0)+1}).eq("id",resolved.deviceId);}
  return{calibrationId:(row?.id as string)??null,result,expiresAt:accessRow.expires_at};
 }
