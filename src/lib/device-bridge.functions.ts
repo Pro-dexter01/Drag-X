@@ -53,7 +53,7 @@ export const getDeviceBridgeSession = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await getAdminClient();
     const { data: row } = await db.from("device_bridge_sessions")
-      .select("status,normalized_profile,raw_profile,expires_at,error")
+      .select("status,normalized_profile,expires_at,error")
       .eq("bridge_token_hash", await hashBridgeToken(data.token))
       .maybeSingle();
 
@@ -66,7 +66,6 @@ export const getDeviceBridgeSession = createServerFn({ method: "POST" })
     return {
       status: row.status as "PENDING" | "RECEIVED" | "EXPIRED" | "FAILED",
       normalizedProfile: row.normalized_profile ?? null,
-      rawProfile: row.raw_profile ?? null,
       error: row.error ?? null,
     };
   });
