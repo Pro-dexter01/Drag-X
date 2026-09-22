@@ -30,7 +30,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) { return <html lang="en"><head><HeadContent /></head><body>{children}<Scripts /></body></html>; }
 
-function NexusVersionGuard() {
+function NexusVersionGuard() {\n  const isNexusRoute = typeof window !== "undefined" && window.location.pathname === "/nexus-v-lab";
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [editorDirty, setEditorDirty] = useState(false);
 
