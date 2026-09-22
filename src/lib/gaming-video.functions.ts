@@ -58,7 +58,7 @@ export const adminSaveGamingVideo = createServerFn({ method: "POST" }).middlewar
 });
 
 export const adminDeleteGamingVideo = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ data, context }) => {
-  const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server"); await assertAdmin(context.supabase, context.userId); const db = await getAdminClient(); const id = String((data as {id?:unknown})?.id ?? "");
+  const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server"); await assertAdmin(context.supabase, context.userId); const db = await getAdminClient(); const id = String(((data ?? {}) as unknown as {id?:unknown}).id ?? "");
   if(!id) throw new Error("Video id is required."); const { error } = await db.from("gaming_videos").delete().eq("id",id); if(error) throw new Error("Could not delete gaming video.");
   await logAudit(context.userId,"GAMING_VIDEO_DELETED",id,{}); return {ok:true};
 });
