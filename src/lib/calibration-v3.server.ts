@@ -79,7 +79,8 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    gfxProfile
  });
  if(bridge){
-   result.reasons.push(`Live Android bridge data received: ${bridge.verifiedFieldCount} verified device/display fields.`);\n   result.reasons.push(`Display response class: ${gfxProfile.displayResponseClass}; stability class: ${gfxProfile.stabilityClass}.`);
+   result.reasons.push(`Live Android bridge data received: ${bridge.verifiedFieldCount} verified device/display fields.`);
+   result.reasons.push(`Display response class: ${gfxProfile.displayResponseClass}; stability class: ${gfxProfile.stabilityClass}.`);
    if(bridge.rawSignals.density_dpi)result.reasons.push(`Display density reported by Android: ${bridge.rawSignals.density_dpi} dpi.`);
    if(bridge.rawSignals.refresh_rates_hz.length)result.reasons.push(`Supported refresh-rate modes reported: ${bridge.rawSignals.refresh_rates_hz.join(", ")} Hz.`);
    if(bridge.rawSignals.thermal_status)result.reasons.push(`Thermal state reported by Android: ${bridge.rawSignals.thermal_status}.`);
