@@ -19,6 +19,7 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
       dragProfile:data.dragProfile,
       accessKey:data.key,
       sessionToken:data.sessionToken,
+      bridgeToken:data.bridgeToken,
       username:data.username,
     });
   });
