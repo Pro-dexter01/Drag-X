@@ -5,7 +5,7 @@ const categories = ["FREE FIRE", "TUTORIALS", "HIGHLIGHTS", "MONTAGES", "GUIDES"
 const text = (v: unknown, max = 500) => { const s = String(v ?? "").trim(); if (s.length > max) throw new Error("Text field is too long."); return s; };
 
 function videoInput(input: unknown) {
-  const d = input as Record<string, unknown>;
+  const d = (input ?? {}) as Record<string, unknown>;
   const title = text(d.title, 140), video_url = text(d.video_url, 1000), game = text(d.game, 60) || "Free Fire";
   const category = text(d.category, 30).toUpperCase();
   if (!title || !video_url) throw new Error("Title and video URL are required.");
@@ -31,7 +31,7 @@ export const adminGetGamingVideoSettings = createServerFn({ method: "GET" }).mid
 
 export const adminSaveGamingVideoSettings = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ data, context }) => {
   const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server");
-  await assertAdmin(context.supabase, context.userId); const db = await getAdminClient(); const d = data as Record<string, unknown>;
+  await assertAdmin(context.supabase, context.userId); const db = await getAdminClient(); const d = (data ?? {}) as Record<string, unknown>;
   const patch = {
     gaming_video_lab_enabled: Boolean(d.gaming_video_lab_enabled), gaming_video_hub_enabled: Boolean(d.gaming_video_hub_enabled),
     gaming_video_editor_enabled: Boolean(d.gaming_video_editor_enabled), gaming_quality_enhancer_enabled: Boolean(d.gaming_quality_enhancer_enabled),
