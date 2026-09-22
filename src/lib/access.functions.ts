@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { AccessState } from "./dragx.server";
 
 import { accessKeyCodeSchema, accessSessionTokenSchema, accessDeviceTokenSchema, calibrateV2Schema, keyFeedbackSchema } from "./schemas";
 
