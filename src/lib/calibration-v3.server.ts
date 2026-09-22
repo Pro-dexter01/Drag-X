@@ -1,6 +1,7 @@
 import { getAdminClient, normalizeDeviceKey, callMobileApi } from "./dragx.server";
 import { normalizeMobileApiPayload } from "./mobileapi-normalizer";
 import { hashBridgeToken, type NormalizedDeviceBridge } from "./device-bridge";
+import { deriveGfxKnowledge } from "./gfx-overdrive-model";
 import { calibrate, type DeviceProfile, type Sensitivity, type DataSource, type SimilarPattern } from "./engine-v3";
 
 const EMPTY:DeviceProfile={brand:null,model:null,ram_gb:null,chipset:null,cpu:null,gpu:null,resolution:null,refresh_hz:null,os:null,touch_sampling_hz:null,year:null};
@@ -58,6 +59,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    },{onConflict:"normalized_key"}).select("id").maybeSingle();
    effectiveDeviceId=(up.data?.id as string)??resolved.deviceId;
  }
+ const gfxProfile=deriveGfxKnowledge(bp?.profile??resolved.profile,isAndroid?(bp?.rawSignals.density_dpi??input.dpi):null,bp?.rawSignals.thermal_status??null,bp?.rawSignals.thermal_headroom??null);
  const result=calibrate({
    deviceLabel:bp?.model??input.device,
    profileData:bp?.profile??resolved.profile,
@@ -73,10 +75,11 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    learnedPattern,
    similarPatterns,
    dataSource:bridge?"BRIDGE":resolved.source,
-   engineVersion:(app?.engine_version as string)||undefined
+   engineVersion:(app?.engine_version as string)||undefined,
+   gfxProfile
  });
  if(bridge){
-   result.reasons.push(`Live Android bridge data received: ${bridge.verifiedFieldCount} verified device/display fields.`);
+   result.reasons.push(`Live Android bridge data received: ${bridge.verifiedFieldCount} verified device/display fields.`);\n   result.reasons.push(`Display response class: ${gfxProfile.displayResponseClass}; stability class: ${gfxProfile.stabilityClass}.`);
    if(bridge.rawSignals.density_dpi)result.reasons.push(`Display density reported by Android: ${bridge.rawSignals.density_dpi} dpi.`);
    if(bridge.rawSignals.refresh_rates_hz.length)result.reasons.push(`Supported refresh-rate modes reported: ${bridge.rawSignals.refresh_rates_hz.join(", ")} Hz.`);
    if(bridge.rawSignals.thermal_status)result.reasons.push(`Thermal state reported by Android: ${bridge.rawSignals.thermal_status}.`);
