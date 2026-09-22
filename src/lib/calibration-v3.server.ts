@@ -47,7 +47,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  const resolutionMatch=effectiveResolution?.match(/(\d{3,5})[×x](\d{3,5})/i);
  const result=calibrate({
    deviceLabel:bp?.model??input.device,
-   profileData:bp?bp:resolved.profile,
+   profileData:bp?.profile??resolved.profile,
    platform:input.platform,
    ramGb:effectiveRam,
    refreshHz:effectiveRefresh,
