@@ -22,7 +22,7 @@ function Tools() {
   const feature = useQuery({
     queryKey: ["gaming-video-feature"],
     queryFn: async () => {
-      const { data } = await supabase.from("app_settings").select("gaming_video_lab_enabled").eq("id", true).single();
+      const { data } = await (supabase.from("app_settings") as any).select("\"gaming_video_lab_enabled\"").eq("id", true).single();
       return Boolean(data?.gaming_video_lab_enabled);
     },
     staleTime: 30_000,
