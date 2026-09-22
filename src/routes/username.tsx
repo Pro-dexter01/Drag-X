@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, UserRound } from "lucide-react";
+import { ArrowRight, LogOut, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
 import { AppHeader } from "@/components/app-header";
@@ -27,7 +27,7 @@ function UsernamePage() {
     }
   }, []);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function exit() {\n    try { window.sessionStorage.removeItem(USERNAME_KEY); } catch {}\n    void navigate({ to: "/" });\n  }\n\n  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = username.trim();
     if (!USERNAME_PATTERN.test(value)) {
@@ -50,7 +50,7 @@ function UsernamePage() {
       <AppHeader />
       <main className="flex min-h-[calc(100vh-76px)] items-center justify-center px-5 pb-16 pt-8 sm:px-8">
         <Panel className="w-full max-w-lg rounded-3xl border-white/10 bg-white/[.025] p-6 shadow-2xl shadow-black/40 sm:p-8">
-          <div className="mb-7 flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.08] text-primary"><UserRound className="h-5 w-5" /></div>
+          <div className="mb-7 flex items-start justify-between gap-4"><div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.08] text-primary"><UserRound className="h-5 w-5" /></div><button type="button" onClick={exit} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.025] px-3 py-2 text-[9px] font-bold tracking-[.16em] text-white/45 transition hover:border-primary/25 hover:bg-primary/[.05] hover:text-primary"><LogOut className="h-3.5 w-3.5" />EXIT</button></div>
           <p className="text-[10px] tracking-[.28em] text-primary">PROFILE</p>
           <h1 className="display mt-2 text-3xl tracking-tight sm:text-4xl">IDENTIFY YOUR PROFILE.</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">Choose the username you want attached to your DRAG X calibration.</p>

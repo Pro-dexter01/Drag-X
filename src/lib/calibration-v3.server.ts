@@ -42,9 +42,9 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  const similarPatterns:SimilarPattern[]=(patternRows??[]).map((row:any)=>{const d=deviceMap.get(row.normalized_key);return{sensitivity:row.sensitivity as Sensitivity,samples:Number(row.samples??1),drs:row.drs==null?null:Number(row.drs),profile:d?{...EMPTY,...normalizeMobileApiPayload(d.specs??{},row.normalized_key)}:null,label:d?.brand&&d?.model?`${d.brand} ${d.model}`:row.normalized_key};});
  const isAndroid=input.platform==="ANDROID";
  const bp=bridge?.profile??null;
- const effectiveRam=isAndroid?(bp?.ram_gb??input.ramGb):null;
- const effectiveRefresh=isAndroid?(bp?.refresh_hz??input.refreshHz):null;
- const effectiveResolution=bp?.resolution??null;
+ const effectiveRam=isAndroid?(bp?.ram_gb??input.ramGb):input.ramGb;
+ const effectiveRefresh=isAndroid?(bp?.refresh_hz??input.refreshHz):input.refreshHz;
+ const effectiveResolution=isAndroid?(bp?.resolution??null):null;
  const resolutionMatch=effectiveResolution?.match(/(\d{3,5})[×x](\d{3,5})/i);
  let effectiveDeviceId=resolved.deviceId;
  if(bridge){
@@ -74,7 +74,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    aimPrecision:input.aimPrecision,
    learnedPattern,
    similarPatterns,
-   dataSource:bridge?"BRIDGE":resolved.source,
+   dataSource:bridge&&isAndroid?"BRIDGE":resolved.source,
    engineVersion:(app?.engine_version as string)||undefined,
    gfxProfile
  });
