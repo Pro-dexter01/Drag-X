@@ -8,10 +8,12 @@ import makeWASocket, {
 
 const app = express();
 app.use(express.json());
+app.use((req, res, next) => {\n  res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);\n  res.setHeader("Vary", "Origin");\n  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");\n  res.setHeader("Access-Control-Allow-Headers", "Content-Type");\n  res.setHeader("Cache-Control", "no-store");\n  if (req.method === "OPTIONS") return res.sendStatus(204);\n  next();\n});
 
 const PORT = Number(process.env.PORT || 10000);
 const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR || "./data/auth";
 const logger = pino({ level: process.env.LOG_LEVEL || "info" });
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://dragxsensi.vercel.app";
 
 let sock = null;
 let connectionState = "starting";
@@ -21,7 +23,7 @@ let connectedNumber = null;
 let reconnectTimer = null;
 
 function normalizePhone(value) {
-  return String(value || "").replace(/\\D/g, "");
+  return String(value || "").replace(/\D/g, "");
 }
 
 function clearPairingArtifacts() {
