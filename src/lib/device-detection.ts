@@ -8,6 +8,7 @@ export type DetectedDevice = {
   refreshHz?: number | null;
   dpi?: number | null;
   pixelRatio?: number | null;
+  smallestWidth?: number | null;
 };
 
 type UAData = { model?: string; platform?: string; mobile?: boolean };
@@ -52,9 +53,11 @@ export async function detectDevice(): Promise<DetectedDevice | null> {
   const ramGb = typeof nav.deviceMemory === "number" ? nav.deviceMemory : null;
   const resolution = typeof window !== "undefined" ? currentDisplay() : null;
   const pixelRatio = typeof window !== "undefined" ? window.devicePixelRatio || 1 : null;
+  // Browser estimate only: Android does not expose the Developer Options "Smallest width" value directly.
+  const smallestWidth = typeof window !== "undefined" ? Math.min(window.innerWidth, window.innerHeight) : null;
 
   if (isApple) {
-    return { model: /iPad/i.test(ua) ? "iPad" : "iPhone", brand: "Apple", platform: "IPHONE", source: "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio };
+    return { model: /iPad/i.test(ua) ? "iPad" : "iPhone", brand: "Apple", platform: "IPHONE", source: "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio, smallestWidth };
   }
 
   const platform = /Android/i.test(ua) || /Android/i.test(nav.userAgentData?.platform || "") ? "ANDROID" : null;
