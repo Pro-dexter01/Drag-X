@@ -6,14 +6,27 @@ import makeWASocket, {
   useMultiFileAuthState,
 } from "@whiskeysockets/baileys";
 
-const app = express();
-app.use(express.json());
-app.use((req, res, next) => {\n  res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);\n  res.setHeader("Vary", "Origin");\n  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");\n  res.setHeader("Access-Control-Allow-Headers", "Content-Type");\n  res.setHeader("Cache-Control", "no-store");\n  if (req.method === "OPTIONS") return res.sendStatus(204);\n  next();\n});
-
 const PORT = Number(process.env.PORT || 10000);
 const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR || "./data/auth";
+const ALLOWED_ORIGIN =
+  process.env.ALLOWED_ORIGIN || "https://dragxsensi.vercel.app";
 const logger = pino({ level: process.env.LOG_LEVEL || "info" });
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://dragxsensi.vercel.app";
+
+const app = express();
+app.use(express.json());
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Cache-Control", "no-store");
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
 
 let sock = null;
 let connectionState = "starting";
@@ -94,12 +107,12 @@ async function startWhatsApp() {
     if (command === "?help") {
       await sock.sendMessage(jid, {
         text:
-          "DRAG X BOT\\n\\n" +
-          "?sensitivity — create a sensitivity\\n" +
-          "?status — check your DRAG X access\\n" +
-          "?plans — view premium plans\\n" +
-          "?profile — view your linked profile\\n" +
-          "?history — view recent generations\\n" +
+          "DRAG X BOT\n\n" +
+          "?sensitivity — create a sensitivity\n" +
+          "?status — check your DRAG X access\n" +
+          "?plans — view premium plans\n" +
+          "?profile — view your linked profile\n" +
+          "?history — view recent generations\n" +
           "?support — contact DRAG X support",
       });
       return;
@@ -108,8 +121,8 @@ async function startWhatsApp() {
     if (command === "?status") {
       await sock.sendMessage(jid, {
         text:
-          "DRAG X STATUS\\n\\n" +
-          "Your WhatsApp is connected to the DRAG X bot.\\n" +
+          "DRAG X STATUS\n\n" +
+          "Your WhatsApp is connected to the DRAG X bot.\n" +
           "Premium access is checked from your DRAG X account before protected actions.",
       });
       return;
@@ -118,9 +131,9 @@ async function startWhatsApp() {
     if (command === "?sensitivity") {
       await sock.sendMessage(jid, {
         text:
-          "🎯 DRAG X SENSITIVITY\\n\\n" +
-          "Let's build your settings.\\n\\n" +
-          "Reply with:\\n1️⃣ Android\\n2️⃣ iPhone",
+          "🎯 DRAG X SENSITIVITY\n\n" +
+          "Let's build your settings.\n\n" +
+          "Reply with:\n1️⃣ Android\n2️⃣ iPhone",
       });
       return;
     }
@@ -128,8 +141,8 @@ async function startWhatsApp() {
     if (command === "?plans") {
       await sock.sendMessage(jid, {
         text:
-          "DRAG X PREMIUM\\n\\n" +
-          "Premium access is verified by the DRAG X admin before ?sensitivity is unlocked.\\n\\n" +
+          "DRAG X PREMIUM\n\n" +
+          "Premium access is verified by the DRAG X admin before ?sensitivity is unlocked.\n\n" +
           "Visit the DRAG X website to purchase or check your access.",
       });
       return;
@@ -157,12 +170,21 @@ app.get("/connection", (_req, res) => {
 
 app.post("/pairing-code", async (req, res) => {
   try {
-    if (!sock) return res.status(503).json({ error: "WhatsApp service is starting." });
-    if (connectionState === "connected") return res.status(409).json({ error: "WhatsApp is already connected." });
+    if (!sock) {
+      return res.status(503).json({ error: "WhatsApp service is starting." });
+    }
+
+    if (connectionState === "connected") {
+      return res
+        .status(409)
+        .json({ error: "WhatsApp is already connected." });
+    }
 
     const phone = normalizePhone(req.body?.phone);
-    if (!/^\\d{8,15}$/.test(phone)) {
-      return res.status(400).json({ error: "Enter a valid WhatsApp phone number with country code." });
+    if (!/^\d{8,15}$/.test(phone)) {
+      return res
+        .status(400)
+        .json({ error: "Enter a valid WhatsApp phone number with country code." });
     }
 
     pairingCode = await sock.requestPairingCode(phone);
@@ -171,7 +193,9 @@ app.post("/pairing-code", async (req, res) => {
     res.json({ state: connectionState, pairingCode });
   } catch (error) {
     logger.error({ error }, "Pairing code request failed");
-    res.status(500).json({ error: "Unable to create a pairing code right now." });
+    res
+      .status(500)
+      .json({ error: "Unable to create a pairing code right now." });
   }
 });
 
@@ -180,6 +204,7 @@ app.post("/disconnect", async (_req, res) => {
     if (sock) {
       await sock.logout();
     }
+
     connectionState = "logged_out";
     connectedNumber = null;
     clearPairingArtifacts();
