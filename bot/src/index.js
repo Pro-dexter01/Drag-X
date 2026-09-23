@@ -4,6 +4,7 @@ import pino from "pino";
 import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState,
+  downloadMediaMessage,
 } from "@whiskeysockets/baileys";
 
 const PORT = Number(process.env.PORT || 10000);
@@ -94,7 +95,8 @@ async function startWhatsApp() {
     if (!message?.message || message.key.fromMe) return;
 
     const jid = message.key.remoteJid;
-    if (!jid || jid.endsWith("@g.us")) return;
+    if (!jid) return;
+    const isGroup = jid.endsWith("@g.us");
 
     const text =
       message.message.conversation ||
@@ -106,8 +108,8 @@ async function startWhatsApp() {
     const command = (parts[0] || "").toLowerCase();
     const args = parts.slice(1);
 
-    // Safety-first: the bot never broadcasts and never sends unsolicited
-    // group messages. It only replies to a direct command from a user.
+    // Safety-first: the bot never broadcasts, auto-joins groups, or sends unsolicited messages.
+    // Group support is command-driven only; ordinary group chatter is ignored.
     if (command === "?menu" || command === "?help") {
       await sock.sendMessage(jid, {
         text:
@@ -116,7 +118,8 @@ async function startWhatsApp() {
           "?sensitivity — create sensitivity settings\n" +
           "?plans — view premium plans\n\n" +
           "🎵 MEDIA\n" +
-          "?audio <name> — find and play an audio\n\n" +
+          "?audio <name> — find and play an audio\n" +
+          "?save — save/re-send replied media (not view-once)\n\n" +
           "👤 ACCOUNT\n" +
           "?status — check your DRAG X access\n" +
           "?profile — view your linked profile\n" +
@@ -128,8 +131,102 @@ async function startWhatsApp() {
           "?about — learn about DRAG X\n" +
           "?rules — view bot safety rules\n" +
           "?website — open the DRAG X website\n" +
+          "👥 GROUPS\n" +
+          "?groupinfo — show group information\n" +
+          "?admins — list group admins\n\n" +
+          "🛠️ TOOLS\n" +
           "?support — contact DRAG X support",
       });
+      return;
+    }
+
+    if (command === "?groupinfo") {
+      if (!isGroup) {
+        await sock.sendMessage(jid, { text: "👥 ?groupinfo can only be used inside a WhatsApp group." });
+        return;
+      }
+      try {
+        const metadata = await sock.groupMetadata(jid);
+        const admins = metadata.participants.filter((p) => p.admin).length;
+        await sock.sendMessage(jid, {
+          text:
+            "👥 GROUP INFO\n\n" +
+            "Name: " + metadata.subject + "\n" +
+            "Members: " + metadata.participants.length + "\n" +
+            "Admins: " + admins,
+        });
+      } catch (error) {
+        logger.error({ error, jid }, "Group info failed");
+        await sock.sendMessage(jid, { text: "⚠️ I couldn't read this group's information right now." });
+      }
+      return;
+    }
+
+    if (command === "?admins") {
+      if (!isGroup) {
+        await sock.sendMessage(jid, { text: "👥 ?admins can only be used inside a WhatsApp group." });
+        return;
+      }
+      try {
+        const metadata = await sock.groupMetadata(jid);
+        const admins = metadata.participants.filter((p) => p.admin);
+        const mentions = admins.map((p) => p.id);
+        const lines = admins.map((p, i) => (i + 1) + ". @" + p.id.split("@")[0]);
+        await sock.sendMessage(jid, {
+          text: "🛡️ GROUP ADMINS\n\n" + (lines.join("\n") || "No admins found."),
+          mentions,
+        });
+      } catch (error) {
+        logger.error({ error, jid }, "Group admins lookup failed");
+        await sock.sendMessage(jid, { text: "⚠️ I couldn't load the group admins right now." });
+      }
+      return;
+    }
+
+    if (command === "?save") {
+      const quoted = message.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+      if (!quoted) {
+        await sock.sendMessage(jid, {
+          text: "💾 Usage: reply to a normal photo, video, audio or document with ?save.\n\nView-once media is intentionally not saved.",
+        });
+        return;
+      }
+      const viewOnce =
+        quoted?.viewOnceMessage ||
+        quoted?.viewOnceMessageV2 ||
+        quoted?.viewOnceMessageV2Extension;
+      if (viewOnce) {
+        await sock.sendMessage(jid, {
+          text: "🔒 I can't save or bypass a view-once message. Ask the sender to send the media normally if you need a copy.",
+        });
+        return;
+      }
+      const mediaMessage = { key: { remoteJid: jid, id: message.key.id, fromMe: false }, message: quoted };
+      const type = Object.keys(quoted)[0];
+      try {
+        const buffer = await downloadMediaMessage(mediaMessage, "buffer", {}, {
+          logger,
+          reuploadRequest: sock.updateMediaMessage,
+        });
+        if (type === "imageMessage") {
+          await sock.sendMessage(jid, { image: buffer, caption: quoted.imageMessage?.caption || "💾 Saved media" });
+        } else if (type === "videoMessage") {
+          await sock.sendMessage(jid, { video: buffer, caption: quoted.videoMessage?.caption || "💾 Saved media" });
+        } else if (type === "audioMessage") {
+          await sock.sendMessage(jid, { audio: buffer, mimetype: quoted.audioMessage?.mimetype || "audio/mp4", ptt: Boolean(quoted.audioMessage?.ptt) });
+        } else if (type === "documentMessage") {
+          await sock.sendMessage(jid, {
+            document: buffer,
+            mimetype: quoted.documentMessage?.mimetype || "application/octet-stream",
+            fileName: quoted.documentMessage?.fileName || "saved-file",
+          });
+        } else {
+          await sock.sendMessage(jid, { text: "💾 That message type isn't supported by ?save." });
+        }
+      } catch (error) {
+        logger.error({ error, jid }, "Save media failed");
+        await sock.sendMessage(jid, { text: "⚠️ I couldn't save that media. Try replying to the original media message." });
+      }
       return;
     }
 
