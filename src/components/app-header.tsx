@@ -14,7 +14,7 @@ const items = [
   { to: "/tools", label: "Tools", icon: BookOpen },
 ] as const;
 
-const protectedPaths = new Set(["/calibrate", "/drag-test", "/training", "/tools", "/weapon-stats", "/skill-combos", "/name-generator", "/guides"]);
+const protectedPaths = new Set(["/drag-test", "/training", "/tools", "/weapon-stats", "/skill-combos", "/name-generator", "/guides"]);
 
 export function AppHeader() {
   const location = useLocation();
