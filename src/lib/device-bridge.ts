@@ -79,7 +79,7 @@ function clampRefresh(v: unknown): number | null {
 export function normalizeDeviceBridge(raw: RawDeviceProfile): NormalizedDeviceBridge {
   const width = finite(raw.display.widthPx) ? Math.round(raw.display.widthPx) : null;
   const height = finite(raw.display.heightPx) ? Math.round(raw.display.heightPx) : null;
-  const resolution = width && height ? `${width}×${height}` : null;
+  const resolution = width && height ? `${width}×${height}` : null;\n  const nativeWidth = finite(raw.display.nativeWidthPx) ? Math.round(raw.display.nativeWidthPx) : null;\n  const nativeHeight = finite(raw.display.nativeHeightPx) ? Math.round(raw.display.nativeHeightPx) : null;\n  const nativeResolution = nativeWidth && nativeHeight ? `${nativeWidth}×${nativeHeight}` : null;
   const refresh = clampRefresh(raw.display.refreshRateHz);
   const ramGb = finite(raw.memory.totalRamBytes) ? raw.memory.totalRamBytes / 1024 ** 3 : null;
 

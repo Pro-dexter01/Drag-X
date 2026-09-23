@@ -4,7 +4,7 @@ import { hashBridgeToken, type NormalizedDeviceBridge } from "./device-bridge";
 import { deriveGfxKnowledge } from "./gfx-overdrive-model";
 import { calibrate, type DeviceProfile, type Sensitivity, type DataSource, type SimilarPattern } from "./engine-v3";
 
-const EMPTY:DeviceProfile={brand:null,model:null,ram_gb:null,chipset:null,cpu:null,gpu:null,resolution:null,refresh_hz:null,os:null,touch_sampling_hz:null,year:null};
+const EMPTY:DeviceProfile={brand:null,model:null,ram_gb:null,chipset:null,cpu:null,gpu:null,resolution:null,native_resolution:null,refresh_hz:null,os:null,touch_sampling_hz:null,year:null};
 function matchScore(candidate:string,query:string){const a=normalizeDeviceKey(candidate).split(" ");const q=normalizeDeviceKey(query).split(" ");return q.reduce((n,t)=>n+(a.includes(t)?4:a.some(x=>x.startsWith(t)||t.startsWith(x))?2:0),0);}
 
 export async function registerPublicUsername(username:string){const value=username.trim().replace(/\s+/g," ");if(!/^[A-Za-z0-9_ .-]{3,24}$/.test(value))throw new Error("Username must be 3–24 characters and use letters, numbers, spaces, dots, dashes or underscores.");const db=await getAdminClient();const{data,error}=await db.from("public_users").upsert({username:value,last_seen_at:new Date().toISOString()},{onConflict:"username"}).select("id,username").single();if(error)throw new Error("Could not create your username.");return data;}
@@ -62,7 +62,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  const gfxProfile=deriveGfxKnowledge(bp??resolved.profile,isAndroid?(bridge?.rawSignals.density_dpi??input.dpi):null,bridge?.rawSignals.thermal_status??null,bridge?.rawSignals.thermal_headroom??null);
  const result=calibrate({
    deviceLabel:bp?.model??input.device,
-   profileData:bp??resolved.profile,
+   profileData:bp?{...resolved.profile,...bp,native_resolution:bp.native_resolution??resolved.profile.native_resolution??resolved.profile.resolution}:resolved.profile,
    platform:input.platform,
    ramGb:effectiveRam,
    refreshHz:effectiveRefresh,

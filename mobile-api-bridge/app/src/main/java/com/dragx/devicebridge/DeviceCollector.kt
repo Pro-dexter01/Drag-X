@@ -20,7 +20,7 @@ object DeviceCollector {
     val memory = ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
     val modes = display?.supportedModes?.map { it.refreshRate.toDouble() }?.distinct()?.sorted() ?: emptyList()
     val currentMode = display?.mode
-    val metrics = context.resources.displayMetrics
+    val metrics = context.resources.displayMetrics\n    val currentWidth = display?.width ?: metrics.widthPixels\n    val currentHeight = display?.height ?: metrics.heightPixels\n    val prefs = context.getSharedPreferences("dragx_device_baseline", Context.MODE_PRIVATE)\n    val hasBaseline = prefs.contains("width") && prefs.contains("height")\n    if (!hasBaseline && currentWidth > 0 && currentHeight > 0) {\n      prefs.edit().putInt("width", currentWidth).putInt("height", currentHeight).apply()\n    }\n    val baselineWidth = prefs.getInt("width", currentWidth)\n    val baselineHeight = prefs.getInt("height", currentHeight)
 
     val thermalStatus = if (Build.VERSION.SDK_INT >= 29) pm?.currentThermalStatus else null
     val thermalName = thermalStatus?.let {
