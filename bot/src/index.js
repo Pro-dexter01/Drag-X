@@ -11,6 +11,7 @@ const AUTH_DIR = process.env.WHATSAPP_AUTH_DIR || "./data/auth";
 const ALLOWED_ORIGIN =
   process.env.ALLOWED_ORIGIN || "https://dragxsensi.vercel.app";
 const logger = pino({ level: process.env.LOG_LEVEL || "info" });
+const AUDIO_LIBRARY_URL = (process.env.AUDIO_LIBRARY_URL || "").replace(/\/$/, "");
 
 const app = express();
 app.use(express.json());
@@ -100,21 +101,70 @@ async function startWhatsApp() {
       message.message.extendedTextMessage?.text ||
       "";
 
-    const command = text.trim().toLowerCase();
+    const input = text.trim();
+    const parts = input.split(/\s+/);
+    const command = (parts[0] || "").toLowerCase();
+    const args = parts.slice(1);
 
     // Safety-first: the bot never broadcasts and never sends unsolicited
     // group messages. It only replies to a direct command from a user.
-    if (command === "?help") {
+    if (command === "?menu" || command === "?help") {
       await sock.sendMessage(jid, {
         text:
           "DRAG X BOT\n\n" +
-          "?sensitivity — create a sensitivity\n" +
+          "?menu — show all commands\n" +
+          "?sensitivity — create sensitivity settings\n" +
+          "?audio <name> — find and play an audio\n" +
           "?status — check your DRAG X access\n" +
           "?plans — view premium plans\n" +
           "?profile — view your linked profile\n" +
           "?history — view recent generations\n" +
+          "?ping — check bot response time\n" +
+          "?about — learn about DRAG X\n" +
           "?support — contact DRAG X support",
       });
+      return;
+    }
+
+    if (command === "?ping") {
+      await sock.sendMessage(jid, { text: "🏓 PONG — DRAG X BOT IS ONLINE." });
+      return;
+    }
+
+    if (command === "?about") {
+      await sock.sendMessage(jid, { text: "DRAG X\n\nFree Fire sensitivity tools, calibration, training and WhatsApp bot features in one workspace.\n\nUse ?menu to see available commands." });
+      return;
+    }
+
+    if (command === "?audio") {
+      const query = args.join(" ").trim();
+      if (!query) {
+        await sock.sendMessage(jid, { text: "🎵 Usage: ?audio <audio name>\n\nExample: ?audio victory sound" });
+        return;
+      }
+      if (/^https?:\/\//i.test(query)) {
+        await sock.sendMessage(jid, { audio: { url: query }, mimetype: "audio/mpeg", ptt: false });
+        return;
+      }
+      if (!AUDIO_LIBRARY_URL) {
+        await sock.sendMessage(jid, { text: "🎵 Named audio search is not configured yet. Use ?audio <direct audio URL>, or configure AUDIO_LIBRARY_URL." });
+        return;
+      }
+      try {
+        const response = await fetch(AUDIO_LIBRARY_URL + "?q=" + encodeURIComponent(query));
+        if (!response.ok) throw new Error("Audio library request failed");
+        const result = await response.json();
+        const audioUrl = result?.audioUrl || result?.url || result?.results?.[0]?.audioUrl || result?.results?.[0]?.url;
+        const title = result?.title || result?.results?.[0]?.title || query;
+        if (!audioUrl) {
+          await sock.sendMessage(jid, { text: "🎵 No audio found for \"" + query + "\". Try another name." });
+          return;
+        }
+        await sock.sendMessage(jid, { audio: { url: audioUrl }, mimetype: "audio/mpeg", ptt: false, fileName: title + ".mp3" });
+      } catch (error) {
+        logger.error({ error, query }, "Audio search failed");
+        await sock.sendMessage(jid, { text: "🎵 I couldn't load that audio right now. Try another name later." });
+      }
       return;
     }
 
