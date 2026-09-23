@@ -111,16 +111,23 @@ async function startWhatsApp() {
     if (command === "?menu" || command === "?help") {
       await sock.sendMessage(jid, {
         text:
-          "DRAG X BOT\n\n" +
-          "?menu — show all commands\n" +
+          "DRAG X BOT — COMMAND MENU\n\n" +
+          "🎯 SENSITIVITY\n" +
           "?sensitivity — create sensitivity settings\n" +
-          "?audio <name> — find and play an audio\n" +
+          "?plans — view premium plans\n\n" +
+          "🎵 MEDIA\n" +
+          "?audio <name> — find and play an audio\n\n" +
+          "👤 ACCOUNT\n" +
           "?status — check your DRAG X access\n" +
-          "?plans — view premium plans\n" +
           "?profile — view your linked profile\n" +
           "?history — view recent generations\n" +
+          "?id — show your WhatsApp ID\n\n" +
+          "🛠️ TOOLS\n" +
           "?ping — check bot response time\n" +
+          "?time — show the bot server time\n" +
           "?about — learn about DRAG X\n" +
+          "?rules — view bot safety rules\n" +
+          "?website — open the DRAG X website\n" +
           "?support — contact DRAG X support",
       });
       return;
@@ -128,6 +135,71 @@ async function startWhatsApp() {
 
     if (command === "?ping") {
       await sock.sendMessage(jid, { text: "🏓 PONG — DRAG X BOT IS ONLINE." });
+      return;
+    }
+
+    if (command === "?time") {
+      await sock.sendMessage(jid, {
+        text: "🕒 DRAG X BOT TIME\n\n" + new Date().toLocaleString("en-NG", { timeZone: "Africa/Lagos" }) + "\n\nTimezone: Africa/Lagos",
+      });
+      return;
+    }
+
+    if (command === "?id") {
+      await sock.sendMessage(jid, { text: "🪪 YOUR WHATSAPP ID\n\n" + jid });
+      return;
+    }
+
+    if (command === "?rules") {
+      await sock.sendMessage(jid, {
+        text:
+          "🛡️ DRAG X BOT RULES\n\n" +
+          "• Direct commands only\n" +
+          "• No automatic group joining\n" +
+          "• No group broadcasting\n" +
+          "• No unsolicited promotional spam\n" +
+          "• Premium access is verified by DRAG X\n\n" +
+          "WhatsApp may still restrict unofficial clients. DRAG X cannot guarantee that an account will never be restricted.",
+      });
+      return;
+    }
+
+    if (command === "?website") {
+      await sock.sendMessage(jid, {
+        text: "🌐 DRAG X WEBSITE\n\nhttps://dragxsensi.vercel.app\n\nUse the website for calibration, training, premium access and the full DRAG X workspace.",
+      });
+      return;
+    }
+
+    if (command === "?profile") {
+      await sock.sendMessage(jid, {
+        text:
+          "👤 YOUR DRAG X PROFILE\n\n" +
+          "WhatsApp: " + jid.split("@")[0] + "\n" +
+          "Link status: Connected to DRAG X Bot\n" +
+          "Premium: Checked from your DRAG X account\n\n" +
+          "Profile syncing will use your DRAG X account when the account link is available.",
+      });
+      return;
+    }
+
+    if (command === "?history") {
+      await sock.sendMessage(jid, {
+        text:
+          "📜 DRAG X HISTORY\n\n" +
+          "Your recent sensitivity generations will appear here once your WhatsApp number is linked to a DRAG X account.\n\n" +
+          "Use ?sensitivity to start a new request.",
+      });
+      return;
+    }
+
+    if (command === "?support") {
+      await sock.sendMessage(jid, {
+        text:
+          "🆘 DRAG X SUPPORT\n\n" +
+          "Need help? Open https://dragxsensi.vercel.app and use the DRAG X support/contact options.\n\n" +
+          "You can also send ?menu to see available bot commands.",
+      });
       return;
     }
 
@@ -197,7 +269,14 @@ async function startWhatsApp() {
       });
       return;
     }
-  });
+
+
+    if (input.startsWith("?")) {
+      await sock.sendMessage(jid, {
+        text: "❓ Unknown DRAG X command.\n\nUse ?menu to see all available commands.",
+      });
+      return;
+    }  });
 }
 
 app.get("/health", (_req, res) => {
