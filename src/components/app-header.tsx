@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { BookOpen, Gauge, LockKeyhole, Menu, Target, Video, X } from "lucide-react";
+import { BookOpen, Gauge, LockKeyhole, Menu, MessageCircle, Target, Video, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/dx";
@@ -54,10 +54,10 @@ export function AppHeader() {
     <Logo />
     <nav className="hidden items-center gap-1 rounded-xl border border-white/[.07] bg-white/[.025] p-1 lg:flex" aria-label="DRAG X navigation">
       {items.map(item => renderItem(item))}
-      <Link to="/nexus-v-lab" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 transition hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-3.5 w-3.5" />NEXUS V LAB</Link>
+      <Link to="/whatsapp" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] text-primary/75 transition hover:bg-primary/[.06] hover:text-primary"><MessageCircle className="h-3.5 w-3.5" />WHATSAPP BOT</Link>\n      <Link to="/nexus-v-lab" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 transition hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-3.5 w-3.5" />NEXUS V LAB</Link>
     </nav>
     <div className="flex items-center gap-2">
-      <div className="relative lg:hidden"><button type="button" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(v => !v)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/60 hover:text-white">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU</button>{open && <div className="absolute right-0 top-11 w-60 rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-2xl">{items.map(item => renderItem(item, true))}<Link to="/nexus-v-lab" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-4 w-4" />NEXUS V LAB</Link></div>}</div>
+      <div className="relative lg:hidden"><button type="button" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(v => !v)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/60 hover:text-white">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU</button>{open && <div className="absolute right-0 top-11 w-60 rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-2xl">{items.map(item => renderItem(item, true))}<Link to="/whatsapp" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-primary/75 hover:bg-primary/[.06] hover:text-primary"><MessageCircle className="h-4 w-4" />WHATSAPP BOT</Link><Link to="/nexus-v-lab" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-4 w-4" />NEXUS V LAB</Link></div>}</div>
       <LanguageMenu />
     </div>
   </header>;
