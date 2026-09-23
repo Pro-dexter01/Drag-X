@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { calibrateV3Schema } from "./schemas";
+import { getAdminClient, normalizeDeviceKey } from "./dragx.server";
+import { normalizeMobileApiPayload } from "./mobileapi-normalizer";
 
 export const runCalibrationV3 = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => calibrateV3Schema.parse(input))
@@ -22,4 +25,16 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
       bridgeToken:data.bridgeToken,
       username:data.username,
     });
+  });
+
+
+export const lookupDetectedDevice = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => z.object({ model: z.string().trim().min(2).max(80) }).parse(input))
+  .handler(async ({ data }) => {
+    const db = await getAdminClient();
+    const key = normalizeDeviceKey(data.model);
+    const { data: exact } = await db.from("devices").select("brand,model,specs").eq("normalized_key", key).maybeSingle();
+    if (!exact) return { brand: null, model: data.model, ramGb: null, refreshHz: null, resolution: null, dpi: null, smallestWidth: null, source: "BROWSER" as const };
+    const profile = normalizeMobileApiPayload(exact.specs ?? {}, key) as any;
+    return { brand: exact.brand ?? profile.brand ?? null, model: exact.model ?? profile.model ?? data.model, ramGb: profile.ram_gb ?? null, refreshHz: profile.refresh_hz ?? null, resolution: profile.resolution ?? null, dpi: null, smallestWidth: null, source: "DEVICE DATABASE" as const };
   });
