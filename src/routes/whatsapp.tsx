@@ -40,13 +40,16 @@ type Connection = {
 };
 
 const commands = [
-  ["?help", "Show available DRAG X commands"],
-  ["?sensitivity", "Start the sensitivity questionnaire"],
-  ["?plans", "View DRAG X premium information"],
-  ["?status", "Check connection and access status"],
-  ["?profile", "View your linked DRAG X profile"],
-  ["?history", "View recent generations"],
-  ["?support", "Get DRAG X support information"],
+  ["menu", "Show every available DRAG X command"],
+  ["sensitivity", "Start the sensitivity questionnaire"],
+  ["audio <name>", "Find and play an audio from the configured library"],
+  ["plans", "View DRAG X premium information"],
+  ["status", "Check connection and access status"],
+  ["profile", "View your linked DRAG X profile"],
+  ["history", "View recent generations"],
+  ["ping", "Check whether the bot is online"],
+  ["about", "Learn what DRAG X Bot can do"],
+  ["support", "Get DRAG X support information"],
 ];
 
 function WhatsAppPage() {
