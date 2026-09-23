@@ -19,6 +19,8 @@ const raw: RawDeviceProfile = {
   display: {
     widthPx: 720,
     heightPx: 1570,
+    nativeWidthPx: 720,
+    nativeHeightPx: 1570,
     densityDpi: 320,
     density: 2,
     refreshRateHz: 120,
@@ -43,6 +45,7 @@ describe("device bridge normalizer", () => {
     expect(out.profile.ram_gb).toBe(4);
     expect(out.profile.refresh_hz).toBe(120);
     expect(out.profile.resolution).toBe("720×1570");
+    expect(out.profile.native_resolution).toBe("720×1570");
     expect(out.rawSignals.density_dpi).toBe(320);
     expect(out.rawSignals.refresh_rates_hz).toEqual([60, 90, 120]);
   });
