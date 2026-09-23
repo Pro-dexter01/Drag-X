@@ -30,7 +30,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  if(accessError||!accessRow||!accessSession||accessRow.status!=="ACTIVE"||Number(accessRow.uses)>Number(accessRow.max_uses)||(accessRow.expires_at&&new Date(accessRow.expires_at).getTime()<=Date.now()))throw new Error("This access key session is no longer valid.");
 
  let bridge:NormalizedDeviceBridge|null=null;
- if(input.bridgeToken) bridge=await consumeBridge(db,input.bridgeToken,accessRow.id,input.sessionToken);
+ if(input.bridgeToken){try{bridge=await consumeBridge(db,input.bridgeToken,accessRow.id,input.sessionToken);}catch{bridge=null;}}
 
  await registerPublicUsername(input.username);
  const resolved=await resolveDeviceV3(input.device);
