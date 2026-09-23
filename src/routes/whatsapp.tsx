@@ -47,8 +47,12 @@ const commands = [
   ["status", "Check connection and access status"],
   ["profile", "View your linked DRAG X profile"],
   ["history", "View recent generations"],
+  ["id", "Show your WhatsApp ID"],
   ["ping", "Check whether the bot is online"],
+  ["time", "Show the bot server time"],
   ["about", "Learn what DRAG X Bot can do"],
+  ["rules", "View the bot safety rules"],
+  ["website", "Open the DRAG X website"],
   ["support", "Get DRAG X support information"],
 ];
 
