@@ -91,7 +91,7 @@ function AdminOverviewPage() {
       <div className="mt-5 flex flex-wrap gap-3 text-xs tracking-widest uppercase">
         <Link to="/admin/premium" className="text-primary hover:underline">Manage premium →</Link>
         <Link to="/admin/calibration" className="text-primary hover:underline">Test calibration →</Link>
-        <Link to="/admin/mobile-api" className="text-primary hover:underline">Device API →</Link>
+        <Link to="/admin/mobile-api" className="text-primary hover:underline">Device API →</Link>\n        <Link to="/admin/whatsapp-bot" className="text-primary hover:underline">WhatsApp Bot →</Link>
       </div>
     </AdminShell>
   );
