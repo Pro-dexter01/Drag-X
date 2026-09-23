@@ -31,6 +31,8 @@ export type RawDeviceProfile = {
   display: {
     widthPx: number | null;
     heightPx: number | null;
+    nativeWidthPx: number | null;
+    nativeHeightPx: number | null;
     densityDpi: number | null;
     density: number | null;
     refreshRateHz: number | null;
@@ -94,6 +96,7 @@ export function normalizeDeviceBridge(raw: RawDeviceProfile): NormalizedDeviceBr
     cpu: text(raw.cpu.cpuInfo),
     gpu: text(raw.gpu.renderer),
     resolution,
+    native_resolution: nativeResolution ?? resolution,
     refresh_hz: refresh,
     os: text(raw.device.androidVersion) ? `Android ${raw.device.androidVersion}` : null,
     touch_sampling_hz: null,
