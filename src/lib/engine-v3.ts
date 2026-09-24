@@ -25,7 +25,7 @@ function displaySensitivityModifier(profile:DeviceProfile,ctx:CalibrationContext
   if(current&&native&&native[0]>0&&native[1]>0){
     const nativeArea=native[0]*native[1];
     const currentArea=current[0]*current[1];
-    if(nativeArea>0&&currentArea>0) modifier*=clamp(Math.sqrt(nativeArea/currentArea),.78,1.18);
+    if(nativeArea>0&&currentArea>0) modifier*=clamp(Math.sqrt(currentArea/nativeArea),.92,1.22);
   }
   if(finite(ctx.dpi)&&ctx.dpi>0) modifier*=clamp(Math.sqrt(320/ctx.dpi),.88,1.12);
   if(finite(ctx.smallestWidth)&&ctx.smallestWidth>0) modifier*=clamp(Math.sqrt(423/ctx.smallestWidth),.9,1.1);
