@@ -127,31 +127,6 @@ async function startWhatsApp() {
     if (message.key.fromMe && !selfChat) return;
 
     const jid = message.key.remoteJid;
-      if (!jid) continue;
-      const isSelfChat = jid === sock.user?.id || jid === sock.user?.id?.split(":")[0] + "@s.whatsapp.net";
-      const isBotSent = message.key.id && botSentMessageIds.has(message.key.id);
-      if (isBotSent) {
-        botSentMessageIds.delete(message.key.id);
-        continue;
-      }
-      if (message.key.fromMe && !isSelfChat) continue;
-      if (message.key.fromMe && isSelfChat) {
-        // WhatsApp marks messages typed by the account owner in the self-chat as fromMe.
-        // We intentionally allow those commands while tracking bot-generated messages above.
-      }
-    }
-    const message = messages?.[0];
-    const message = messages?.[0];
-    if (!message?.message) return;
-    const jidForLoopGuard = message.key.remoteJid;
-    const selfChat = jidForLoopGuard === sock.user?.id || jidForLoopGuard === sock.user?.id?.split(":")[0] + "@s.whatsapp.net";
-    if (message.key.id && botSentMessageIds.has(message.key.id)) {
-      botSentMessageIds.delete(message.key.id);
-      return;
-    }
-    if (message.key.fromMe && !selfChat) return;
-
-    const jid = message.key.remoteJid;
     if (!jid) return;
     const isGroup = jid.endsWith("@g.us");
 
