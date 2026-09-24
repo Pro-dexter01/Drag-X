@@ -20,7 +20,15 @@ object DeviceCollector {
     val memory = ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
     val modes = display?.supportedModes?.map { it.refreshRate.toDouble() }?.distinct()?.sorted() ?: emptyList()
     val currentMode = display?.mode
-    val metrics = context.resources.displayMetrics\n    val currentWidth = display?.width ?: metrics.widthPixels\n    val currentHeight = display?.height ?: metrics.heightPixels\n    val prefs = context.getSharedPreferences("dragx_device_baseline", Context.MODE_PRIVATE)\n    val hasBaseline = prefs.contains("width") && prefs.contains("height")\n    if (!hasBaseline && currentWidth > 0 && currentHeight > 0) {\n      prefs.edit().putInt("width", currentWidth).putInt("height", currentHeight).apply()\n    }\n    val baselineWidth = prefs.getInt("width", currentWidth)\n    val baselineHeight = prefs.getInt("height", currentHeight)
+    val metrics = context.resources.displayMetrics
+    val currentWidth = display?.width ?: metrics.widthPixels
+    val currentHeight = display?.height ?: metrics.heightPixels
+    // The highest-area supported display mode is the best public Android signal for
+    // the device native/main panel resolution. Current width/height remains the
+    // active (possibly edited/downscaled) display state.
+    val nativeMode = display?.supportedModes?.maxWithOrNull(compareBy<Display.Mode> { it.physicalWidth.toLong() * it.physicalHeight.toLong() })
+    val nativeWidth = nativeMode?.physicalWidth ?: currentWidth
+    val nativeHeight = nativeMode?.physicalHeight ?: currentHeight
 
     val thermalStatus = if (Build.VERSION.SDK_INT >= 29) pm?.currentThermalStatus else null
     val thermalName = thermalStatus?.let {
@@ -78,8 +86,11 @@ object DeviceCollector {
     root.put("gpu", gpu)
 
     root.put("display", JSONObject()
-      .put("widthPx", display?.width ?: metrics.widthPixels)
-      .put("heightPx", display?.height ?: metrics.heightPixels)
+      .put("widthPx", currentWidth)
+      .put("heightPx", currentHeight)
+      .put("nativeWidthPx", nativeWidth)
+      .put("nativeHeightPx", nativeHeight)
+      .put("nativeSource", if (nativeMode != null) "SUPPORTED_DISPLAY_MODE_MAX_AREA" else "CURRENT_DISPLAY_FALLBACK")
       .put("densityDpi", metrics.densityDpi)
       .put("density", metrics.density)
       .put("refreshRateHz", currentMode?.refreshRate ?: display?.refreshRate ?: 0.0)
