@@ -30,6 +30,7 @@ function UsernamePage() {
   function exit() {
     try {
       window.sessionStorage.removeItem(USERNAME_KEY);
+    window.localStorage.removeItem(USERNAME_KEY);
     } catch {}
     void navigate({ to: "/" });
   }
@@ -45,6 +46,7 @@ function UsernamePage() {
     setBusy(true);
     try {
       window.sessionStorage.setItem(USERNAME_KEY, value);
+      window.localStorage.setItem(USERNAME_KEY, value);
       await navigate({ to: "/premium" });
     } catch {
       setBusy(false);
@@ -71,7 +73,7 @@ function UsernamePage() {
           <form onSubmit={submit} className="mt-7">
             <Field label="Username"><input className={inputClass} value={username} maxLength={24} minLength={3} autoFocus autoComplete="nickname" spellCheck={false} placeholder="Enter your username" onChange={event => setUsername(event.target.value)} /></Field>
             <p className="mt-2 text-[10px] text-muted-foreground">3–24 characters · letters, numbers, spaces, dots, hyphens and underscores</p>
-            <NeonButton type="submit" className="mt-5 w-full" disabled={busy}>{busy ? "CONTINUING…" : "CONTINUE TO PREMIUM"}{!busy && <ArrowRight className="h-4 w-4" />}</NeonButton>
+            <NeonButton type="submit" className="mt-5 w-full" disabled={busy}>{busy ? "CONTINUING…" : "SAVE & CONTINUE TO PREMIUM"}{!busy && <ArrowRight className="h-4 w-4" />}</NeonButton>
           </form>
           <Link to="/" className="mt-5 block w-full text-center text-xs text-muted-foreground transition hover:text-white">Back to Drag X</Link>
         </Panel>
