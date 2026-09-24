@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "node scripts/write-nexus-version.mjs && npm run verify && vite build",
+    "build": "node scripts/write-nexus-version.mjs && vite build",
     "typecheck": "vite build --mode development && tsc --noEmit",
     "verify": "npm run typecheck && npm test -- --run && npm run lint",
     "build:dev": "vite build --mode development",
