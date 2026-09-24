@@ -23,7 +23,7 @@ async function consumeBridge(db:any, token:string, accessKeyId:string, sessionTo
   return row.normalized_profile as NormalizedDeviceBridge;
 }
 
-export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:{averageSpeed:number;averageDistance:number;averageDuration:number;consistency:number;samples:number}|null;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string}){
+export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:{averageSpeed:number;averageDistance:number;averageDuration:number;consistency:number;samples:number}|null;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string}){
  const db=await getAdminClient();
  const{data:accessRow,error:accessError}=await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at").eq("code",input.accessKey).maybeSingle();
  const{data:accessSession}=accessRow?await db.from("access_key_sessions").select("id").eq("access_key_id",accessRow.id).eq("session_token",input.sessionToken).maybeSingle():{data:null};
@@ -68,6 +68,8 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    refreshHz:effectiveRefresh,
    smallestWidth:isAndroid?input.smallestWidth:null,
    dpi:isAndroid?(bp?bridge?.rawSignals.density_dpi??input.dpi:input.dpi):null,
+   nativeResolutionWidth:input.nativeResolutionWidth,
+   nativeResolutionHeight:input.nativeResolutionHeight,
    resolutionWidth:resolutionMatch?Number(resolutionMatch[1]):input.resolutionWidth,
    resolutionHeight:resolutionMatch?Number(resolutionMatch[2]):input.resolutionHeight,
    fpsMode:input.fpsMode,
