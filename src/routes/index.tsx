@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check, Gauge, LockKeyhole, ScanLine, Smartphone, Sparkles, Target, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Logo, NeonButton } from "@/components/dx";
 import { LanguageMenu, useI18n } from "@/lib/i18n";
 
@@ -17,6 +18,8 @@ function Reveal({ children, className = "", delay = 0 }: { children: React.React
 
 function Landing() {
   const { t } = useI18n();
+  const navigate = useNavigate();
+  useEffect(() => { try { if (window.localStorage.getItem("dragx.username")?.trim()) void navigate({ to: "/premium", replace: true }); } catch {} }, [navigate]);
   return <div className="min-h-screen overflow-hidden bg-[#050505] text-white selection:bg-primary/30">
     <header className="relative z-30 mx-auto flex max-w-7xl items-center justify-between px-5 py-6 sm:px-8 lg:py-8"><Logo/><div className="flex items-center gap-4"><div className="hidden items-center gap-2 text-[9px] font-medium tracking-[.22em] text-white/35 sm:flex"><span className="dx-pulse h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_12px_var(--color-neon)]"/>CALIBRATION ONLINE</div><LanguageMenu/></div></header>
     <main className="relative"><div className="pointer-events-none absolute inset-x-0 top-0 h-[900px] bg-[radial-gradient(circle_at_50%_18%,rgba(255,112,0,.14),transparent_40%)]"/><div className="pointer-events-none absolute left-1/2 top-32 h-px w-[72%] -translate-x-1/2 bg-gradient-to-r from-transparent via-primary/25 to-transparent"/>
