@@ -30,6 +30,41 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
   });
 
 
+export const searchDeviceProfiles = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => z.object({ query: z.string().trim().min(2).max(80) }).parse(input))
+  .handler(async ({ data }) => {
+    const db = await getAdminClient();
+    const key = normalizeDeviceKey(data.query);
+    const terms = key.split(" ").filter(Boolean).slice(0, 5);
+    if (!terms.length) return { devices: [] };
+    const { data: rows } = await db.from("devices")
+      .select("brand,model,normalized_key,specs,source")
+      .or(terms.map(t => `normalized_key.ilike.%${t}%`).join(","))
+      .limit(12);
+    const score = (row: any) => {
+      const value = normalizeDeviceKey(`${row.brand ?? ""} ${row.model ?? ""} ${row.normalized_key ?? ""}`);
+      return terms.reduce((n, t) => n + (value === key ? 10 : value.includes(t) ? 2 : 0), 0);
+    };
+    return {
+      devices: (rows ?? [])
+        .sort((a: any,b: any) => score(b)-score(a))
+        .slice(0, 8)
+        .map((row: any) => {
+          const p = normalizeMobileApiPayload(row.specs ?? {}, row.normalized_key) as any;
+          return {
+            brand: row.brand ?? p.brand ?? null,
+            model: row.model ?? p.model ?? row.normalized_key,
+            ramGb: p.ram_gb ?? null,
+            refreshHz: p.refresh_hz ?? null,
+            mainResolution: p.native_resolution ?? p.resolution ?? null,
+            resolution: p.resolution ?? p.native_resolution ?? null,
+            displaySizeInches: p.display_size_inches ?? null,
+            source: row.source ?? "DEVICE DATABASE",
+          };
+        }),
+    };
+  });
+
 export const lookupDetectedDevice = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ model: z.string().trim().min(2).max(80) }).parse(input))
   .handler(async ({ data }) => {
