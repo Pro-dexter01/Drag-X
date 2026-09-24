@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { getAdminClient } from "@/lib/dragx.server";
-import { hashBridgeToken, normalizeDeviceBridge, type RawDeviceProfile } from "@/lib/device-bridge";
+import { hashBridgeToken, normalizeMobileApi, type RawDeviceProfile } from "@/lib/mobile-api";
 
 const bodySchema = z.object({
   token: z.string().min(20).max(200),
