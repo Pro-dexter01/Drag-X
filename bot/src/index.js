@@ -5,6 +5,7 @@ import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState,
   downloadMediaMessage,
+  Browsers,
 } from "@whiskeysockets/baileys";
 
 const PORT = Number(process.env.PORT || 10000);
@@ -38,6 +39,7 @@ let connectedNumber = null;
 let reconnectTimer = null;
 let pairingReadyPromise = null;
 let pairingReadyResolve = null;
+let pairingMode = "qr";
 const botSentMessageIds = new Set();
 
 async function sendMessage(jid, content) {
@@ -64,12 +66,27 @@ async function startWhatsApp() {
 
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
 
+  let waVersion;
+  try {
+    const { fetchLatestWaWebVersion } = await import("@whiskeysockets/baileys");
+    const latest = await fetchLatestWaWebVersion({});
+    if (latest?.version?.length) {
+      waVersion = latest.version;
+      logger.info({ waVersion }, "Using latest WhatsApp Web version");
+    }
+  } catch (error) {
+    logger.warn({ error }, "Could not fetch latest WhatsApp Web version; using Baileys default");
+  }
+
   sock = makeWASocket({
     auth: state,
     logger,
-    browser: ["DRAG X", "Chrome", "1.0.0"],
+    ...(waVersion ? { version: waVersion } : {}),
+    browser: Browsers.macOS("Desktop"),
     printQRInTerminal: false,
     markOnlineOnConnect: false,
+    syncFullHistory: false,
+    connectTimeoutMs: 60000,
   });
 
   sock.ev.on("creds.update", saveCreds);
@@ -81,9 +98,11 @@ async function startWhatsApp() {
     }
 
     if (qr) {
-      connectionState = "qr_ready";
-      qrDataUrl = await QRCode.toDataURL(qr, { margin: 1, width: 360 });
-      pairingCode = null;
+      if (pairingMode === "qr") {
+        connectionState = "qr_ready";
+        qrDataUrl = await QRCode.toDataURL(qr, { margin: 1, width: 360 });
+        pairingCode = null;
+      }
     }
 
     if (connection === "open") {
@@ -417,6 +436,13 @@ app.get("/health", (_req, res) => {
   });
 });
 
+app.post("/qr", (_req, res) => {
+  pairingMode = "qr";
+  pairingCode = null;
+  connectionState = qrDataUrl ? "qr_ready" : connectionState;
+  res.json({ state: connectionState, qr: qrDataUrl, pairingCode: null });
+});
+
 app.get("/connection", (_req, res) => {
   res.json({
     state: connectionState,
@@ -457,8 +483,9 @@ app.post("/pairing-code", async (req, res) => {
       ]);
     }
 
-    pairingCode = await sock.requestPairingCode(phone);
+    pairingMode = "pairing";
     qrDataUrl = null;
+    pairingCode = await sock.requestPairingCode(phone);
     connectionState = "pairing_ready";
     res.json({ state: connectionState, pairingCode });
   } catch (error) {
@@ -475,6 +502,7 @@ app.post("/disconnect", async (_req, res) => {
       await sock.logout();
     }
 
+    pairingMode = "qr";
     connectionState = "logged_out";
     connectedNumber = null;
     clearPairingArtifacts();
