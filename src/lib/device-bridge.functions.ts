@@ -3,7 +3,7 @@ import { accessKeyCodeSchema, accessSessionTokenSchema } from "./schemas";
 import { createBridgeToken, hashBridgeToken } from "./device-bridge";
 import { getAdminClient } from "./dragx.server";
 
-export const createDeviceBridgeSession = createServerFn({ method: "POST" })
+export const createMobileApiSession = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => {
     const value = input as { key?: unknown; sessionToken?: unknown };
     return {
@@ -44,7 +44,7 @@ export const createDeviceBridgeSession = createServerFn({ method: "POST" })
     return { token, expiresAt: expiresAt.toISOString() };
   });
 
-export const getDeviceBridgeSession = createServerFn({ method: "POST" })
+export const getMobileApiSession = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => {
     const value = input as { token?: unknown };
     if (typeof value.token !== "string" || value.token.length < 20) throw new Error("Invalid bridge token.");
