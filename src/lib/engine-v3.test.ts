@@ -33,8 +33,7 @@ describe("DRAG X sensitivity generation", () => {
     const result = calibrate({
       deviceLabel: "OPPO A6", profileData: android, platform: "ANDROID", ramGb: 4,
       refreshHz: 120, smallestWidth: 423, dpi: 320, resolutionWidth: 1080,
-      resolutionHeight: 2355, fpsMode: "HIGH", aimPrecision: "DEFAULT",
-      dragProfile: { averageSpeed: 900, averageDistance: 220, averageDuration: 240, consistency: 0.82, samples: 8 },
+      resolutionHeight: 2355, fpsMode: "HIGH", aimPrecision: "DEFAULT"
     });
     assertValidSensitivity(result);
     expect(result.environment.platform).toBe("ANDROID");
@@ -70,8 +69,7 @@ describe("DRAG X sensitivity generation", () => {
     const result = calibrate({
       deviceLabel: "OPPO A6", profileData: android, platform: "ANDROID", ramGb: 4,
       refreshHz: 120, smallestWidth: 520, dpi: 226, resolutionWidth: 714,
-      resolutionHeight: 1617, fpsMode: "HIGH", aimPrecision: "DEFAULT",
-      dragProfile: { averageSpeed: 2200, averageDistance: 500, averageDuration: 180, consistency: 0.35, samples: 12 },
+      resolutionHeight: 1617, fpsMode: "HIGH", aimPrecision: "DEFAULT"
     });
     assertValidSensitivity(result);
   });
