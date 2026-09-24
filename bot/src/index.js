@@ -1,4 +1,7 @@
 import express from "express";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import QRCode from "qrcode";
 import pino from "pino";
 import makeWASocket, {
@@ -14,6 +17,9 @@ const ALLOWED_ORIGIN =
   process.env.ALLOWED_ORIGIN || "https://dragxsensi.vercel.app";
 const logger = pino({ level: process.env.LOG_LEVEL || "info" });
 const AUDIO_LIBRARY_URL = (process.env.AUDIO_LIBRARY_URL || "").replace(/\/$/, "");
+const PAYMENT_WHATSAPP_NUMBER = normalizePhone(process.env.PAYMENT_WHATSAPP_NUMBER || "07080378175");
+const PURCHASE_TTL_MS = 30 * 60 * 1000;
+const PURCHASE_FILE = path.join(AUTH_DIR, "pending-purchase.json");
 
 const app = express();
 app.use(express.json());
@@ -41,6 +47,70 @@ let pairingReadyPromise = null;
 let pairingReadyResolve = null;
 let pairingMode = "qr";
 const botSentMessageIds = new Set();
+let pendingPurchase = null;
+
+async function loadPendingPurchase() {
+  try {
+    const raw = await readFile(PURCHASE_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (!parsed?.phone || Date.now() - Number(parsed.createdAt || 0) > PURCHASE_TTL_MS) {
+      pendingPurchase = null;
+      return;
+    }
+    pendingPurchase = parsed;
+  } catch {
+    pendingPurchase = null;
+  }
+}
+
+async function savePendingPurchase(purchase) {
+  await mkdir(AUTH_DIR, { recursive: true });
+  pendingPurchase = purchase;
+  await writeFile(PURCHASE_FILE, JSON.stringify(purchase, null, 2), "utf8");
+}
+
+async function clearPendingPurchase() {
+  pendingPurchase = null;
+  try {
+    await writeFile(PURCHASE_FILE, "null", "utf8");
+  } catch {}
+}
+
+function purchasePaymentMessage(purchase) {
+  return (
+    "DRAG X PREMIUM PURCHASE\n\n" +
+    "Package: " + purchase.plan + "\n" +
+    "Amount: " + purchase.currency + purchase.amount + "\n" +
+    "Purchase ID: " + purchase.id + "\n" +
+    "WhatsApp: " + purchase.phone + "\n\n" +
+    "Hello DRAG X, I want to complete my premium purchase. " +
+    "I selected the package and amount shown above on the DRAG X website. " +
+    "Please send me the payment instructions.\n\n" +
+    "This message was initiated by the DRAG X premium purchase flow."
+  );
+}
+
+async function completePendingPurchaseIfMatched() {
+  await loadPendingPurchase();
+  if (!pendingPurchase || !connectedNumber) return;
+  if (normalizePhone(pendingPurchase.phone) !== normalizePhone(connectedNumber)) return;
+  if (!PAYMENT_WHATSAPP_NUMBER) {
+    logger.error("Payment WhatsApp number is not configured");
+    return;
+  }
+
+  const paymentJid = PAYMENT_WHATSAPP_NUMBER + "@s.whatsapp.net";
+  try {
+    await sendMessage(paymentJid, { text: purchasePaymentMessage(pendingPurchase) });
+    logger.info(
+      { purchaseId: pendingPurchase.id, package: pendingPurchase.plan, amount: pendingPurchase.amount },
+      "Premium purchase handoff sent"
+    );
+    await clearPendingPurchase();
+  } catch (error) {
+    logger.error({ error, purchaseId: pendingPurchase.id }, "Premium purchase handoff failed");
+  }
+}
 
 async function sendMessage(jid, content) {
   const sent = await sock.sendMessage(jid, content);
@@ -110,6 +180,7 @@ async function startWhatsApp() {
       connectedNumber = sock.user?.id?.split(":")[0] || null;
       clearPairingArtifacts();
       logger.info({ connectedNumber }, "DRAG X WhatsApp connected");
+      await completePendingPurchaseIfMatched();
     }
 
     if (connection === "close") {
@@ -452,6 +523,61 @@ app.get("/connection", (_req, res) => {
   });
 });
 
+app.post("/purchase/pair", async (req, res) => {
+  try {
+    if (!sock) return res.status(503).json({ error: "WhatsApp service is starting." });
+    if (connectionState === "connected") return res.status(409).json({ error: "WhatsApp is already connected." });
+
+    const phone = normalizePhone(req.body?.phone);
+    const plan = String(req.body?.plan || "").trim().toUpperCase();
+    const amount = Number(req.body?.amount);
+    const currency = String(req.body?.currency || "₦").trim() || "₦";
+
+    if (!/^\d{8,15}$/.test(phone)) {
+      return res.status(400).json({ error: "Enter a valid WhatsApp phone number with country code." });
+    }
+    if (!["WEEKLY", "MONTHLY"].includes(plan) || !Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({ error: "Invalid premium package or amount." });
+    }
+
+    if (connectionState !== "qr_ready" && connectionState !== "pairing_ready") {
+      await Promise.race([
+        pairingReadyPromise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("WhatsApp socket did not become ready for pairing.")), 15000)),
+      ]);
+    }
+
+    const purchase = {
+      id: "DX-" + randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase(),
+      phone,
+      plan,
+      amount,
+      currency,
+      createdAt: Date.now(),
+      status: "awaiting_connection",
+    };
+    await savePendingPurchase(purchase);
+
+    pairingMode = "pairing";
+    qrDataUrl = null;
+    pairingCode = await sock.requestPairingCode(phone);
+    connectionState = "pairing_ready";
+
+    res.json({
+      state: connectionState,
+      pairingCode,
+      purchaseId: purchase.id,
+      plan: purchase.plan,
+      amount: purchase.amount,
+      currency: purchase.currency,
+      paymentNumber: PAYMENT_WHATSAPP_NUMBER,
+    });
+  } catch (error) {
+    logger.error({ error }, "Premium purchase pairing failed");
+    res.status(500).json({ error: "Unable to create the premium pairing code right now." });
+  }
+});
+
 app.post("/pairing-code", async (req, res) => {
   try {
     if (!sock) {
@@ -515,5 +641,5 @@ app.post("/disconnect", async (_req, res) => {
 
 app.listen(PORT, () => {
   logger.info({ port: PORT }, "DRAG X WhatsApp bot service started");
-  void startWhatsApp();
+  void loadPendingPurchase().then(() => startWhatsApp());
 });
