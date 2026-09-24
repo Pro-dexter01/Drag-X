@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check, KeyRound, LockKeyhole, MessageCircle, ShieldCheck, Sparkles, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +17,8 @@ const BOT_URL = (import.meta.env.VITE_WHATSAPP_BOT_URL || "").replace(/\/$/, "")
 
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
+  const [username, setUsername] = useState("");
+  useEffect(() => { try { setUsername(window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""); } catch {} }, []);
   const [purchasePlan, setPurchasePlan] = useState<(typeof PLANS)[number] | null>(null);
   const [purchasePhone, setPurchasePhone] = useState("");
   const [pairingCode, setPairingCode] = useState("");
@@ -80,7 +82,7 @@ function PremiumPage() {
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,92,0,.14),transparent_34%)]" />
       <AppHeader />
       <main className="relative mx-auto max-w-6xl px-5 pb-20 sm:px-8">
-        <section className="mx-auto max-w-3xl pt-10 text-center sm:pt-16">
+        <section className="mx-auto max-w-3xl pt-10 text-center sm:pt-16"><p className="text-sm font-semibold tracking-[.12em] text-white/55">Hi, <span className="text-primary">{username || "there"}</span></p>
           <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[.06] px-4 py-2 text-[10px] font-semibold tracking-[.22em] text-primary"><Sparkles className="h-3.5 w-3.5" /> DRAG X PREMIUM</div>
           <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-6xl">Precision, <span className="text-primary">upgraded.</span></h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-white/55 sm:text-base">Unlock the full DRAG X calibration experience with device-aware recommendations built around your setup.</p>
