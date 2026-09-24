@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "@whiskeysockets/baileys": "6.7.24",
     "@supabase/supabase-js": "^2.57.0",
     "express": "^5.1.0",
     "pino": "^9.9.4",
