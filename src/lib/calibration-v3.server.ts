@@ -9,7 +9,25 @@ function matchScore(candidate:string,query:string){const a=normalizeDeviceKey(ca
 
 export async function registerPublicUsername(username:string){const value=username.trim().replace(/\s+/g," ");if(!/^[A-Za-z0-9_ .-]{3,24}$/.test(value))throw new Error("Username must be 3–24 characters and use letters, numbers, spaces, dots, dashes or underscores.");const db=await getAdminClient();const{data,error}=await db.from("public_users").upsert({username:value,last_seen_at:new Date().toISOString()},{onConflict:"username"}).select("id,username").single();if(error)throw new Error("Could not create your username.");return data;}
 
-export async function resolveDeviceV3(raw:string){const db=await getAdminClient();const key=normalizeDeviceKey(raw);const exact=await db.from("devices").select("id,normalized_key,brand,model,specs,source,fetched_at").eq("normalized_key",key).maybeSingle();if(exact.data)return{key,deviceId:exact.data.id as string,source:exact.data.source as DataSource,profile:{...EMPTY,...normalizeMobileApiPayload(exact.data.specs??{},key)},apiError:null as string|null};const terms=key.split(" ").filter(Boolean).slice(0,3);let candidates:any[]=[];if(terms.length){const{data}=await db.from("devices").select("id,normalized_key,brand,model,specs,source").or(terms.map(t=>`normalized_key.ilike.%${t}%`).join(",")).limit(80);candidates=data??[];}const best=candidates.sort((a,b)=>matchScore(`${b.brand??""} ${b.model??""} ${b.normalized_key}`,key)-matchScore(`${a.brand??""} ${a.model??""} ${a.normalized_key}`,key))[0];if(best&&matchScore(`${best.brand??""} ${best.model??""} ${best.normalized_key}`,key)>=Math.max(4,terms.length*2))return{key,deviceId:best.id as string,source:best.source as DataSource,profile:{...EMPTY,...normalizeMobileApiPayload(best.specs??{},key)},apiError:null as string|null};const api=await callMobileApi(raw);if(api.ok&&api.body){const profile=normalizeMobileApiPayload(api.body,key);const has=Boolean(profile.chipset||profile.cpu||profile.ram_gb||profile.refresh_hz||profile.gpu||profile.resolution);if(has){const up=await db.from("devices").upsert({normalized_key:key,brand:profile.brand,model:profile.model,specs:profile,source:"API",fetched_at:new Date().toISOString()},{onConflict:"normalized_key"}).select("id").maybeSingle();return{key,deviceId:(up.data?.id as string)??null,source:"API" as const,profile,apiError:null as string|null};}}return{key,deviceId:null,source:"ESTIMATED" as const,profile:{...EMPTY},apiError:api.error??"No verified device data was found."};}
+export async function resolveDeviceV3(raw:string){
+ const db=await getAdminClient(); const key=normalizeDeviceKey(raw);
+ const api=await callMobileApi(raw);
+ if(api.ok&&api.body){
+  const profile=normalizeMobileApiPayload(api.body,key);
+  const has=Boolean(profile.model||profile.chipset||profile.cpu||profile.gpu||profile.ram_gb||profile.refresh_hz||profile.resolution||profile.native_resolution||profile.touch_sampling_hz||profile.display_size_inches);
+  if(has){
+   const up=await db.from("devices").upsert({normalized_key:key,brand:profile.brand,model:profile.model,specs:profile,source:"API",fetched_at:new Date().toISOString()},{onConflict:"normalized_key"}).select("id").maybeSingle();
+   return{key,deviceId:(up.data?.id as string)??null,source:"API" as const,profile,apiError:null as string|null};
+  }
+ }
+ const exact=await db.from("devices").select("id,normalized_key,brand,model,specs,source,fetched_at").eq("normalized_key",key).maybeSingle();
+ if(exact.data)return{key,deviceId:exact.data.id as string,source:exact.data.source as DataSource,profile:{...EMPTY,...normalizeMobileApiPayload(exact.data.specs??{},key)},apiError:api.error??null as string|null};
+ const terms=key.split(" ").filter(Boolean).slice(0,3); let candidates:any[]=[];
+ if(terms.length){const{data}=await db.from("devices").select("id,normalized_key,brand,model,specs,source").or(terms.map(t=>`normalized_key.ilike.%${t}%`).join(",")).limit(80);candidates=data??[];}
+ const best=candidates.sort((a,b)=>matchScore((b.brand??"")+" "+(b.model??"")+" "+(b.normalized_key??""),key)-matchScore((a.brand??"")+" "+(a.model??"")+" "+(a.normalized_key??""),key))[0];
+ if(best&&matchScore((best.brand??"")+" "+(best.model??"")+" "+(best.normalized_key??""),key)>=Math.max(4,terms.length*2))return{key,deviceId:best.id as string,source:best.source as DataSource,profile:{...EMPTY,...normalizeMobileApiPayload(best.specs??{},key)},apiError:api.error??null as string|null};
+ return{key,deviceId:null,source:"ESTIMATED" as const,profile:{...EMPTY},apiError:api.error??"No verified device data was found."};
+}
 
 async function consumeBridge(db:any, token:string, accessKeyId:string, sessionToken:string):Promise<NormalizedDeviceBridge|null>{
   const hash=await hashBridgeToken(token);
