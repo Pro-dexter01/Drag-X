@@ -2,7 +2,7 @@ import { getAdminClient, normalizeDeviceKey, callMobileApi } from "./dragx.serve
 import { normalizeMobileApiPayload } from "./mobileapi-normalizer";
 import { hashBridgeToken, type NormalizedDeviceBridge } from "./device-bridge";
 import { deriveGfxKnowledge } from "./gfx-overdrive-model";
-import { calibrate, type DeviceProfile, type Sensitivity, type DataSource, type SimilarPattern } from "./engine-v3";
+import { calibrate, type DeviceProfile, type Sensitivity, type DataSource, type SimilarPattern, type TouchProfile } from "./engine-v3";
 
 const EMPTY:DeviceProfile={brand:null,model:null,ram_gb:null,chipset:null,cpu:null,gpu:null,resolution:null,native_resolution:null,refresh_hz:null,os:null,touch_sampling_hz:null,year:null};
 function matchScore(candidate:string,query:string){const a=normalizeDeviceKey(candidate).split(" ");const q=normalizeDeviceKey(query).split(" ");return q.reduce((n,t)=>n+(a.includes(t)?4:a.some(x=>x.startsWith(t)||t.startsWith(x))?2:0),0);}
@@ -23,7 +23,7 @@ async function consumeBridge(db:any, token:string, accessKeyId:string, sessionTo
   return row.normalized_profile as NormalizedDeviceBridge;
 }
 
-export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:{averageSpeed:number;averageDistance:number;averageDuration:number;consistency:number;samples:number}|null;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string}){
+export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:TouchProfile|null;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string}){
  const db=await getAdminClient();
  const{data:accessRow,error:accessError}=await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at").eq("code",input.accessKey).maybeSingle();
  const{data:accessSession}=accessRow?await db.from("access_key_sessions").select("id").eq("access_key_id",accessRow.id).eq("session_token",input.sessionToken).maybeSingle():{data:null};
@@ -78,7 +78,8 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    similarPatterns,
    dataSource:bridge&&isAndroid?"BRIDGE":resolved.source,
    engineVersion:(app?.engine_version as string)||undefined,
-   gfxProfile
+   gfxProfile,
+   touchProfile:input.dragProfile
  });
  if(bridge){
    result.reasons.push(`Live Android bridge data received: ${bridge.verifiedFieldCount} verified device/display fields.`);
@@ -88,7 +89,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    if(bridge.rawSignals.thermal_status)result.reasons.push(`Thermal state reported by Android: ${bridge.rawSignals.thermal_status}.`);
    if(bridge.rawSignals.thermal_headroom!==null)result.reasons.push(`Thermal headroom reported by Android: ${bridge.rawSignals.thermal_headroom}.`);
  }
- if(input.dragProfile){const speedScore=Math.max(0,Math.min(1,(input.dragProfile.averageSpeed-350)/2200));const speedAdjustment=Math.round((0.5-speedScore)*10);const stabilityAdjustment=input.dragProfile.consistency<0.55?-2:0;const s=result.sensitivity;const clamp=(n:number)=>Math.max(1,Math.min(200,n));result.sensitivity={general:clamp(s.general+speedAdjustment+stabilityAdjustment),red_dot:clamp(s.red_dot+Math.round(speedAdjustment*.8)),scope_2x:clamp(s.scope_2x+Math.round(speedAdjustment*.5)),scope_4x:clamp(s.scope_4x+Math.round(speedAdjustment*.25)),sniper:clamp(s.sniper),free_look:clamp(s.free_look)};const g=result.sensitivity.general;result.sensitivity.red_dot=Math.min(result.sensitivity.red_dot,Math.max(1,g-2));result.sensitivity.scope_2x=Math.min(result.sensitivity.scope_2x,Math.max(1,result.sensitivity.red_dot-2));result.sensitivity.scope_4x=Math.min(result.sensitivity.scope_4x,Math.max(1,result.sensitivity.scope_2x-2));result.reasons.push(`Drag profile applied: ${Math.round(input.dragProfile.averageSpeed)} px/s, ${Math.round(input.dragProfile.consistency*100)}% consistency.`);}
+ if(input.dragProfile){result.reasons.push(`Drag profile applied: ${Math.round(input.dragProfile.averageSpeed)} px/s, ${Math.round(input.dragProfile.consistency*100)}% consistency.`); if(input.dragProfile.pathEfficiency!=null)result.reasons.push(`Swipe path efficiency: ${Math.round(input.dragProfile.pathEfficiency*100)}%; vertical control: ${Math.round((input.dragProfile.verticality??0)*100)}%.`); if(input.dragProfile.touchResponseScore!=null)result.reasons.push(`Touch interaction score from Drag Test: ${Math.round(input.dragProfile.touchResponseScore)}/100.`);}
  if(resolved.apiError&&!bridge)result.reasons.push(resolved.apiError);
  const{data:row,error}=await db.from("calibrations").insert({user_id:null,username:input.username.trim(),access_key_id:accessRow.id,device_query:input.device,normalized_key:resolved.key,device_id:effectiveDeviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
  if(effectiveDeviceId){const{data:d}=await db.from("devices").select("calibration_count").eq("id",effectiveDeviceId).maybeSingle();await db.from("devices").update({calibration_count:Number(d?.calibration_count??0)+1}).eq("id",effectiveDeviceId);}
