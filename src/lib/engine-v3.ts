@@ -30,6 +30,7 @@ function displaySensitivityModifier(profile:DeviceProfile,ctx:CalibrationContext
   }
   if(finite(ctx.dpi)&&ctx.dpi>0) modifier*=clamp(Math.sqrt(320/ctx.dpi),.88,1.12);
   if(finite(ctx.smallestWidth)&&ctx.smallestWidth>0) modifier*=clamp(Math.sqrt(423/ctx.smallestWidth),.9,1.1);
+  if(finite(profile.display_size_inches)&&profile.display_size_inches!>0) modifier*=clamp(Math.sqrt(6.5/profile.display_size_inches!),.97,1.03);
   return clamp(modifier,.78,1.18);
 }
 function enforceCurve(s:Sensitivity):Sensitivity{let general=slider(s.general),red=slider(s.red_dot),two=slider(s.scope_2x),four=slider(s.scope_4x),sniper=slider(s.sniper),free=slider(s.free_look);red=Math.min(red,general-2);two=Math.min(two,red-2);four=Math.min(four,two-2);sniper=slider(sniper);free=slider(free);if(four<1){four=1;two=Math.max(two,3);red=Math.max(red,two+2);general=Math.max(general,red+2);}return{general,red_dot:red,scope_2x:two,scope_4x:four,sniper,free_look:free};}
