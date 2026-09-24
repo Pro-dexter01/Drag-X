@@ -38,12 +38,12 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
     const { data: exact } = await db.from("devices").select("brand,model,specs").eq("normalized_key", key).maybeSingle();
     if (exact) {
       const profile = normalizeMobileApiPayload(exact.specs ?? {}, key) as any;
-      return { brand: exact.brand ?? profile.brand ?? null, model: exact.model ?? profile.model ?? data.model, ramGb: profile.ram_gb ?? null, refreshHz: profile.refresh_hz ?? null, resolution: profile.resolution ?? null, dpi: null, smallestWidth: null, chipset: profile.chipset ?? null, cpu: profile.cpu ?? null, gpu: profile.gpu ?? null, touchSamplingHz: profile.touch_sampling_hz ?? null, os: profile.os ?? null, source: "DEVICE DATABASE" as const };
+      return { brand: exact.brand ?? profile.brand ?? null, model: exact.model ?? profile.model ?? data.model, ramGb: profile.ram_gb ?? null, refreshHz: profile.refresh_hz ?? null, mainResolution: profile.native_resolution ?? profile.resolution ?? null, dpi: null, smallestWidth: null, chipset: profile.chipset ?? null, cpu: profile.cpu ?? null, gpu: profile.gpu ?? null, touchSamplingHz: profile.touch_sampling_hz ?? null, os: profile.os ?? null, source: "DEVICE DATABASE" as const };
     }
     const api = await callMobileApi(data.model);
     if (api.ok && api.body) {
       const profile = normalizeMobileApiPayload(api.body, key) as any;
-      return { brand: profile.brand ?? null, model: profile.model ?? data.model, ramGb: profile.ram_gb ?? null, refreshHz: profile.refresh_hz ?? null, resolution: profile.resolution ?? null, dpi: null, smallestWidth: null, chipset: profile.chipset ?? null, cpu: profile.cpu ?? null, gpu: profile.gpu ?? null, touchSamplingHz: profile.touch_sampling_hz ?? null, os: profile.os ?? null, source: "MOBILE API" as const };
+      return { brand: profile.brand ?? null, model: profile.model ?? data.model, ramGb: profile.ram_gb ?? null, refreshHz: profile.refresh_hz ?? null, mainResolution: profile.native_resolution ?? profile.resolution ?? null, dpi: null, smallestWidth: null, chipset: profile.chipset ?? null, cpu: profile.cpu ?? null, gpu: profile.gpu ?? null, touchSamplingHz: profile.touch_sampling_hz ?? null, os: profile.os ?? null, source: "MOBILE API" as const };
     }
     return { brand: null, model: data.model, ramGb: null, refreshHz: null, resolution: null, dpi: null, smallestWidth: null, chipset: null, cpu: null, gpu: null, touchSamplingHz: null, os: null, source: "BROWSER" as const };
   });
