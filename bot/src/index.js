@@ -40,7 +40,13 @@ let pairingReadyPromise = null;
 let pairingReadyResolve = null;
 const botSentMessageIds = new Set();
 
-async function sendMessage(jid, content) {\n  const sent = await sendMessage(jid, content);\n  if (sent?.key?.id) botSentMessageIds.add(sent.key.id);\n  return sent;\n}\n\nfunction normalizePhone(value) {
+async function sendMessage(jid, content) {
+  const sent = await sock.sendMessage(jid, content);
+  if (sent?.key?.id) botSentMessageIds.add(sent.key.id);
+  return sent;
+}
+
+function normalizePhone(value) {
   return String(value || "").replace(/\D/g, "");
 }
 
