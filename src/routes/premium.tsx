@@ -82,10 +82,11 @@ function PremiumPage() {
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,92,0,.14),transparent_34%)]" />
       <AppHeader />
       <main className="relative mx-auto max-w-6xl px-5 pb-20 sm:px-8">
-        <section className="mx-auto max-w-3xl pt-10 text-center sm:pt-16"><p className="text-sm font-semibold tracking-[.12em] text-white/55">Hi, <span className="text-primary">{username || "there"}</span></p>
-          <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[.06] px-4 py-2 text-[10px] font-semibold tracking-[.22em] text-primary"><Sparkles className="h-3.5 w-3.5" /> DRAG X PREMIUM</div>
+        <section className="pt-8 sm:pt-10">
+          <p className="text-sm font-semibold tracking-[.12em] text-white/55">Hi, <span className="text-primary">{username || "there"}</span></p>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[.06] px-4 py-2 text-[10px] font-semibold tracking-[.22em] text-primary"><Sparkles className="h-3.5 w-3.5" /> DRAG X PREMIUM</div>
           <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-6xl">Precision, <span className="text-primary">upgraded.</span></h1>
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-white/55 sm:text-base">Unlock the full DRAG X calibration experience with device-aware recommendations built around your setup.</p>
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-white/55 sm:text-base">Unlock the full DRAG X calibration experience with device-aware recommendations built around your setup.</p>
         </section>
         <section className="mt-12 sm:mt-16">
           <div className="mb-6 flex items-end justify-between gap-4"><div><p className="text-[10px] font-bold tracking-[.25em] text-primary">CHOOSE YOUR ACCESS</p><h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Simple plans. Full calibration.</h2></div><div className="hidden items-center gap-2 text-xs text-white/40 sm:flex"><LockKeyhole className="h-3.5 w-3.5" /> Secure checkout</div></div>
