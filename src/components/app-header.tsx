@@ -20,6 +20,9 @@ export function AppHeader() {
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [username, setUsername] = useState("");
+  useEffect(() => { try { setUsername(window.localStorage.getItem("dragx.username") ?? ""); } catch {} }, [location.pathname]);
+  function exitSession() { try { window.localStorage.removeItem("dragx.username"); window.sessionStorage.removeItem("dragx.username"); window.sessionStorage.removeItem("dragx.calibrationForm"); } catch {} void navigate({ to: "/" }); }
   const [credentials, setCredentials] = useState(() => ({ key: getStoredAccessKey(), session: getStoredAccessSession() }));
   const check = useQuery({
     queryKey: ["access-status", credentials.key, credentials.session],
@@ -58,7 +61,7 @@ export function AppHeader() {
     </nav>
     <div className="flex items-center gap-2">
       <div className="relative lg:hidden"><button type="button" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(v => !v)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/60 hover:text-white">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU</button>{open && <div className="absolute right-0 top-11 w-60 rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-2xl">{items.map(item => renderItem(item, true))}<Link to="/whatsapp" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-primary/75 hover:bg-primary/[.06] hover:text-primary"><MessageCircle className="h-4 w-4" />WHATSAPP BOT</Link><Link to="/nexus-v-lab" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-4 w-4" />NEXUS V LAB</Link></div>}</div>
-      <LanguageMenu />
+      {username && <button type="button" onClick={exitSession} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/45 hover:border-primary/30 hover:text-primary">EXIT</button>}<LanguageMenu />
     </div>
   </header>;
 }
