@@ -36,8 +36,11 @@ let qrDataUrl = null;
 let pairingCode = null;
 let connectedNumber = null;
 let reconnectTimer = null;
+let pairingReadyPromise = null;
+let pairingReadyResolve = null;
+const botSentMessageIds = new Set();
 
-function normalizePhone(value) {
+async function sendMessage(jid, content) {\n  const sent = await sendMessage(jid, content);\n  if (sent?.key?.id) botSentMessageIds.add(sent.key.id);\n  return sent;\n}\n\nfunction normalizePhone(value) {
   return String(value || "").replace(/\D/g, "");
 }
 
@@ -47,6 +50,7 @@ function clearPairingArtifacts() {
 }
 
 async function startWhatsApp() {
+  pairingReadyPromise = new Promise((resolve) => { pairingReadyResolve = resolve; });
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
@@ -65,6 +69,11 @@ async function startWhatsApp() {
   sock.ev.on("creds.update", saveCreds);
 
   sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
+    if (connection === "connecting" || qr) {
+      pairingReadyResolve?.();
+      pairingReadyResolve = null;
+    }
+
     if (qr) {
       connectionState = "qr_ready";
       qrDataUrl = await QRCode.toDataURL(qr, { margin: 1, width: 360 });
@@ -91,8 +100,32 @@ async function startWhatsApp() {
   });
 
   sock.ev.on("messages.upsert", async ({ messages }) => {
+    for (const message of messages || []) {
+      if (!message?.message) continue;
+      const jid = message.key.remoteJid;
+      if (!jid) continue;
+      const isSelfChat = jid === sock.user?.id || jid === sock.user?.id?.split(":")[0] + "@s.whatsapp.net";
+      const isBotSent = message.key.id && botSentMessageIds.has(message.key.id);
+      if (isBotSent) {
+        botSentMessageIds.delete(message.key.id);
+        continue;
+      }
+      if (message.key.fromMe && !isSelfChat) continue;
+      if (message.key.fromMe && isSelfChat) {
+        // WhatsApp marks messages typed by the account owner in the self-chat as fromMe.
+        // We intentionally allow those commands while tracking bot-generated messages above.
+      }
+    }
     const message = messages?.[0];
-    if (!message?.message || message.key.fromMe) return;
+    const message = messages?.[0];
+    if (!message?.message) return;
+    const jidForLoopGuard = message.key.remoteJid;
+    const selfChat = jidForLoopGuard === sock.user?.id || jidForLoopGuard === sock.user?.id?.split(":")[0] + "@s.whatsapp.net";
+    if (message.key.id && botSentMessageIds.has(message.key.id)) {
+      botSentMessageIds.delete(message.key.id);
+      return;
+    }
+    if (message.key.fromMe && !selfChat) return;
 
     const jid = message.key.remoteJid;
     if (!jid) return;
@@ -413,7 +446,7 @@ app.post("/pairing-code", async (req, res) => {
         .json({ error: "Enter a valid WhatsApp phone number with country code." });
     }
 
-    pairingCode = await sock.requestPairingCode(phone);
+    if (connectionState !== "qr_ready" && connectionState !== "pairing_ready") {\n      await Promise.race([pairingReadyPromise, new Promise((_, reject) => setTimeout(() => reject(new Error("WhatsApp socket did not become ready for pairing.")), 15000))]);\n    }\n\n    pairingCode = await sock.requestPairingCode(phone);
     qrDataUrl = null;
     connectionState = "pairing_ready";
     res.json({ state: connectionState, pairingCode });
