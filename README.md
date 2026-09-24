@@ -1865,3 +1865,6 @@ npm run dev
 
 
 <!-- NEXUS deployment sync: 2026-09-18 -->
+
+
+Build verification diagnostic marker.
