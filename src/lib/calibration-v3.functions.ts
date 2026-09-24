@@ -78,7 +78,7 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
     const exact = await db.from("devices").select("brand,model,specs").eq("normalized_key", key).maybeSingle();
     if (exact.data) {
       const profile = normalizeMobileApiPayload(exact.data.specs ?? {}, key) as any;
-      return { brand: exact.data.brand ?? profile.brand ?? null, model: exact.data.model ?? profile.model ?? data.model, ramGb: profile.ram_gb ?? null, refreshHz: profile.refresh_hz ?? null, mainResolution: profile.native_resolution ?? profile.resolution ?? null, resolution: profile.resolution ?? profile.native_resolution ?? null, dpi: null, smallestWidth: null, chipset: profile.chipset ?? null, cpu: profile.cpu ?? null, gpu: profile.gpu ?? null, touchSamplingHz: profile.touch_sampling_hz ?? null, os: profile.os ?? null, source: "DEVICE DATABASE" as const };
+      return { brand: exact.data.brand ?? profile.brand ?? null, model: exact.data.model ?? profile.model ?? data.model, displaySizeInches: profile.display_size_inches ?? null, ramGb: profile.ram_gb ?? null, refreshHz: profile.refresh_hz ?? null, mainResolution: profile.native_resolution ?? profile.resolution ?? null, resolution: profile.resolution ?? profile.native_resolution ?? null, dpi: null, smallestWidth: null, chipset: profile.chipset ?? null, cpu: profile.cpu ?? null, gpu: profile.gpu ?? null, touchSamplingHz: profile.touch_sampling_hz ?? null, os: profile.os ?? null, source: "DEVICE DATABASE" as const };
     }
     return { brand: null, model: data.model, ramGb: null, refreshHz: null, mainResolution: null, resolution: null, dpi: null, smallestWidth: null, chipset: null, cpu: null, gpu: null, touchSamplingHz: null, os: null, source: "BROWSER" as const };
   });
