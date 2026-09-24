@@ -45,5 +45,5 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
       const profile = normalizeMobileApiPayload(api.body, key) as any;
       return { brand: profile.brand ?? null, model: profile.model ?? data.model, ramGb: profile.ram_gb ?? null, refreshHz: profile.refresh_hz ?? null, mainResolution: profile.native_resolution ?? profile.resolution ?? null, dpi: null, smallestWidth: null, chipset: profile.chipset ?? null, cpu: profile.cpu ?? null, gpu: profile.gpu ?? null, touchSamplingHz: profile.touch_sampling_hz ?? null, os: profile.os ?? null, source: "MOBILE API" as const };
     }
-    return { brand: null, model: data.model, ramGb: null, refreshHz: null, resolution: null, dpi: null, smallestWidth: null, chipset: null, cpu: null, gpu: null, touchSamplingHz: null, os: null, source: "BROWSER" as const };
+    return { brand: null, model: data.model, ramGb: null, refreshHz: null, mainResolution: null, dpi: null, smallestWidth: null, chipset: null, cpu: null, gpu: null, touchSamplingHz: null, os: null, source: "BROWSER" as const };
   });
