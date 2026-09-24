@@ -15,6 +15,8 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
       refreshHz:data.refreshHz,
       smallestWidth:data.smallestWidth,
       dpi:data.dpi,
+      nativeResolutionWidth:data.nativeResolutionWidth,
+      nativeResolutionHeight:data.nativeResolutionHeight,
       resolutionWidth:data.resolutionWidth,
       resolutionHeight:data.resolutionHeight,
       fpsMode:data.fpsMode,
