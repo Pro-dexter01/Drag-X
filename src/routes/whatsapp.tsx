@@ -116,6 +116,7 @@ function WhatsAppPage() {
 function WhatsAppDashboard({ onExit }: { onExit: () => void }) {
   const [section, setSection] = useState<"overview" | "connect" | "commands" | "safety">("overview");
   const [phone, setPhone] = useState("");
+  const [method, setMethod] = useState<"qr" | "pairing">("qr");
   const [connection, setConnection] = useState<Connection>({ state: "checking" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -141,7 +142,25 @@ function WhatsAppDashboard({ onExit }: { onExit: () => void }) {
     return () => window.clearInterval(timer);
   }, []);
 
+  async function selectQr() {
+    setMethod("qr");
+    setBusy(true);
+    setError("");
+    try {
+      if (!BOT_URL) throw new Error("WhatsApp bot service is not configured yet.");
+      const response = await fetch(BOT_URL + "/qr", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to select QR mode.");
+      setConnection(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to select QR mode.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function requestPairingCode() {
+    setMethod("pairing");
     setBusy(true);
     setError("");
     try {
@@ -306,10 +325,10 @@ function WhatsAppDashboard({ onExit }: { onExit: () => void }) {
                           <QrCode className="h-5 w-5 text-primary" />
                           <h3 className="mt-4 font-bold">QR CODE</h3>
                           <p className="mt-2 text-xs leading-5 text-white/35">WhatsApp → Linked devices → Link a device.</p>
-                          {connection.qr ? (
+                          {method === "qr" && connection.qr ? (
                             <img src={connection.qr} alt="DRAG X WhatsApp pairing QR code" className="mx-auto mt-5 h-48 w-48 rounded-xl bg-white p-2" />
                           ) : (
-                            <div className="mt-5 flex h-48 items-center justify-center rounded-xl border border-dashed border-white/10 text-xs text-white/25">Waiting for QR…</div>
+                            <div className="mt-5 flex h-48 items-center justify-center rounded-xl border border-dashed border-white/10 text-center text-xs text-white/25">{method === "qr" ? "Waiting for QR…" : "QR is disabled while Phone Code is selected."}</div>
                           )}
                         </div>
 
@@ -319,10 +338,10 @@ function WhatsAppDashboard({ onExit }: { onExit: () => void }) {
                           <p className="mt-2 text-xs leading-5 text-white/35">Enter your number with country code.</p>
                           <label className="mt-5 block text-[9px] font-black tracking-widest text-white/30">WHATSAPP NUMBER</label>
                           <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="2348012345678" inputMode="numeric" className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-sm outline-none focus:border-primary/50" />
-                          <button type="button" disabled={busy || phone.length < 8} onClick={() => void requestPairingCode()} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-black tracking-widest text-black transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40">
+                          <button type="button" disabled={busy || phone.length < 8 || method === "qr"} onClick={() => void requestPairingCode()} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-black tracking-widest text-black transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40">
                             <Smartphone className="h-4 w-4" /> GET LINK CODE
                           </button>
-                          {connection.pairingCode && (
+                          {method === "pairing" && connection.pairingCode && (
                             <div className="mt-5 rounded-xl border border-primary/20 bg-primary/[.06] p-4 text-center">
                               <p className="text-[9px] font-black tracking-widest text-primary">PAIRING CODE</p>
                               <p className="mt-2 font-mono text-2xl font-black tracking-[.2em]">{connection.pairingCode}</p>
