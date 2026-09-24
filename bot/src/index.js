@@ -106,9 +106,27 @@ async function startWhatsApp() {
   });
 
   sock.ev.on("messages.upsert", async ({ messages }) => {
-    for (const message of messages || []) {
-      if (!message?.message) continue;
-      const jid = message.key.remoteJid;
+    const message = (messages || []).find((candidate) => {
+      if (!candidate?.message) return false;
+      if (candidate.key?.id && botSentMessageIds.has(candidate.key.id)) {
+        botSentMessageIds.delete(candidate.key.id);
+        return false;
+      }
+      const candidateJid = candidate.key?.remoteJid;
+      const selfChat =
+        candidateJid === sock.user?.id ||
+        candidateJid === sock.user?.id?.split(":")[0] + "@s.whatsapp.net";
+      return !candidate.key?.fromMe || selfChat;
+    });
+    if (!message?.message) return;
+
+    const jidForLoopGuard = message.key.remoteJid;
+    const selfChat =
+      jidForLoopGuard === sock.user?.id ||
+      jidForLoopGuard === sock.user?.id?.split(":")[0] + "@s.whatsapp.net";
+    if (message.key.fromMe && !selfChat) return;
+
+    const jid = message.key.remoteJid;
       if (!jid) continue;
       const isSelfChat = jid === sock.user?.id || jid === sock.user?.id?.split(":")[0] + "@s.whatsapp.net";
       const isBotSent = message.key.id && botSentMessageIds.has(message.key.id);
