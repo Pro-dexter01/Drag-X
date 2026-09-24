@@ -110,7 +110,7 @@ function PremiumPage() {
               <div>
                 <p className="text-[9px] font-black tracking-[.22em] text-primary">WHATSAPP PREMIUM LINK</p>
                 <h2 className="mt-2 text-2xl font-black">Connect to purchase</h2>
-                <p className="mt-2 text-xs leading-5 text-white/40">Package: {purchasePlan.label} · {formatPrice(data.pricing, purchasePlan.field)}</p>
+                <p className="mt-2 text-xs leading-5 text-white/40">Package: {purchasePlan.label} · {formatPrice(data!.pricing, purchasePlan.field)}</p>
               </div>
               <button type="button" onClick={closePurchase} className="rounded-xl p-2 text-white/30 hover:bg-white/[.04] hover:text-white"><X className="h-4 w-4" /></button>
             </div>
