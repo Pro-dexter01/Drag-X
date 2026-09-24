@@ -13,6 +13,7 @@ import type { CalibrationResult, DevicePlatform } from "@/lib/engine-v3";
 import { detectDevice } from "@/lib/device-detection";
 import { AppHeader } from "@/components/app-header";
 
+// Display input accepts both compact native values and the human-friendly Mobile API format, e.g. 6.77", 1080 x 2392 pixels.
 export const Route = createFileRoute("/calibrate")({ ssr:false, head:()=>({meta:[{title:"DRAG X Calibration Engine"},{name:"description",content:"Hardware-aware Free Fire sensitivity calibration."}]}), component:CalibratePage });
 
 type DragProfile={averageSpeed:number;averageDistance:number;averageDuration:number;consistency:number;velocityConsistency?:number;pathEfficiency?:number;verticality?:number;acceleration?:number;directionChanges?:number;touchResponseScore?:number;touchResponseVersion?:string;samples:number};
