@@ -24,7 +24,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     { name: "author", content: "DRAG X" }, { property: "og:title", content: "DRAG X — Premium Free Fire Sensitivity Calibrator" },
     { property: "og:description", content: "Device-aware sensitivity calibration engineered for competitive Free Fire players." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-  ], links: [{ rel: "stylesheet", href: appCss }, { rel: "icon", href: "/favicon.svg?v=2", type: "image/svg+xml" }, { rel: "shortcut icon", href: "/favicon.svg?v=2", type: "image/svg+xml" }, { rel: "apple-touch-icon", href: "/favicon.svg?v=2" }] }),
+  ], links: [{ rel: "stylesheet", href: appCss }, { rel: "icon", href: "/favicon.svg?v=3", type: "image/svg+xml" }, { rel: "shortcut icon", href: "/favicon.svg?v=3", type: "image/svg+xml" }, { rel: "apple-touch-icon", href: "/favicon.svg?v=3" }] }),
   shellComponent: RootShell, component: RootComponent, notFoundComponent: NotFoundComponent, errorComponent: ErrorComponent,
 });
 
