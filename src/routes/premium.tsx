@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Check, KeyRound, LockKeyhole, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check, KeyRound, LockKeyhole, MessageCircle, ShieldCheck, Sparkles, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/dx";
 import { AppHeader } from "@/components/app-header";
@@ -12,16 +13,65 @@ export const Route = createFileRoute("/premium")({
 });
 
 const FEATURES = ["Device-aware calibration", "Hardware-specific sensitivity", "Personalized recommendations", "Advanced calibration feedback", "Automatic premium expiry"];
+const BOT_URL = (import.meta.env.VITE_WHATSAPP_BOT_URL || "").replace(/\/$/, "");
 
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
+  const [purchasePlan, setPurchasePlan] = useState<(typeof PLANS)[number] | null>(null);
+  const [purchasePhone, setPurchasePhone] = useState("");
+  const [pairingCode, setPairingCode] = useState("");
+  const [purchaseId, setPurchaseId] = useState("");
+  const [purchaseBusy, setPurchaseBusy] = useState(false);
+  const [purchaseError, setPurchaseError] = useState("");
 
-  function contact(plan: (typeof PLANS)[number], price: string) {
-    const number = data?.pricing.whatsapp_number ?? "";
-    if (!number) return toast.error("Purchase contact is not configured yet.");
-    const message = (data?.pricing.purchase_message || "DRAG X — I want the {plan} premium plan ({price}). Please send my payment instructions.")
-      .replaceAll("{plan}", plan.label).replaceAll("{price}", price).replaceAll("{user}", "DRAG X user").replaceAll("{duration}", plan.duration);
-    window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+  async function startPurchase(plan: (typeof PLANS)[number], price: string) {
+    if (!BOT_URL) return toast.error("WhatsApp purchase service is not configured yet.");
+    setPurchasePlan(plan);
+    setPurchasePhone("");
+    setPairingCode("");
+    setPurchaseId("");
+    setPurchaseError("");
+  }
+
+  async function createPurchasePairing() {
+    if (!purchasePlan || !data) return;
+    const phone = purchasePhone.replace(/\D/g, "");
+    const amount = Number(data.pricing[purchasePlan.field]);
+    if (!/^\d{8,15}$/.test(phone)) {
+      setPurchaseError("Enter your WhatsApp number with country code, e.g. 2348012345678.");
+      return;
+    }
+    setPurchaseBusy(true);
+    setPurchaseError("");
+    try {
+      const response = await fetch(BOT_URL + "/purchase/pair", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          phone,
+          plan: purchasePlan.id,
+          amount,
+          currency: data.pricing.currency_symbol,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to create pairing code.");
+      setPairingCode(String(result.pairingCode || ""));
+      setPurchaseId(String(result.purchaseId || ""));
+    } catch (error) {
+      setPurchaseError(error instanceof Error ? error.message : "Unable to create pairing code.");
+    } finally {
+      setPurchaseBusy(false);
+    }
+  }
+
+  function closePurchase() {
+    if (purchaseBusy) return;
+    setPurchasePlan(null);
+    setPurchasePhone("");
+    setPairingCode("");
+    setPurchaseId("");
+    setPurchaseError("");
   }
 
   return (
@@ -42,7 +92,7 @@ function PremiumPage() {
               <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary"><Sparkles className="h-4 w-4" /></div><div><p className="text-xs font-bold tracking-[.22em] text-white/45">PREMIUM ACCESS</p><h3 className="mt-1 text-lg font-black tracking-widest">{plan.label}</h3></div></div>
               <div className="mt-8 flex items-end gap-2"><span className="text-5xl font-black tracking-tight">{price}</span><span className="mb-2 text-xs text-white/40">/ {plan.duration.toLowerCase()}</span></div><div className="my-7 h-px bg-white/10" />
               <ul className="flex-1 space-y-4">{FEATURES.map((feature) => <li key={feature} className="flex items-center gap-3 text-sm text-white/65"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Check className="h-3 w-3" /></span>{feature}</li>)}</ul>
-              <button onClick={() => contact(plan, price)} className={`mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${popular ? "bg-primary text-black hover:brightness-110" : "border border-white/15 bg-white/[.05] text-white hover:border-primary/40 hover:bg-primary/10"}`}><MessageCircle className="h-4 w-4" /> Get Premium <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={() => void startPurchase(plan, price)} className={`mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${popular ? "bg-primary text-black hover:brightness-110" : "border border-white/15 bg-white/[.05] text-white hover:border-primary/40 hover:bg-primary/10"}`}><MessageCircle className="h-4 w-4" /> Get Premium <ArrowRight className="h-4 w-4" /></button>
             </article>; })}
           </div>
         </section>
@@ -52,6 +102,59 @@ function PremiumPage() {
           <Link to="/bypass" className="group inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/[.06] px-7 py-4 text-xs font-black tracking-[.16em] text-primary transition hover:border-primary/70 hover:bg-primary/10"><KeyRound className="h-4 w-4" /> BYPASS PREMIUM <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
           <p className="text-xs text-white/30">Use bypass access to continue through social access and access-key verification.</p>
         </section>
+      {purchasePlan && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-5 backdrop-blur-md">
+          <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-[#0a0a0a] p-6 shadow-2xl sm:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[9px] font-black tracking-[.22em] text-primary">WHATSAPP PREMIUM LINK</p>
+                <h2 className="mt-2 text-2xl font-black">Connect to purchase</h2>
+                <p className="mt-2 text-xs leading-5 text-white/40">Package: {purchasePlan.label} · {formatPrice(data!.pricing, purchasePlan.field)}</p>
+              </div>
+              <button type="button" onClick={closePurchase} className="rounded-xl p-2 text-white/30 hover:bg-white/[.04] hover:text-white"><X className="h-4 w-4" /></button>
+            </div>
+
+            {!pairingCode ? (
+              <>
+                <label className="mt-7 block text-[9px] font-black tracking-widest text-white/30">WHATSAPP NUMBER</label>
+                <input
+                  value={purchasePhone}
+                  onChange={(e) => setPurchasePhone(e.target.value)}
+                  placeholder="2348012345678"
+                  inputMode="numeric"
+                  autoFocus
+                  className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-black/30 px-4 text-sm outline-none focus:border-primary/50"
+                />
+                <button
+                  type="button"
+                  disabled={purchaseBusy || purchasePhone.length < 8}
+                  onClick={() => void createPurchasePairing()}
+                  className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-xs font-black tracking-widest text-black disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Smartphone className="h-4 w-4" /> {purchaseBusy ? "CREATING CODE..." : "GET PAIRING CODE"}
+                </button>
+              </>
+            ) : (
+              <div className="mt-7 rounded-2xl border border-primary/20 bg-primary/[.05] p-6 text-center">
+                <p className="text-[9px] font-black tracking-[.2em] text-primary">PAIRING CODE</p>
+                <p className="mt-3 font-mono text-3xl font-black tracking-[.18em]">{pairingCode}</p>
+                <p className="mt-5 text-xs leading-6 text-white/45">
+                  On WhatsApp, open <strong className="text-white/70">Settings → Linked Devices → Link with phone number</strong> and enter this code.
+                </p>
+                <div className="mt-5 rounded-xl border border-white/8 bg-black/20 p-4 text-left">
+                  <p className="text-[9px] font-black tracking-widest text-white/30">PURCHASE SESSION</p>
+                  <p className="mt-2 font-mono text-xs text-primary">{purchaseId}</p>
+                  <p className="mt-3 text-xs leading-5 text-white/35">
+                    After WhatsApp connects, DRAG X will automatically send your selected {purchasePlan.label} package and exact amount to the DRAG X payment number.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {purchaseError && <p className="mt-4 rounded-xl border border-red-400/20 bg-red-400/[.04] p-3 text-xs text-red-300">{purchaseError}</p>}
+          </div>
+        </div>
+      )}
       </main>
     </div>
   );
