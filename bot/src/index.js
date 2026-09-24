@@ -445,7 +445,19 @@ app.post("/pairing-code", async (req, res) => {
         .json({ error: "Enter a valid WhatsApp phone number with country code." });
     }
 
-    if (connectionState !== "qr_ready" && connectionState !== "pairing_ready") {\n      await Promise.race([pairingReadyPromise, new Promise((_, reject) => setTimeout(() => reject(new Error("WhatsApp socket did not become ready for pairing.")), 15000))]);\n    }\n\n    pairingCode = await sock.requestPairingCode(phone);
+    if (connectionState !== "qr_ready" && connectionState !== "pairing_ready") {
+      await Promise.race([
+        pairingReadyPromise,
+        new Promise((_, reject) =>
+          setTimeout(
+            () => reject(new Error("WhatsApp socket did not become ready for pairing.")),
+            15000
+          )
+        ),
+      ]);
+    }
+
+    pairingCode = await sock.requestPairingCode(phone);
     qrDataUrl = null;
     connectionState = "pairing_ready";
     res.json({ state: connectionState, pairingCode });
