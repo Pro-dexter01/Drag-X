@@ -40,7 +40,7 @@ export const searchDeviceProfiles = createServerFn({ method: "GET" })
     const { data: rows } = await db.from("devices")
       .select("brand,model,normalized_key,specs,source")
       .or(terms.map(t => `normalized_key.ilike.%${t}%`).join(","))
-      .limit(12);
+      .limit(24);
     const score = (row: any) => {
       const value = normalizeDeviceKey(`${row.brand ?? ""} ${row.model ?? ""} ${row.normalized_key ?? ""}`);
       return terms.reduce((n, t) => n + (value === key ? 10 : value.includes(t) ? 2 : 0), 0);
@@ -51,10 +51,14 @@ export const searchDeviceProfiles = createServerFn({ method: "GET" })
         .slice(0, 8)
         .map((row: any) => {
           const p = normalizeMobileApiPayload(row.specs ?? {}, row.normalized_key) as any;
+          const specs = (row.specs ?? {}) as Record<string, any>;
           return {
             brand: row.brand ?? p.brand ?? null,
             model: row.model ?? p.model ?? row.normalized_key,
-            ramGb: p.ram_gb ?? null,
+            ramGb: p.ram_gb ?? specs.physical_ram_gb ?? null,
+            physicalRamGb: specs.physical_ram_gb ?? p.ram_gb ?? null,
+            virtualRamGb: specs.virtual_ram_gb ?? null,
+            ramNote: specs.ram_note ?? null,
             refreshHz: p.refresh_hz ?? null,
             mainResolution: p.native_resolution ?? p.resolution ?? null,
             resolution: p.resolution ?? p.native_resolution ?? null,
