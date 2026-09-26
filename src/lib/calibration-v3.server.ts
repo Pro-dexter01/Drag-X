@@ -50,7 +50,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  let bridge:NormalizedDeviceBridge|null=null;
  if(input.bridgeToken){try{bridge=await consumeBridge(db,input.bridgeToken,accessRow.id,input.sessionToken);}catch{bridge=null;}}
 
- await registerPublicUsername(input.username);
+ if (input.username.trim().length >= 3) await registerPublicUsername(input.username);
  const resolved=await resolveDeviceV3(input.device);
  const{data:app}=await db.from("app_settings").select("engine_version").eq("id",true).maybeSingle();
  const{data:exactPattern}=await db.from("device_patterns").select("sensitivity,samples,drs").eq("normalized_key",resolved.key).order("samples",{ascending:false}).limit(1).maybeSingle();
@@ -109,7 +109,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  }
  if(input.dragProfile){result.reasons.push(`Drag profile applied: ${Math.round(input.dragProfile.averageSpeed)} px/s, ${Math.round(input.dragProfile.consistency*100)}% consistency.`); if(input.dragProfile.pathEfficiency!=null)result.reasons.push(`Swipe path efficiency: ${Math.round(input.dragProfile.pathEfficiency*100)}%; vertical control: ${Math.round((input.dragProfile.verticality??0)*100)}%.`); if(input.dragProfile.touchResponseScore!=null)result.reasons.push(`Touch interaction score from Drag Test: ${Math.round(input.dragProfile.touchResponseScore)}/100.`);}
  if(resolved.apiError&&!bridge)result.reasons.push(resolved.apiError);
- const{data:row,error}=await db.from("calibrations").insert({user_id:null,username:input.username.trim(),access_key_id:accessRow.id,device_query:input.device,normalized_key:resolved.key,device_id:effectiveDeviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
+ const{data:row,error}=await db.from("calibrations").insert({user_id:null,username:input.username.trim() || null,access_key_id:accessRow.id,device_query:input.device,normalized_key:resolved.key,device_id:effectiveDeviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
  if(effectiveDeviceId){const{data:d}=await db.from("devices").select("calibration_count").eq("id",effectiveDeviceId).maybeSingle();await db.from("devices").update({calibration_count:Number(d?.calibration_count??0)+1}).eq("id",effectiveDeviceId);}
  return{calibrationId:(row?.id as string)??null,result,expiresAt:accessRow.expires_at};
 }
