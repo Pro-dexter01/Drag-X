@@ -55,6 +55,7 @@ export type NormalizedDeviceBridge = {
   rawSignals: {
     refresh_rates_hz: number[];
     density_dpi: number | null;
+    smallest_width_dp: number | null;
     thermal_status: string | null;
     thermal_headroom: number | null;
     gpu_renderer: string | null;
@@ -115,6 +116,7 @@ export function normalizeDeviceBridge(raw: RawDeviceProfile): NormalizedDeviceBr
     rawSignals: {
       refresh_rates_hz: (raw.display.supportedRefreshRatesHz ?? []).filter(v => Number.isFinite(v)).map(v => Math.round(v * 100) / 100),
       density_dpi: finite(raw.display.densityDpi) ? Math.round(raw.display.densityDpi) : null,
+      smallest_width_dp: finite(raw.display.smallestScreenWidthDp) ? Math.round(raw.display.smallestScreenWidthDp) : null,
       thermal_status: text(raw.performance.thermalStatusName),
       thermal_headroom: finite(raw.performance.thermalHeadroom) ? raw.performance.thermalHeadroom : null,
       gpu_renderer: text(raw.gpu.renderer),
