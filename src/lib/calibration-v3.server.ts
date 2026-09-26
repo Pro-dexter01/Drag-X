@@ -84,7 +84,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    platform:input.platform,
    ramGb:effectiveRam,
    refreshHz:effectiveRefresh,
-   smallestWidth:isAndroid?input.smallestWidth:null,
+   smallestWidth:isAndroid?(bridge?.rawSignals.smallest_width_dp??input.smallestWidth):null,
    dpi:isAndroid?(bp?bridge?.rawSignals.density_dpi??input.dpi:input.dpi):null,
    nativeResolutionWidth:input.nativeResolutionWidth,
    nativeResolutionHeight:input.nativeResolutionHeight,
@@ -103,6 +103,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    result.reasons.push(`Live Android bridge data received: ${bridge.verifiedFieldCount} verified device/display fields.`);
    result.reasons.push(`Display response class: ${gfxProfile.displayResponseClass}; stability class: ${gfxProfile.stabilityClass}.`);
    if(bridge.rawSignals.density_dpi)result.reasons.push(`Display density reported by Android: ${bridge.rawSignals.density_dpi} dpi.`);
+   if(bridge.rawSignals.smallest_width_dp)result.reasons.push(`Smallest width reported by Android: ${bridge.rawSignals.smallest_width_dp} dp.`);
    if(bridge.rawSignals.refresh_rates_hz.length)result.reasons.push(`Supported refresh-rate modes reported: ${bridge.rawSignals.refresh_rates_hz.join(", ")} Hz.`);
    if(bridge.rawSignals.thermal_status)result.reasons.push(`Thermal state reported by Android: ${bridge.rawSignals.thermal_status}.`);
    if(bridge.rawSignals.thermal_headroom!==null)result.reasons.push(`Thermal headroom reported by Android: ${bridge.rawSignals.thermal_headroom}.`);
