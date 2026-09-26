@@ -18,7 +18,7 @@ const BOT_URL = (import.meta.env.VITE_WHATSAPP_BOT_URL || "").replace(/\/$/, "")
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
   const [username, setUsername] = useState("");
-  useEffect(() => { try { setUsername(window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""); } catch {} }, []);
+  useEffect(() => { try { const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""; setUsername(value); window.sessionStorage.setItem("dragx.premiumIntent","1"); } catch {} }, []);
   const [purchasePlan, setPurchasePlan] = useState<(typeof PLANS)[number] | null>(null);
   const [purchasePhone, setPurchasePhone] = useState("");
   const [pairingCode, setPairingCode] = useState("");
