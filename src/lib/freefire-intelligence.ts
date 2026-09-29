@@ -1,4 +1,4 @@
-import type { Sensitivity, TouchProfile } from "./engine-v3";
+import { applyRefreshControlCurve, type Sensitivity, type TouchProfile } from "./engine-v3";
 
 export type FreeFireCalibrationContext = {
   refreshHz: number | null;
@@ -66,7 +66,9 @@ export function applyFreeFireIntelligence(base:Sensitivity,c:FreeFireCalibration
     out.red_dot=Math.max(out.red_dot,out.scope_2x+2);
     out.general=Math.max(out.general,out.red_dot+2);
   }
-  return out;
+  // Re-apply the canonical refresh band after Free Fire intelligence so hardware/drag
+  // multipliers can tune the curve without lowering General below the refresh target.
+  return applyRefreshControlCurve(out,c.refreshHz);
 }
 
 export function freeFireIntelligenceReason(c:FreeFireCalibrationContext){
