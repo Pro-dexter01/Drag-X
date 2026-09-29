@@ -1,5 +1,7 @@
 export type DetectedDevice = {
   model: string;
+  modelCode?: string | null;
+  marketingName?: string | null;
   brand?: string;
   platform: "ANDROID" | "IPHONE";
   source: "client-hints" | "user-agent";
@@ -18,6 +20,23 @@ type NavigatorWithUAData = Navigator & {
 };
 
 function cleanModel(value: string | undefined) {
+  const model = value?.replace(/[\\/]+/g, " ").replace(/\\s+/g, " ").trim();
+  if (!model || /^(generic|unknown|android|linux|mobile)$/i.test(model)) return "";
+  return model;
+}
+
+function extractModelCode(value: string | undefined) {
+  const v = cleanModel(value);
+  if (!v) return null;
+  const m = v.match(/\\b(?:CPH\\d{4}|P(?:A|D)\\d{3,5}|SM-[A-Z0-9-]+|V[0-9A-Z-]{3,}|RMX\\d{3,5}|TECNO [A-Z0-9-]+|Infinix [A-Z0-9-]+)\\b/i);
+  return m?.[0]?.toUpperCase() ?? (/^(?:CPH\\d{4}|SM-[A-Z0-9-]+|RMX\\d{3,5})$/i.test(v) ? v.toUpperCase() : null);
+}
+
+function marketingNameFromModel(value: string | undefined) {
+  const v = cleanModel(value);
+  if (!v || extractModelCode(v)) return null;
+  return v;
+}
   const model = value?.replace(/[\\/]+/g, " ").replace(/\s+/g, " ").trim();
   if (!model || /^(generic|unknown|android|linux|mobile)$/i.test(model)) return "";
   return model;
@@ -65,12 +84,17 @@ export async function detectDevice(): Promise<DetectedDevice | null> {
 
   try {
     const data = nav.userAgentData?.getHighEntropyValues ? await nav.userAgentData.getHighEntropyValues(["model", "platform"]) : null;
-    const model = cleanModel(data?.model) || modelFromUserAgent(ua);
-    if (model) return { model, brand: brandFromModel(model), platform: "ANDROID", source: data?.model ? "client-hints" : "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio };
+    const rawModel = cleanModel(data?.model) || modelFromUserAgent(ua);
+    const modelCode = extractModelCode(rawModel);
+    const marketingName = marketingNameFromModel(rawModel);
+    const model = marketingName || modelCode || rawModel;
+    if (model) return { model, modelCode, marketingName, brand: brandFromModel(modelCode || model), platform: "ANDROID", source: data?.model ? "client-hints" : "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio };
   } catch {
     // Fall through to the standard user-agent parser.
   }
 
   const model = modelFromUserAgent(ua);
-  return model ? { model, brand: brandFromModel(model), platform: "ANDROID", source: "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio } : null;
+  const modelCode = extractModelCode(model);
+  const marketingName = marketingNameFromModel(model);
+  return model ? { model: marketingName || modelCode || model, modelCode, marketingName, brand: brandFromModel(modelCode || model), platform: "ANDROID", source: "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio } : null;
 }
