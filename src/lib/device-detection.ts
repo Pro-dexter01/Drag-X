@@ -20,7 +20,7 @@ type NavigatorWithUAData = Navigator & {
 };
 
 function cleanModel(value: string | undefined) {
-  const model = value?.replace(/[\\/]+/g, " ").replace(/\\s+/g, " ").trim();
+  const model = value?.replace(/[\\/]+/g, " ").replace(/\s+/g, " ").trim();
   if (!model || /^(generic|unknown|android|linux|mobile)$/i.test(model)) return "";
   return model;
 }
@@ -28,18 +28,14 @@ function cleanModel(value: string | undefined) {
 function extractModelCode(value: string | undefined) {
   const v = cleanModel(value);
   if (!v) return null;
-  const m = v.match(/\\b(?:CPH\\d{4}|P(?:A|D)\\d{3,5}|SM-[A-Z0-9-]+|V[0-9A-Z-]{3,}|RMX\\d{3,5}|TECNO [A-Z0-9-]+|Infinix [A-Z0-9-]+)\\b/i);
-  return m?.[0]?.toUpperCase() ?? (/^(?:CPH\\d{4}|SM-[A-Z0-9-]+|RMX\\d{3,5})$/i.test(v) ? v.toUpperCase() : null);
+  const m = v.match(/\b(?:CPH\d{4}|SM-[A-Z0-9-]+|RMX\d{3,5})\b/i);
+  return m?.[0]?.toUpperCase() ?? (/^(?:CPH\d{4}|SM-[A-Z0-9-]+|RMX\d{3,5})$/i.test(v) ? v.toUpperCase() : null);
 }
 
 function marketingNameFromModel(value: string | undefined) {
   const v = cleanModel(value);
   if (!v || extractModelCode(v)) return null;
   return v;
-}
-  const model = value?.replace(/[\\/]+/g, " ").replace(/\s+/g, " ").trim();
-  if (!model || /^(generic|unknown|android|linux|mobile)$/i.test(model)) return "";
-  return model;
 }
 
 function modelFromUserAgent(ua: string) {
@@ -72,7 +68,6 @@ export async function detectDevice(): Promise<DetectedDevice | null> {
   const ramGb = typeof nav.deviceMemory === "number" ? nav.deviceMemory : null;
   const resolution = typeof window !== "undefined" ? currentDisplay() : null;
   const pixelRatio = typeof window !== "undefined" ? window.devicePixelRatio || 1 : null;
-  // Browser estimate only: Android does not expose the Developer Options "Smallest width" value directly.
   const smallestWidth = typeof window !== "undefined" ? Math.min(window.innerWidth, window.innerHeight) : null;
 
   if (isApple) {
@@ -88,7 +83,7 @@ export async function detectDevice(): Promise<DetectedDevice | null> {
     const modelCode = extractModelCode(rawModel);
     const marketingName = marketingNameFromModel(rawModel);
     const model = marketingName || modelCode || rawModel;
-    if (model) return { model, modelCode, marketingName, brand: brandFromModel(modelCode || model), platform: "ANDROID", source: data?.model ? "client-hints" : "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio };
+    if (model) return { model, modelCode, marketingName, brand: brandFromModel(modelCode || model), platform: "ANDROID", source: data?.model ? "client-hints" : "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio, smallestWidth };
   } catch {
     // Fall through to the standard user-agent parser.
   }
@@ -96,5 +91,5 @@ export async function detectDevice(): Promise<DetectedDevice | null> {
   const model = modelFromUserAgent(ua);
   const modelCode = extractModelCode(model);
   const marketingName = marketingNameFromModel(model);
-  return model ? { model: marketingName || modelCode || model, modelCode, marketingName, brand: brandFromModel(modelCode || model), platform: "ANDROID", source: "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio } : null;
+  return model ? { model: marketingName || modelCode || model, modelCode, marketingName, brand: brandFromModel(modelCode || model), platform: "ANDROID", source: "user-agent", ramGb, resolution, refreshHz: null, dpi: pixelRatio ? Math.round(pixelRatio * 160) : null, pixelRatio, smallestWidth } : null;
 }
