@@ -112,13 +112,19 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const db = await getAdminClient();
     const key = normalizeDeviceKey(data.model);
-    const api = await callMobileApi(data.model);
+    const exactCode = data.model.match(/\b(?:CPH\d{4}|SM-[A-Z0-9-]+|RMX\d{3,5})\b/i)?.[0]?.toUpperCase() ?? null;
+    const apiQuery = exactCode
+      ? [data.model.replace(exactCode, "").trim(), exactCode].filter(Boolean).join(" ")
+      : data.model;
+    const api = await callMobileApi(apiQuery);
 
     if (api.ok && api.body) {
-      const profile = normalizeMobileApiPayload(api.body, key) as any;
+      const profile = normalizeMobileApiPayload(api.body, apiQuery) as any;
       return {
         brand: profile.brand ?? null,
-        model: profile.model ?? data.model,
+        model: profile.marketing_name ?? profile.model ?? data.model,
+        modelCode: profile.model_code ?? exactCode,
+        marketingName: profile.marketing_name ?? profile.model ?? null,
         ramGb: profile.ram_gb ?? null,
         refreshHz: profile.refresh_hz ?? null,
         mainResolution: profile.native_resolution ?? profile.resolution ?? null,
@@ -135,17 +141,27 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
       };
     }
 
-    const exact = await db
-      .from("devices")
-      .select("brand,model,specs")
-      .eq("normalized_key", key)
-      .maybeSingle();
+    const exactKeys = Array.from(new Set([key, exactCode ? normalizeDeviceKey(exactCode) : null].filter(Boolean) as string[]));
+    let exact: any = null;
+    for (const exactKey of exactKeys) {
+      const result = await db
+        .from("devices")
+        .select("brand,model,specs")
+        .eq("normalized_key", exactKey)
+        .maybeSingle();
+      if (result.data) {
+        exact = result;
+        break;
+      }
+    }
 
-    if (exact.data) {
+    if (exact?.data) {
       const profile = normalizeMobileApiPayload(exact.data.specs ?? {}, key) as any;
       return {
         brand: exact.data.brand ?? profile.brand ?? null,
-        model: profile.marketing_name ?? exact.data.model ?? profile.model ?? data.model,\n        modelCode: profile.model_code ?? exactCode,\n        marketingName: profile.marketing_name ?? exact.data.model ?? null,
+        model: profile.marketing_name ?? exact.data.model ?? profile.model ?? data.model,
+        modelCode: profile.model_code ?? exactCode,
+        marketingName: profile.marketing_name ?? exact.data.model ?? null,
         displaySizeInches: profile.display_size_inches ?? null,
         ramGb: profile.ram_gb ?? null,
         refreshHz: profile.refresh_hz ?? null,
@@ -158,6 +174,7 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
         gpu: profile.gpu ?? null,
         touchSamplingHz: profile.touch_sampling_hz ?? null,
         os: profile.os ?? null,
+        displaySizeInches: profile.display_size_inches ?? null,
         source: "DEVICE DATABASE" as const,
       };
     }
@@ -165,6 +182,8 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
     return {
       brand: null,
       model: data.model,
+      modelCode: exactCode,
+      marketingName: null,
       ramGb: null,
       refreshHz: null,
       mainResolution: null,
@@ -176,6 +195,7 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
       gpu: null,
       touchSamplingHz: null,
       os: null,
+      displaySizeInches: null,
       source: "BROWSER" as const,
     };
   });
