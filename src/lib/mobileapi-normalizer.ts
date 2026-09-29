@@ -18,11 +18,9 @@ function first(o: Record<string, unknown>, keys: string[]) {
 }
 
 function firstModelCode(r: Record<string, unknown>) {
-  for (const k of ["model_code", "model_number", "device_code", "sku", "model"]) {
-    const code = modelCode(r[k]);
-    if (code) return code;
-  }
-  return null;
+  for (const k of ["model_code", "model_number", "device_code", "sku", "model"]) { const code = modelCode(r[k]); if (code) return code; }
+  const numbers=r.model_numbers;const parts=typeof numbers==="string"?numbers.split(/[,;|]/):Array.isArray(numbers)?numbers:[];
+  for(const part of parts){const code=modelCode(part);if(code)return code;}return null;
 }
 
 function num(v: unknown) {
@@ -35,23 +33,18 @@ function num(v: unknown) {
 }
 
 function candidates(value: unknown, depth = 0): Record<string, unknown>[] {
-  if (depth > 6 || value == null || typeof value !== "object") return [];
-  if (Array.isArray(value)) return value.flatMap(v => candidates(v, depth + 1));
-  const r = value as Record<string, unknown>;
-  const keys = Object.keys(r).map(k => k.toLowerCase());
-  const device = keys.some(k => ["name", "model", "device_name", "brand", "manufacturer", "manufacturer_name", "hardware", "model_code", "model_number"].includes(k));
-  return [...(device ? [r] : []), ...Object.values(r).flatMap(v => candidates(v, depth + 1))];
+  if(depth>8||value==null||typeof value!=="object")return[];
+  if(Array.isArray(value))return value.flatMap(v=>candidates(v,depth+1));
+  const r=value as Record<string,unknown>,keys=Object.keys(r).map(k=>k.toLowerCase());
+  const device=keys.some(k=>["name","full_name","model","device_name","brand","manufacturer","manufacturer_name","hardware","model_code","model_number","model_numbers","device_code","sku"].includes(k));
+  return[...(device?[r]:[]),...Object.values(r).flatMap(v=>candidates(v,depth+1))];
 }
 
 function choose(payload: unknown, query: string) {
-  const rows = candidates(payload);
-  if (!rows.length) return (payload ?? {}) as Record<string, unknown>;
-  const terms = normalizeDeviceKey(query).split(" ").filter(Boolean);
-  const score = (r: Record<string, unknown>) => {
-    const id = normalizeDeviceKey([r.name, r.model, r.device_name, r.model_code, r.model_number, r.device_code, r.manufacturer_name, r.brand_name].filter(v => typeof v === "string").join(" "));
-    return terms.reduce((n, t) => n + (id.split(" ").includes(t) ? 4 : id.includes(t) ? 1 : 0), 0);
-  };
-  return rows.reduce((a, b) => score(b) > score(a) ? b : a);
+ const rows=candidates(payload);if(!rows.length)return(payload??{}) as Record<string,unknown>;
+ const terms=normalizeDeviceKey(query).split(" ").filter(Boolean);
+ const score=(r:Record<string,unknown>)=>{const id=normalizeDeviceKey([r.name,r.full_name,r.model,r.device_name,r.model_code,r.model_number,r.model_numbers,r.device_code,r.manufacturer_name,r.brand_name,r.brand].filter(v=>typeof v==="string"||typeof v==="number").join(" "));const certainty=typeof r.match_certainty==="string"?Number.parseFloat(r.match_certainty.replace("%","")):typeof r.match_certainty==="number"?r.match_certainty:0;const type=String(r.match_type??"").toLowerCase();const boost=type==="exact_model"?20:type==="partial_model"?10:type==="name"?5:0;return certainty+boost+terms.reduce((n,t)=>n+(id.split(" ").includes(t)?4:id.includes(t)?1:0),0);};
+ return rows.reduce((a,b)=>score(b)>score(a)?b:a);
 }
 
 function hardwareParts(h: string | null) {
@@ -98,12 +91,9 @@ export function normalizeMobileApiPayload(payload: unknown, query: string): Devi
 }
 
 export function normalizeMobileApiCandidates(payload: unknown, query: string): DeviceProfile[] {
-  const rows = candidates(payload);
-  if (!rows.length) return [normalizeMobileApiPayload(payload, query)];
-  const terms = normalizeDeviceKey(query).split(" ").filter(Boolean);
-  const score = (r: Record<string, unknown>) => {
-    const id = normalizeDeviceKey([r.name, r.model, r.device_name, r.model_code, r.model_number, r.device_code, r.manufacturer_name, r.brand_name, r.hardware].filter(v => typeof v === "string").join(" "));
-    return terms.reduce((n, t) => n + (id.split(" ").includes(t) ? 4 : id.includes(t) ? 1 : 0), 0);
-  };
-  return rows.sort((a, b) => score(b) - score(a)).slice(0, 20).map(r => normalizeMobileApiPayload(r, query));
+ const rows=candidates(payload);if(!rows.length)return[normalizeMobileApiPayload(payload,query)];
+ const terms=normalizeDeviceKey(query).split(" ").filter(Boolean);
+ const score=(r:Record<string,unknown>)=>{const id=normalizeDeviceKey([r.name,r.full_name,r.model,r.device_name,r.model_code,r.model_number,r.model_numbers,r.device_code,r.manufacturer_name,r.brand_name,r.brand,r.hardware].filter(v=>typeof v==="string"||typeof v==="number").join(" "));const certainty=typeof r.match_certainty==="string"?Number.parseFloat(r.match_certainty.replace("%","")):typeof r.match_certainty==="number"?r.match_certainty:0;const type=String(r.match_type??"").toLowerCase();const boost=type==="exact_model"?20:type==="partial_model"?10:type==="name"?5:0;return certainty+boost+terms.reduce((n,t)=>n+(id.split(" ").includes(t)?4:id.includes(t)?1:0),0);};
+ const seen=new Set<string>();
+ return rows.sort((a,b)=>score(b)-score(a)).map(r=>normalizeMobileApiPayload(r,query)).filter(p=>{const key=normalizeDeviceKey([p.brand??"",p.marketing_name??p.model??"",p.model_code??""].join(" "));if(seen.has(key))return false;seen.add(key);return Boolean(p.model||p.marketing_name||p.model_code);}).slice(0,20);
 }
