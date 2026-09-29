@@ -53,7 +53,9 @@ export const searchDeviceProfiles = createServerFn({ method: "GET" })
       const specs = (row.specs ?? {}) as Record<string, any>;
       return {
         brand: row.brand ?? p.brand ?? null,
-        model: row.model ?? p.model ?? row.normalized_key,
+        model: p.model ?? row.model ?? row.normalized_key,
+        modelCode: p.model_code ?? null,
+        marketingName: p.marketing_name ?? p.model ?? row.model ?? null,
         ramGb: p.ram_gb ?? specs.physical_ram_gb ?? null,
         physicalRamGb: specs.physical_ram_gb ?? p.ram_gb ?? null,
         virtualRamGb: specs.virtual_ram_gb ?? null,
@@ -71,6 +73,8 @@ export const searchDeviceProfiles = createServerFn({ method: "GET" })
         ? normalizeMobileApiCandidates(api.body, data.query).map((p: any) => ({
             brand: p.brand ?? null,
             model: p.model ?? data.query,
+            modelCode: p.model_code ?? null,
+            marketingName: p.marketing_name ?? p.model ?? null,
             ramGb: p.ram_gb ?? null,
             physicalRamGb: p.ram_gb ?? null,
             virtualRamGb: null,
