@@ -1,4 +1,4 @@
-import type { Sensitivity, TouchProfile, DeviceProfile } from "./engine-v3";
+import type { Sensitivity, TouchProfile } from "./engine-v3";
 
 export type FreeFireCalibrationContext = {
   refreshHz: number | null;
@@ -7,7 +7,7 @@ export type FreeFireCalibrationContext = {
   drs: number;
   axManagerPluginsInstalled: boolean;
   dragProfile: TouchProfile | null;
-  profile?: DeviceProfile;
+
 };
 
 const clamp = (n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
