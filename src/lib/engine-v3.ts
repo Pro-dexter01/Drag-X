@@ -1,6 +1,6 @@
 export const ENGINE_VERSION = "v4.0";
 
-export type DeviceProfile={brand:string|null;model:string|null;ram_gb:number|null;chipset:string|null;cpu:string|null;gpu:string|null;resolution:string|null;native_resolution?:string|null;refresh_hz:number|null;os:string|null;touch_sampling_hz:number|null;year:number|null;display_size_inches?:number|null};
+export type DeviceProfile={brand:string|null;model:string|null;model_code?:string|null;marketing_name?:string|null;ram_gb:number|null;chipset:string|null;cpu:string|null;gpu:string|null;resolution:string|null;native_resolution?:string|null;refresh_hz:number|null;os:string|null;touch_sampling_hz:number|null;year:number|null;display_size_inches?:number|null};
 export type Sensitivity={general:number;red_dot:number;scope_2x:number;scope_4x:number;sniper:number;free_look:number};
 export type DevicePlatform="ANDROID"|"IPHONE"; export type DataSource="API"|"BRIDGE"|"UPLOAD"|"VERIFIED"|"ESTIMATED";
 export type CalibrationContext={ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode?:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision?:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null};
