@@ -145,7 +145,7 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
       const profile = normalizeMobileApiPayload(exact.data.specs ?? {}, key) as any;
       return {
         brand: exact.data.brand ?? profile.brand ?? null,
-        model: exact.data.model ?? profile.model ?? data.model,
+        model: profile.marketing_name ?? exact.data.model ?? profile.model ?? data.model,\n        modelCode: profile.model_code ?? exactCode,\n        marketingName: profile.marketing_name ?? exact.data.model ?? null,
         displaySizeInches: profile.display_size_inches ?? null,
         ramGb: profile.ram_gb ?? null,
         refreshHz: profile.refresh_hz ?? null,
