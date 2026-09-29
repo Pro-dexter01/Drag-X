@@ -7,6 +7,16 @@ import { applyFreeFireIntelligence, freeFireIntelligenceReason } from "./freefir
 
 const EMPTY:DeviceProfile={brand:null,model:null,ram_gb:null,chipset:null,cpu:null,gpu:null,resolution:null,native_resolution:null,refresh_hz:null,os:null,touch_sampling_hz:null,year:null};
 function matchScore(candidate:string,query:string){const a=normalizeDeviceKey(candidate).split(" ");const q=normalizeDeviceKey(query).split(" ");return q.reduce((n,t)=>n+(a.includes(t)?4:a.some(x=>x.startsWith(t)||t.startsWith(x))?2:0),0);}
+function deviceDisplayLabel(profile:DeviceProfile|null, fallback:string){
+ const brand=(profile?.brand??"").trim();
+ const code=(profile?.model_code??"").trim().toUpperCase();
+ const marketing=(profile?.marketing_name??"").trim();
+ const model=(profile?.model??"").trim();
+ const isCode=(v:string)=>/^(?:CPH\\d{4}|SM-[A-Z0-9-]+|RMX\\d{3,5})$/i.test(v);
+ const base=marketing || (!isCode(model)?model:"");
+ const named=base ? (brand && !base.toLowerCase().startsWith(brand.toLowerCase()) ? brand+" "+base : base) : (brand||model);
+ return code ? (named ? `${named} (${code})` : `(${code})`) : (named || fallback);
+}
 
 export async function registerPublicUsername(username:string){const value=username.trim().replace(/\s+/g," ");if(!/^[A-Za-z0-9_ .-]{3,24}$/.test(value))throw new Error("Username must be 3–24 characters and use letters, numbers, spaces, dots, dashes or underscores.");const db=await getAdminClient();const{data,error}=await db.from("public_users").upsert({username:value,last_seen_at:new Date().toISOString()},{onConflict:"username"}).select("id,username").single();if(error)throw new Error("Could not create your username.");return data;}
 
@@ -80,7 +90,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  }
  const gfxProfile=deriveGfxKnowledge(bp??resolved.profile,isAndroid?(bridge?.rawSignals.density_dpi??input.dpi):null,bridge?.rawSignals.thermal_status??null,bridge?.rawSignals.thermal_headroom??null);
  const result=calibrate({
-   deviceLabel:bp?.model??input.device,
+   deviceLabel:deviceDisplayLabel(bp??resolved.profile,input.device),
    profileData:bp?{...resolved.profile,...bp,native_resolution:bp.native_resolution??resolved.profile.native_resolution??resolved.profile.resolution}:resolved.profile,
    platform:input.platform,
    ramGb:effectiveRam,
