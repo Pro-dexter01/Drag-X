@@ -7,7 +7,6 @@ export type FreeFireCalibrationContext = {
   drs: number;
   axManagerPluginsInstalled: boolean;
   dragProfile: TouchProfile | null;
-
 };
 
 const clamp = (n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
