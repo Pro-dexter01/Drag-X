@@ -47,7 +47,7 @@ function dragFactor(p:TouchProfile|null){
 }
 
 export function applyFreeFireIntelligence(base:Sensitivity,c:FreeFireCalibrationContext){
-  const factor = clamp(hardwareFactor(c)*refreshFactor(c.refreshHz)*dragFactor(c.dragProfile)*(c.axManagerPluginsInstalled?.99:1),.96,1.28);
+  const factor = clamp(hardwareFactor(c)*refreshFactor(c.refreshHz)*dragFactor(c.dragProfile)*(c.axManagerPluginsInstalled ? 1.01 : 1),.96,1.28);
   const out:Sensitivity={
     general:slider(base.general*factor),
     red_dot:slider(base.red_dot*factor),
