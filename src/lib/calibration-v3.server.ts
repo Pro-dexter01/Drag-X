@@ -100,6 +100,9 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    gfxProfile,
    touchProfile:input.dragProfile
  });
+ const ffContext={refreshHz:effectiveRefresh,ramGb:effectiveRam,touchSamplingHz:(bp?.touch_sampling_hz??resolved.profile.touch_sampling_hz??null),drs:result.drs,axManagerPluginsInstalled:input.axManagerPluginsInstalled,dragProfile:input.dragProfile,profile:result.profile_data};
+ result.sensitivity=applyFreeFireIntelligence(result.sensitivity,ffContext);
+ result.reasons.push(...freeFireIntelligenceReason(ffContext));
  if(bridge){
    result.reasons.push(`Live Android bridge data received: ${bridge.verifiedFieldCount} verified device/display fields.`);
    result.reasons.push(`Display response class: ${gfxProfile.displayResponseClass}; stability class: ${gfxProfile.stabilityClass}.`);
