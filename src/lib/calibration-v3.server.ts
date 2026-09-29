@@ -12,7 +12,7 @@ function deviceDisplayLabel(profile:DeviceProfile|null, fallback:string){
  const code=(profile?.model_code??"").trim().toUpperCase();
  const marketing=(profile?.marketing_name??"").trim();
  const model=(profile?.model??"").trim();
- const isCode=(v:string)=>/^(?:CPH\\d{4}|SM-[A-Z0-9-]+|RMX\\d{3,5})$/i.test(v);
+ const isCode=(v:string)=>/^(?:CPH\d{4}|SM-[A-Z0-9-]+|RMX\d{3,5})$/i.test(v);
  const base=marketing || (!isCode(model)?model:"");
  const named=base ? (brand && !base.toLowerCase().startsWith(brand.toLowerCase()) ? brand+" "+base : base) : (brand||model);
  return code ? (named ? `${named} (${code})` : `(${code})`) : (named || fallback);
