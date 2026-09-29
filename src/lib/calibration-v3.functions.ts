@@ -162,7 +162,6 @@ export const lookupDetectedDevice = createServerFn({ method: "GET" })
         model: profile.marketing_name ?? exact.data.model ?? profile.model ?? data.model,
         modelCode: profile.model_code ?? exactCode,
         marketingName: profile.marketing_name ?? exact.data.model ?? null,
-        displaySizeInches: profile.display_size_inches ?? null,
         ramGb: profile.ram_gb ?? null,
         refreshHz: profile.refresh_hz ?? null,
         mainResolution: profile.native_resolution ?? profile.resolution ?? null,
