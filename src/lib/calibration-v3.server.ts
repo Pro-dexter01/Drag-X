@@ -3,6 +3,7 @@ import { normalizeMobileApiPayload } from "./mobileapi-normalizer";
 import { hashBridgeToken, type NormalizedDeviceBridge } from "./device-bridge";
 import { deriveGfxKnowledge } from "./gfx-overdrive-model";
 import { calibrate, type DeviceProfile, type Sensitivity, type DataSource, type SimilarPattern, type TouchProfile } from "./engine-v3";
+import { applyFreeFireIntelligence, freeFireIntelligenceReason } from "./freefire-intelligence";
 
 const EMPTY:DeviceProfile={brand:null,model:null,ram_gb:null,chipset:null,cpu:null,gpu:null,resolution:null,native_resolution:null,refresh_hz:null,os:null,touch_sampling_hz:null,year:null};
 function matchScore(candidate:string,query:string){const a=normalizeDeviceKey(candidate).split(" ");const q=normalizeDeviceKey(query).split(" ");return q.reduce((n,t)=>n+(a.includes(t)?4:a.some(x=>x.startsWith(t)||t.startsWith(x))?2:0),0);}
@@ -41,7 +42,7 @@ async function consumeBridge(db:any, token:string, accessKeyId:string, sessionTo
   return row.normalized_profile as NormalizedDeviceBridge;
 }
 
-export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:TouchProfile|null;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string}){
+export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:TouchProfile|null;axManagerPluginsInstalled:boolean;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string}){
  const db=await getAdminClient();
  const{data:accessRow,error:accessError}=await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at").eq("code",input.accessKey).maybeSingle();
  const{data:accessSession}=accessRow?await db.from("access_key_sessions").select("id").eq("access_key_id",accessRow.id).eq("session_token",input.sessionToken).maybeSingle():{data:null};
