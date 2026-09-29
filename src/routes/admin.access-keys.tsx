@@ -25,6 +25,8 @@ function AccessKeysPage() {
   const [form, setForm] = useState({
     plan: "DAILY" as (typeof PLANS)[number],
     durationHours: 24,
+    durationUnit: "HOURS" as "HOURS" | "DAYS",
+    durationValue: 24,
     maxUses: 1,
     quantity: 1,
     note: "",
@@ -39,7 +41,7 @@ function AccessKeysPage() {
       createFn({
         data: {
           plan: form.plan,
-          durationHours: form.durationHours,
+          durationHours: form.durationUnit === "DAYS" ? form.durationValue * 24 : form.durationValue,
           maxUses: form.maxUses,
           quantity: form.quantity,
           note: form.note.trim() || null,
@@ -85,7 +87,7 @@ function AccessKeysPage() {
                 value={form.plan}
                 onChange={(e) => {
                   const plan = e.target.value as (typeof PLANS)[number];
-                  setForm({ ...form, plan, durationHours: PLAN_HOURS[plan] ?? 24 });
+                  setForm({ ...form, plan, durationHours: PLAN_HOURS[plan] ?? 24, durationUnit: "HOURS", durationValue: PLAN_HOURS[plan] ?? 24 });
                 }}
               >
                 {PLANS.map((p) => (
@@ -95,15 +97,27 @@ function AccessKeysPage() {
                 ))}
               </select>
             </Field>
-            <Field label="Duration (hours)">
-              <input
-                className={inputClass}
-                type="number"
-                min={1}
-                value={form.durationHours}
-                onChange={(e) => setForm({ ...form, durationHours: Number(e.target.value) })}
-              />
-            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Duration">
+                <input
+                  className={inputClass}
+                  type="number"
+                  min={1}
+                  value={form.durationValue}
+                  onChange={(e) => setForm({ ...form, durationValue: Number(e.target.value) })}
+                />
+              </Field>
+              <Field label="Unit">
+                <select
+                  className={inputClass}
+                  value={form.durationUnit}
+                  onChange={(e) => setForm({ ...form, durationUnit: e.target.value as "HOURS" | "DAYS" })}
+                >
+                  <option value="HOURS">Hours</option>
+                  <option value="DAYS">Days</option>
+                </select>
+              </Field>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Max uses">
                 <input
@@ -169,6 +183,9 @@ function AccessKeysPage() {
                     </NeonButton>
                     <NeonButton variant="outline" onClick={() => update.mutate({ id: k.id, action: "EXTEND", extendHours: 24 })}>
                       +24h
+                    </NeonButton>
+                    <NeonButton variant="outline" onClick={() => update.mutate({ id: k.id, action: "EXTEND", extendHours: 24 * 7 })}>
+                      +7d
                     </NeonButton>
                     {k.status === "ACTIVE" ? (
                       <NeonButton variant="outline" onClick={() => update.mutate({ id: k.id, action: "CANCEL" })}>
