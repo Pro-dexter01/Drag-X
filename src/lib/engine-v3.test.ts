@@ -18,12 +18,25 @@ function assertValidSensitivity(result: ReturnType<typeof calibrate>) {
   const values = Object.values(result.sensitivity);
   expect(values.every(Number.isFinite)).toBe(true);
   expect(values.every(v => Number.isInteger(v) && v >= 1 && v <= 200)).toBe(true);
-  expect(result.sensitivity.general).toBeGreaterThanOrEqual(result.sensitivity.red_dot);
-  expect(result.sensitivity.red_dot).toBeGreaterThanOrEqual(result.sensitivity.scope_2x);
-  expect(result.sensitivity.scope_2x).toBeGreaterThanOrEqual(result.sensitivity.scope_4x);
 }
 
 describe("DRAG X sensitivity generation", () => {
+  it("allows intelligence to choose independent control relationships", () => {
+    const result = calibrate({
+      deviceLabel: "OPPO A6", profileData: android, platform: "ANDROID", ramGb: 4,
+      refreshHz: 120, smallestWidth: 520, dpi: 226, resolutionWidth: 714,
+      resolutionHeight: 1617, fpsMode: "HIGH", aimPrecision: "DEFAULT"
+    });
+    expect(result.sensitivity.red_dot).toBeGreaterThan(result.sensitivity.general);
+    const learned = calibrate({
+      deviceLabel: "Test Android", profileData: android, platform: "ANDROID", ramGb: 4,
+      refreshHz: 120, smallestWidth: 520, dpi: 226, resolutionWidth: 714,
+      resolutionHeight: 1617, fpsMode: "HIGH", aimPrecision: "DEFAULT",
+      learnedPattern: {general: 176, red_dot: 184, scope_2x: 164, scope_4x: 148, sniper: 92, free_look: 118}
+    });
+    expect(learned.sensitivity.free_look).toBeGreaterThan(learned.sensitivity.sniper);
+  });
+
   it("is deterministic", () => {
     const input = { deviceLabel: "OPPO A6", profileData: android, platform: "ANDROID" as const, ramGb: 4, refreshHz: 120 };
     expect(calibrate(input)).toEqual(calibrate(input));
