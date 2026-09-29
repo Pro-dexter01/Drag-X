@@ -31,82 +31,20 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
   });
 
 export const searchDeviceProfiles = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
-    z.object({ query: z.string().trim().min(2).max(80) }).parse(input),
-  )
+  .inputValidator((input: unknown) => z.object({ query: z.string().trim().min(2).max(80) }).parse(input))
   .handler(async ({ data }) => {
-    const db = await getAdminClient();
-    const key = normalizeDeviceKey(data.query);
-    const terms = key.split(" ").filter(Boolean).slice(0, 5);
-    if (!terms.length) return { devices: [] };
-
-    const [{ data: rows }, api] = await Promise.all([
-      db.from("devices")
-        .select("brand,model,normalized_key,specs,source")
-        .or(terms.map((t) => `normalized_key.ilike.%${t}%`).join(","))
-        .limit(24),
+    const db=await getAdminClient(),key=normalizeDeviceKey(data.query),terms=key.split(" ").filter(Boolean).slice(0,5);
+    if(!terms.length)return{devices:[]};
+    const [{data:rows},api]=await Promise.all([
+      db.from("devices").select("brand,model,normalized_key,specs,source").or(terms.map(t=>"normalized_key.ilike.%"+t+"%").join(",")).limit(24),
       callMobileApi(data.query),
     ]);
-
-    const dbDevices = (rows ?? []).map((row: any) => {
-      const p = normalizeMobileApiPayload(row.specs ?? {}, row.normalized_key) as any;
-      const specs = (row.specs ?? {}) as Record<string, any>;
-      return {
-        brand: row.brand ?? p.brand ?? null,
-        model: p.model ?? row.model ?? row.normalized_key,
-        modelCode: p.model_code ?? null,
-        marketingName: p.marketing_name ?? p.model ?? row.model ?? null,
-        ramGb: p.ram_gb ?? specs.physical_ram_gb ?? null,
-        physicalRamGb: specs.physical_ram_gb ?? p.ram_gb ?? null,
-        virtualRamGb: specs.virtual_ram_gb ?? null,
-        ramNote: specs.ram_note ?? null,
-        refreshHz: p.refresh_hz ?? null,
-        mainResolution: p.native_resolution ?? p.resolution ?? null,
-        resolution: p.resolution ?? p.native_resolution ?? null,
-        displaySizeInches: p.display_size_inches ?? null,
-        source: row.source ?? "DEVICE DATABASE",
-      };
-    });
-
-    const apiDevices =
-      api.ok && api.body
-        ? normalizeMobileApiCandidates(api.body, data.query).map((p: any) => ({
-            brand: p.brand ?? null,
-            model: p.model ?? data.query,
-            modelCode: p.model_code ?? null,
-            marketingName: p.marketing_name ?? p.model ?? null,
-            ramGb: p.ram_gb ?? null,
-            physicalRamGb: p.ram_gb ?? null,
-            virtualRamGb: null,
-            ramNote: null,
-            refreshHz: p.refresh_hz ?? null,
-            mainResolution: p.native_resolution ?? p.resolution ?? null,
-            resolution: p.resolution ?? p.native_resolution ?? null,
-            displaySizeInches: p.display_size_inches ?? null,
-            source: "MOBILE API",
-          }))
-        : [];
-
-    const merged = [...apiDevices, ...dbDevices];
-    const seen = new Set<string>();
-    const score = (item: any) => {
-      const value = normalizeDeviceKey(`${item.brand ?? ""} ${item.model ?? ""}`);
-      return value === key ? 100 : terms.reduce((n, t) => n + (value.includes(t) ? 3 : 0), 0);
-    };
-
-    const devices = merged
-      .filter((item: any) => {
-        const itemKey = normalizeDeviceKey(
-          `${item.brand ?? ""} ${item.model ?? ""} ${item.physicalRamGb ?? item.ramGb ?? ""}`,
-        );
-        if (seen.has(itemKey)) return false;
-        seen.add(itemKey);
-        return true;
-      })
-      .sort((a: any, b: any) => score(b) - score(a))
-      .slice(0, 10);
-
-    return { devices };
+    const dbDevices=(rows??[]).map((row:any)=>{const p=normalizeMobileApiPayload(row.specs??{},row.normalized_key) as any,s=(row.specs??{}) as Record<string,any>;return{brand:row.brand??p.brand??null,model:p.model??row.model??row.normalized_key,modelCode:p.model_code??null,marketingName:p.marketing_name??p.model??row.model??null,ramGb:p.ram_gb??s.physical_ram_gb??null,physicalRamGb:s.physical_ram_gb??p.ram_gb??null,virtualRamGb:s.virtual_ram_gb??null,ramNote:s.ram_note??null,refreshHz:p.refresh_hz??null,mainResolution:p.native_resolution??p.resolution??null,resolution:p.resolution??p.native_resolution??null,displaySizeInches:p.display_size_inches??null,source:row.source??"DEVICE DATABASE"};});
+    const apiDevices=api.ok&&api.body?normalizeMobileApiCandidates(api.body,data.query).map((p:any)=>({brand:p.brand??null,model:p.model??data.query,modelCode:p.model_code??null,marketingName:p.marketing_name??p.model??null,ramGb:p.ram_gb??null,physicalRamGb:p.ram_gb??null,virtualRamGb:null,ramNote:null,refreshHz:p.refresh_hz??null,mainResolution:p.native_resolution??p.resolution??null,resolution:p.resolution??p.native_resolution??null,displaySizeInches:p.display_size_inches??null,source:"MOBILE API"})):[];
+    const merged=[...apiDevices,...dbDevices],seen=new Set<string>();
+    const score=(item:any)=>{const value=normalizeDeviceKey((item.brand??"")+" "+(item.marketingName??item.model??"")+" "+(item.modelCode??""));return value===key?1000:terms.reduce((n,t)=>n+(value.split(" ").includes(t)?6:value.includes(t)?1:0),0);};
+    const devices=merged.filter((item:any)=>{const itemKey=normalizeDeviceKey((item.brand??"")+" "+(item.marketingName??item.model??"")+" "+(item.modelCode??""));if(seen.has(itemKey))return false;seen.add(itemKey);return true;}).sort((a:any,b:any)=>score(b)-score(a)).slice(0,20);
+    return{devices};
   });
 
 export const lookupDetectedDevice = createServerFn({ method: "GET" })
