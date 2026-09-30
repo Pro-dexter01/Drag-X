@@ -7,7 +7,7 @@ export async function isAdmin(supabase:SupabaseClient,userId:string){const {data
 export async function logAudit(adminId:string,action:string,target?:string|null,metadata:Record<string,unknown>={}){const db=await getAdminClient();await db.from("audit_logs").insert({admin_id:adminId,action,target:target??null,metadata});}
 export async function rateLimit(bucket:string,identifier:string,max:number,windowSec:number){const db=await getAdminClient();const since=new Date(Date.now()-windowSec*1000).toISOString();const {count}=await db.from("rate_limits").select("id",{count:"exact",head:true}).eq("bucket",bucket).eq("identifier",identifier).gt("created_at",since);if((count??0)>=max)throw new Error("Too many requests. Please wait a moment and try again.");await db.from("rate_limits").insert({bucket,identifier});}
 export function normalizeDeviceKey(raw:string){return raw.toLowerCase().normalize("NFKD").replace(/[^a-z0-9+ ]/g," ").replace(/\s+/g," ").trim();}
-const BRANDS=["samsung","apple","iphone","xiaomi","redmi","poco","oppo","vivo","realme","infinix","tecno","itel","huawei","honor","oneplus","nokia","motorola","google","pixel","asus","lenovo","sony","zte","nothing"];
+const BRANDS=["samsung","apple","iphone","xiaomi","redmi","poco","oppo","vivo","realme","infinix","tecno","itel","huawei","honor","oneplus","nokia","motorola","google","pixel","asus","lenovo","sony","zte","nothing"];\nconst MOBILE_API_MANUFACTURERS:Record<string,string>={iphone:"Apple",apple:"Apple",pixel:"Google",google:"Google",redmi:"Xiaomi",poco:"Xiaomi",xiaomi:"Xiaomi"};
 export function splitBrandModel(key:string){const parts=key.split(" ");const first=parts[0]??"";if(BRANDS.includes(first))return{brand:first.toUpperCase(),model:parts.slice(1).join(" ").toUpperCase()||first.toUpperCase()};return{brand:null,model:key.toUpperCase()};}
 export const MOBILEAPI_DEFAULT_URL="https://api.mobileapi.dev/devices/search/?name={device}";
 export type MobileApiAuthMethod="TOKEN_HEADER"|"BEARER_HEADER"|"QUERY_PARAM";
@@ -19,7 +19,7 @@ export type MobileApiSearchMode="NAME"|"MODEL_NUMBER";
 function inferMobileApiSearch(query:string):{mode:MobileApiSearchMode;value:string;manufacturer:string|null}{
  const q=query.trim();const exact=q.match(/\b(?:CPH\d{4}|SM-[A-Z0-9-]+|RMX\d{3,5})\b/i)?.[0]?.toUpperCase()??null;
  if(exact)return{mode:"MODEL_NUMBER",value:exact,manufacturer:null};
- const first=q.split(/\s+/)[0]?.toLowerCase()??"";const manufacturer=BRANDS.includes(first)?first.charAt(0).toUpperCase()+first.slice(1):null;
+ const first=q.split(/\s+/)[0]?.toLowerCase()??"";const manufacturer=BRANDS.includes(first)?(MOBILE_API_MANUFACTURERS[first]??first.charAt(0).toUpperCase()+first.slice(1)):null;
  return{mode:"NAME",value:q,manufacturer};
 }
 export function buildApiUrl(template:string,query:string,mode:MobileApiSearchMode="NAME"){
@@ -27,7 +27,7 @@ export function buildApiUrl(template:string,query:string,mode:MobileApiSearchMod
  if(template.includes("{model_number}"))return template.replace("{model_number}",value).replace("{manufacturer}",manufacturer??"");
  if(template.includes("{device}"))return template.replace("{device}",value).replace("{manufacturer}",manufacturer??"");
  if(template.includes("{query}"))return template.replace("{query}",value).replace("{manufacturer}",manufacturer??"");
- try{const u=new URL(template);u.searchParams.delete("name");u.searchParams.delete("model_number");u.searchParams.delete("manufacturer");u.searchParams.set(mode==="MODEL_NUMBER"?"model_number":"name",search.value);if(manufacturer)u.searchParams.set("manufacturer",search.manufacturer!);return u.toString();}catch{const sep=template.includes("?")?"&":"?";return template+sep+(mode==="MODEL_NUMBER"?"model_number":"name")+"="+value+(manufacturer?"&manufacturer="+manufacturer:"");}
+ try{const u=new URL(template);u.searchParams.delete("name");u.searchParams.delete("model_number");u.searchParams.delete("manufacturer");u.searchParams.delete("device");u.searchParams.delete("query");u.searchParams.set(mode==="MODEL_NUMBER"?"model_number":"name",search.value);if(manufacturer)u.searchParams.set("manufacturer",search.manufacturer!);return u.toString();}catch{const sep=template.includes("?")?"&":"?";return template+sep+(mode==="MODEL_NUMBER"?"model_number":"name")+"="+value+(manufacturer?"&manufacturer="+manufacturer:"");}
 }
 export function redactUrl(url:string){return url.replace(/([?&](?:key|api_key|apikey|token|access_token)=)[^&]*/gi,"$1***");}
 export function describeHttpStatus(status:number|null){if(status===null)return null;if(status===400)return"INVALID REQUEST PARAMETERS";if(status===401)return"INVALID OR MISSING API KEY";if(status===403)return"API KEY AUTHENTICATED BUT DOES NOT HAVE PERMISSION FOR THIS ENDPOINT — check account status, plan permissions, key permissions, endpoint access, account activation and remaining API credits.";if(status===404)return"ENDPOINT NOT FOUND";if(status===429)return"RATE LIMIT EXCEEDED";if(status>=500)return"PROVIDER SERVER ERROR";if(status>=200&&status<300)return null;return`UNEXPECTED HTTP ${status}`;}
