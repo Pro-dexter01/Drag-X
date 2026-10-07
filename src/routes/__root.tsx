@@ -23,8 +23,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     { name: "description", content: "DRAG X analyses your phone's real hardware and generates a precision Free Fire sensitivity configuration built for headshots." },
     { name: "author", content: "DRAG X" }, { property: "og:title", content: "DRAG X — Premium Free Fire Sensitivity Calibrator" },
     { property: "og:description", content: "Device-aware sensitivity calibration engineered for competitive Free Fire players." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-  ], links: [{ rel: "stylesheet", href: appCss }, { rel: "icon", href: "/favicon.svg?v=5", type: "image/svg+xml" }, { rel: "shortcut icon", href: "/favicon.svg?v=5", type: "image/svg+xml" }, { rel: "apple-touch-icon", href: "/favicon.svg?v=5", type: "image/svg+xml" }] }),
+    { property: "og:type", content: "website" }, { property: "og:image", content: "https://dragx-prestonmarvel00-1945.vercel.app/favicon.png?v=6" }, { name: "twitter:card", content: "summary_large_image" }, { name: "twitter:image", content: "https://dragx-prestonmarvel00-1945.vercel.app/favicon.png?v=6" },
+  ], links: [{ rel: "stylesheet", href: appCss }, { rel: "icon", href: "/favicon.png?v=6", type: "image/svg+xml" }, { rel: "shortcut icon", href: "/favicon.png?v=6", type: "image/svg+xml" }, { rel: "apple-touch-icon", href: "/favicon.png?v=6", type: "image/svg+xml" }] }),
   shellComponent: RootShell, component: RootComponent, notFoundComponent: NotFoundComponent, errorComponent: ErrorComponent,
 });
 
