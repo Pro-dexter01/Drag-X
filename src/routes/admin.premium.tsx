@@ -53,7 +53,7 @@ function PremiumAdminPage() {
 
   const socialReviewM = useMutation({
     mutationFn: (v: { id: string; action: "VERIFY" | "REJECT" }) => reviewSocial({ data: { ...v, reason: v.action === "VERIFY" ? "Evidence approved by administrator." : "Please submit a screenshot clearly showing the correct account and Following/Joined state." } }),
-    onSuccess: (result) => { toast.success(result.rewardCode ? `Both tasks verified. Reward key issued: ${result.rewardCode}` : "Social task submission updated."); qc.invalidateQueries({ queryKey: ["admin-social-task-submissions"] }); },
+    onSuccess: (result) => { toast.success(result.status === "VERIFIED" ? "Screenshot approved. Once both tasks are verified, the user should check the official social channels for the published access key." : "Social task submission updated."); qc.invalidateQueries({ queryKey: ["admin-social-task-submissions"] }); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not review submission"),
   });
 
@@ -152,7 +152,7 @@ function PremiumAdminPage() {
       </Panel>
       <Panel className="mt-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><h2 className="display text-sm tracking-widest">SOCIAL BYPASS VERIFICATION</h2><p className="mt-1 text-xs text-muted-foreground">Review submitted WhatsApp and TikTok screenshots. Approving both tasks for the same session issues one single-use 24-hour access key.</p></div>
+          <div><h2 className="display text-sm tracking-widest">SOCIAL BYPASS VERIFICATION</h2><p className="mt-1 text-xs text-muted-foreground">Review submitted WhatsApp and TikTok screenshots. Once both tasks are verified, users must check the official social channels for the access key you publish; this site never generates or sends one.</p></div>
           <Badge>{(socialQ.data ?? []).filter((s: any) => s.status === "NEEDS_REVIEW").length} NEED REVIEW</Badge>
         </div>
         <div className="mt-4 space-y-4">
