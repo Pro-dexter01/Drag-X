@@ -89,7 +89,7 @@ function BypassPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-bold tracking-[.28em] text-primary">OPTION 02</p>
                   <h2 className="mt-1 text-lg font-bold text-white">Continue to Social Access</h2>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Open the configured DRAG X social channels, then continue to access-key verification.</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Follow the configured WhatsApp and TikTok destinations, upload screenshots, and verify both tasks to receive a one-day access key.</p>
                 </div>
               </div>
               <button type="button" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.035] px-4 py-3 text-xs font-bold tracking-wider text-white transition hover:border-primary/30 hover:bg-primary/[.055]" onClick={() => navigate({ to: "/social-access" })}>
