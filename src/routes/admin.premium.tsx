@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AdminShell } from "@/components/AdminShell";
 import { Badge, Countdown, NeonButton, Panel } from "@/components/dx";
 import { adminActivatePremium, adminPremiumRecords, adminUpdateEntitlement } from "@/lib/admin.functions";
+import { adminReviewSocialTaskSubmission, adminSocialTaskSubmissions } from "@/lib/social-task.functions";
 
 export const Route = createFileRoute("/admin/premium")({
   head: () => ({ meta: [{ title: "Premium Management — DRAG X" }, { name: "robots", content: "noindex" }] }),
@@ -18,6 +19,8 @@ function PremiumAdminPage() {
   const records = useServerFn(adminPremiumRecords);
   const activate = useServerFn(adminActivatePremium);
   const update = useServerFn(adminUpdateEntitlement);
+  const socialRecords = useServerFn(adminSocialTaskSubmissions);
+  const reviewSocial = useServerFn(adminReviewSocialTaskSubmission);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -26,6 +29,7 @@ function PremiumAdminPage() {
   }, []);
 
   const q = useQuery({ queryKey: ["admin-premium"], queryFn: () => records({}), retry: false, refetchInterval: 30_000 });
+  const socialQ = useQuery({ queryKey: ["admin-social-task-submissions"], queryFn: () => socialRecords({}), retry: false, refetchInterval: 30_000 });
 
   const activateM = useMutation({
     mutationFn: (purchaseId: string) => activate({ data: { purchaseId } }),
@@ -45,6 +49,12 @@ function PremiumAdminPage() {
       qc.invalidateQueries({ queryKey: ["admin-premium"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Update failed"),
+  });
+
+  const socialReviewM = useMutation({
+    mutationFn: (v: { id: string; action: "VERIFY" | "REJECT" }) => reviewSocial({ data: { ...v, reason: v.action === "VERIFY" ? "Evidence approved by administrator." : "Please submit a screenshot clearly showing the correct account and Following/Joined state." } }),
+    onSuccess: (result) => { toast.success(result.rewardCode ? `Both tasks verified. Reward key issued: ${result.rewardCode}` : "Social task submission updated."); qc.invalidateQueries({ queryKey: ["admin-social-task-submissions"] }); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not review submission"),
   });
 
   const pending = (q.data?.purchases ?? []).filter((p) => p.status === "PENDING");
