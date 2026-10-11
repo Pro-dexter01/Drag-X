@@ -53,7 +53,7 @@ function assessEvidence(platform: "WHATSAPP" | "TIKTOK", text: string, label: st
   const following = platform === "TIKTOK"
     ? /\bfollowing\b/.test(content) && !/\bnot following\b/.test(content)
     : /\b(following|joined|you joined|following channel)\b/.test(content);
-  const followButton = /\bfollow\b/.test(content) && !/\bfollowing\b/.test(content);
+  const followButton = /\bfollow\b/.test(content);
   if (identity && following && !followButton) return { status: "VERIFIED" as const, confidence: 0.92, reason: "OCR found the configured account/channel identity and a visible followed/joined state." };
   if (identity && followButton) return { status: "REJECTED" as const, confidence: 0.82, reason: "The screenshot appears to show a Follow button rather than a Following state." };
   if (!identity) return { status: "NEEDS_REVIEW" as const, confidence: 0.25, reason: "The configured account/channel identity could not be confidently matched in the screenshot." };
