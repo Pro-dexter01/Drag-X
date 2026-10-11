@@ -36,7 +36,7 @@ async function recognizeEvidence(apiKey: string, base64: string) {
 function assessEvidence(platform: "WHATSAPP" | "TIKTOK", text: string, label: string | null, url: string) {
   const content = normalize(text);
   const normalizedLabel = label ? normalize(label) : "";
-  const stopWords = new Set(["channel", "official", "account", "whatsapp", "tiktok", "follow", "following", "drag", "x", "com", "www"]);
+  const stopWords = new Set(["channel", "official", "account", "whatsapp", "tiktok", "follow", "following", "x", "com", "www"]);
   const labelTokens = normalizedLabel.split(" ").filter((part) => part.length >= 3 && !stopWords.has(part));
   let handle = "";
   let pathIdentity = "";
