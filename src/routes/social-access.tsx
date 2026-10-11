@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, CheckCircle2, Clock3, Copy, ExternalLink, ImagePlus, KeyRound, ShieldCheck, UploadCloud } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock3, Copy, ExternalLink, ImagePlus, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Logo, NeonButton, Panel } from "@/components/dx";
 import { PlatformLogo } from "@/components/PlatformLogo";
-import { LanguageMenu, useI18n } from "@/lib/i18n";
+import { LanguageMenu } from "@/lib/i18n";
 import { getSocialTaskStatus, submitSocialTaskEvidence } from "@/lib/social-task.functions";
 import { publicConfigQuery, socialLinksQuery } from "@/lib/public-config";
 
@@ -44,7 +44,6 @@ const statusCopy: Record<string, { label: string; detail: string }> = {
 
 function SocialAccessPage() {
   const navigate = useNavigate();
-  const { t } = useI18n();
   const qc = useQueryClient();
   const submitEvidence = useServerFn(submitSocialTaskEvidence);
   const getStatus = useServerFn(getSocialTaskStatus);
