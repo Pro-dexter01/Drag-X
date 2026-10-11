@@ -113,14 +113,9 @@ export const getSocialTaskStatus = createServerFn({ method: "POST" })
     const { data: rows } = await (db.from("social_task_submissions") as any)
       .select("platform,status,confidence,verification_reason,submitted_at")
       .eq("session_token", data.sessionToken);
-    const list = (rows ?? []) as Array<{ platform: string; status: string; confidence: number; verification_reason: string; submitted_at: string; reward_code: string | null }>;
+    const list = (rows ?? []) as Array<{ platform: string; status: string; confidence: number; verification_reason: string; submitted_at: string }>;
     const verified = list.filter((row) => row.status === "VERIFIED").length;
-    let rewardCode = list.find((row) => row.reward_code)?.reward_code ?? null;
-    if (verified === 2 && !rewardCode) {
-      const { data: reward } = await db.rpc("issue_social_bypass_key", { p_session_token: data.sessionToken });
-      rewardCode = typeof reward === "string" ? reward : null;
-    }
-    return { tasks: list.map(({ reward_code, ...row }) => row), rewardCode, complete: verified === 2 && Boolean(rewardCode) };
+    return { tasks: list, complete: verified === 2 };
   });
 
 export const adminSocialTaskSubmissions = createServerFn({ method: "GET" })
@@ -151,9 +146,5 @@ export const adminReviewSocialTaskSubmission = createServerFn({ method: "POST" }
     }).eq("id", data.id).select("session_token,platform").single();
     if (error || !row) throw new Error("Could not update this submission.");
     await logAudit(context.userId, "SOCIAL_TASK_REVIEWED", row.session_token, { platform: row.platform, status });
-    if (status === "VERIFIED") {
-      const { data: reward } = await db.rpc("issue_social_bypass_key", { p_session_token: row.session_token });
-      return { ok: true, rewardCode: typeof reward === "string" ? reward : null };
-    }
-    return { ok: true, rewardCode: null };
+    return { ok: true, status };
   });
