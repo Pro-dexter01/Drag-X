@@ -77,7 +77,7 @@ function SocialAccessPage() {
     if (!configLoading && config && !config.app.bypass_premium_enabled) navigate({ to: "/premium", replace: true });
   }, [config, configLoading, navigate]);
 
-  const taskLinks = useMemo(() => (links ?? []).filter((link) => ["WHATSAPP", "TIKTOK"].includes(link.platform.toUpperCase())).slice(0, 2), [links]);
+  const taskLinks = useMemo(() => (["WHATSAPP", "TIKTOK"] as Platform[]).map((platform) => (links ?? []).find((link) => link.platform.toUpperCase() === platform)).filter((link): link is NonNullable<typeof link> => Boolean(link)), [links]);
   const statusRows = statusQuery.data?.tasks ?? [];
   const statusFor = (platform: Platform) => statusRows.find((row) => row.platform === platform);
   const verifiedCount = (["WHATSAPP", "TIKTOK"] as Platform[]).filter((platform) => statusFor(platform)?.status === "VERIFIED").length;
