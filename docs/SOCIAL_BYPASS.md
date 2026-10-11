@@ -11,9 +11,11 @@ The Premium page includes a session-dismissible alternative-access notice and li
 
 If Google Cloud Vision is not configured or its API request fails, evidence is securely stored in the private `social-task-evidence` bucket and marked `NEEDS_REVIEW`; an administrator can review it in **Admin → Premium Management → Social Bypass Verification**. OCR-based visual recognition is evidence only and cannot prove a live follow relationship.
 
-## Reward behavior
+## Access-key behavior
 
-When both tasks are verified, the server-side database function issues one single-use 24-hour access key for that anonymous task session. The user receives the key on the social-task page and can redeem it through the existing access-key flow. A key is not issued until both tasks are verified.
+The site verifies screenshot evidence only. It does **not** generate, issue, reveal, or automatically deliver an access key after verification. Once both WhatsApp and TikTok tasks are verified, the user is directed to check the configured official DRAG X WhatsApp channel or TikTok account. The owner manually publishes the current access key there. Users then enter that published key on the existing access-key page.
+
+No automatic reward-key database function is required; the social submissions table stores verification status and evidence only.
 
 ## Privacy and security
 
