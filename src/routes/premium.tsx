@@ -18,7 +18,8 @@ const BOT_URL = (import.meta.env.VITE_WHATSAPP_BOT_URL || "").replace(/\/$/, "")
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
   const [username, setUsername] = useState("");
-  useEffect(() => { try { const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""; setUsername(value); window.sessionStorage.setItem("dragx.premiumIntent","1"); } catch {} }, []);
+  useEffect(() => { try { const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""; setUsername(value); window.sessionStorage.setItem("dragx.premiumIntent","1"); if (!window.sessionStorage.getItem("dragx.bypassNoticeSeen")) setShowBypassNotice(true); } catch {} }, []);
+  const [showBypassNotice, setShowBypassNotice] = useState(false);
   const [purchasePlan, setPurchasePlan] = useState<(typeof PLANS)[number] | null>(null);
   const [purchasePhone, setPurchasePhone] = useState("");
   const [pairingCode, setPairingCode] = useState("");
@@ -102,10 +103,23 @@ function PremiumPage() {
         </section>
         <section className="mt-7 grid gap-4 sm:grid-cols-3">{[[ShieldCheck, "DEVICE-AWARE", "Calibration uses your device profile."], [LockKeyhole, "CONTROLLED ACCESS", "Premium activates only after confirmation."], [Check, "CLEAR EXPIRY", "Your access automatically expires when due."]].map(([Icon, title, copy]) => { const I = Icon as typeof ShieldCheck; return <div key={String(title)} className="rounded-2xl border border-white/8 bg-white/[.02] p-5"><I className="h-5 w-5 text-primary" /><p className="mt-4 text-[10px] font-black tracking-[.18em] text-white/55">{title as string}</p><p className="mt-2 text-xs leading-5 text-white/35">{copy as string}</p></div>; })}</section>
         {(data?.pricing.payment_instructions || data?.pricing.bank_details || data?.pricing.payment_links) && <section className="mt-10 rounded-3xl border border-white/10 bg-white/[.02] p-6 sm:p-8"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><LockKeyhole className="h-4 w-4" /></div><div><h2 className="text-sm font-bold tracking-widest">PAYMENT INFORMATION</h2><p className="mt-1 text-xs text-white/35">Follow the configured payment instructions after selecting a plan.</p></div></div><div className="mt-6 grid gap-5 md:grid-cols-2">{data?.pricing.payment_instructions && <div><p className="text-[10px] font-bold tracking-widest text-primary">INSTRUCTIONS</p><p className="mt-2 whitespace-pre-line text-sm leading-6 text-white/55">{data.pricing.payment_instructions}</p></div>}{data?.pricing.bank_details && <div><p className="text-[10px] font-bold tracking-widest text-primary">BANK / TRANSFER</p><p className="mt-2 whitespace-pre-line text-sm leading-6 text-white/55">{data.pricing.bank_details}</p></div>}{data?.pricing.payment_links && <div className="md:col-span-2"><p className="text-[10px] font-bold tracking-widest text-primary">PAYMENT LINKS</p><p className="mt-2 break-words whitespace-pre-line text-sm leading-6 text-white/55">{data.pricing.payment_links}</p></div>}</div></section>}
-        <section className="mt-14 flex flex-col items-center gap-4 border-t border-white/[.07] pt-10 text-center">
+        <section id="bypass-premium-section" className="mt-14 flex flex-col items-center gap-4 border-t border-white/[.07] pt-10 text-center">
           <Link to="/bypass" className="group inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/[.06] px-7 py-4 text-xs font-black tracking-[.16em] text-primary transition hover:border-primary/70 hover:bg-primary/10"><KeyRound className="h-4 w-4" /> BYPASS PREMIUM <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
-          <p className="text-xs text-white/30">Use bypass access to continue through social access and access-key verification.</p>
+          <p className="max-w-lg text-xs leading-6 text-white/35">Can’t afford a Premium package right now? Complete the DRAG X WhatsApp and TikTok social tasks and submit screenshots for verification. After both tasks are verified, check the official WhatsApp channel or TikTok account for the access key published by DRAG X.</p>
         </section>
+      {showBypassNotice && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-5 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="bypass-notice-title">
+          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-primary/25 bg-[#0a0a0a] p-6 shadow-[0_0_70px_rgba(255,115,0,.12)] sm:p-8">
+            <button type="button" aria-label="Close notification" onClick={() => { setShowBypassNotice(false); try { window.sessionStorage.setItem("dragx.bypassNoticeSeen", "1"); } catch {} }} className="absolute right-4 top-4 rounded-lg p-2 text-white/35 transition hover:bg-white/[.06] hover:text-white"><X className="h-4 w-4" /></button>
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10"><KeyRound className="h-5 w-5 text-primary" /></div>
+            <p className="mt-5 text-[9px] font-black tracking-[.25em] text-primary">AN ALTERNATIVE WAY</p>
+            <h2 id="bypass-notice-title" className="mt-2 text-2xl font-black tracking-tight">Can’t afford Premium?</h2>
+            <p className="mt-3 text-sm leading-6 text-white/55">Scroll below the packages and click <strong className="text-primary">BYPASS PREMIUM</strong>. Follow the official DRAG X WhatsApp channel and TikTok account, then send screenshots for verification.</p>
+            <p className="mt-3 text-xs leading-5 text-white/35">After both tasks are verified, check the official DRAG X WhatsApp channel or TikTok account for the access key published there. This website does not generate or automatically send keys. Screenshot evidence may require manual review.</p>
+            <button type="button" onClick={() => { setShowBypassNotice(false); try { window.sessionStorage.setItem("dragx.bypassNoticeSeen", "1"); } catch {} document.getElementById("bypass-premium-section")?.scrollIntoView({ behavior: "smooth", block: "center" }); }} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-black tracking-widest text-black transition hover:brightness-110">SHOW BYPASS PREMIUM <ArrowRight className="h-4 w-4" /></button>
+          </div>
+        </div>
+      )}
       {purchasePlan && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-5 backdrop-blur-md">
           <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-[#0a0a0a] p-6 shadow-2xl sm:p-8">

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AdminShell } from "@/components/AdminShell";
 import { Badge, Countdown, NeonButton, Panel } from "@/components/dx";
 import { adminActivatePremium, adminPremiumRecords, adminUpdateEntitlement } from "@/lib/admin.functions";
+import { adminReviewSocialTaskSubmission, adminSocialTaskSubmissions } from "@/lib/social-task.functions";
 
 export const Route = createFileRoute("/admin/premium")({
   head: () => ({ meta: [{ title: "Premium Management — DRAG X" }, { name: "robots", content: "noindex" }] }),
@@ -18,6 +19,8 @@ function PremiumAdminPage() {
   const records = useServerFn(adminPremiumRecords);
   const activate = useServerFn(adminActivatePremium);
   const update = useServerFn(adminUpdateEntitlement);
+  const socialRecords = useServerFn(adminSocialTaskSubmissions);
+  const reviewSocial = useServerFn(adminReviewSocialTaskSubmission);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -26,6 +29,7 @@ function PremiumAdminPage() {
   }, []);
 
   const q = useQuery({ queryKey: ["admin-premium"], queryFn: () => records({}), retry: false, refetchInterval: 30_000 });
+  const socialQ = useQuery({ queryKey: ["admin-social-task-submissions"], queryFn: () => socialRecords({}), retry: false, refetchInterval: 30_000 });
 
   const activateM = useMutation({
     mutationFn: (purchaseId: string) => activate({ data: { purchaseId } }),
@@ -45,6 +49,12 @@ function PremiumAdminPage() {
       qc.invalidateQueries({ queryKey: ["admin-premium"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Update failed"),
+  });
+
+  const socialReviewM = useMutation({
+    mutationFn: (v: { id: string; action: "VERIFY" | "REJECT" }) => reviewSocial({ data: { ...v, reason: v.action === "VERIFY" ? "Evidence approved by administrator." : "Please submit a screenshot clearly showing the correct account and Following/Joined state." } }),
+    onSuccess: (result) => { toast.success(result.status === "VERIFIED" ? "Screenshot approved. Once both tasks are verified, the user should check the official social channels for the published access key." : "Social task submission updated."); qc.invalidateQueries({ queryKey: ["admin-social-task-submissions"] }); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not review submission"),
   });
 
   const pending = (q.data?.purchases ?? []).filter((p) => p.status === "PENDING");
@@ -138,6 +148,30 @@ function PremiumAdminPage() {
             </div>
           ))}
           {confirmed.length === 0 ? <p className="text-xs text-muted-foreground">No confirmed purchases yet.</p> : null}
+        </div>
+      </Panel>
+      <Panel className="mt-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h2 className="display text-sm tracking-widest">SOCIAL BYPASS VERIFICATION</h2><p className="mt-1 text-xs text-muted-foreground">Review submitted WhatsApp and TikTok screenshots. Once both tasks are verified, users must check the official social channels for the access key you publish; this site never generates or sends one.</p></div>
+          <Badge>{(socialQ.data ?? []).filter((s: any) => s.status === "NEEDS_REVIEW").length} NEED REVIEW</Badge>
+        </div>
+        <div className="mt-4 space-y-4">
+          {(socialQ.data ?? []).map((s: any) => (
+            <div key={s.id} className="rounded-xl border border-border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-sm font-semibold text-foreground">{s.platform} · {s.status}</p><p className="mt-1 text-xs text-muted-foreground">Submitted {new Date(s.submitted_at).toLocaleString()} · OCR confidence {Math.round(Number(s.confidence ?? 0) * 100)}%</p><p className="mt-1 text-xs text-muted-foreground">{s.verification_reason}</p></div>
+                <div className="flex flex-wrap gap-2">
+                  {s.screenshotUrl ? <a href={s.screenshotUrl} target="_blank" rel="noreferrer" className="inline-flex items-center rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:border-primary/40">View screenshot</a> : null}
+                  {s.status !== "VERIFIED" ? <NeonButton disabled={socialReviewM.isPending} onClick={() => socialReviewM.mutate({ id: s.id, action: "VERIFY" })}>Approve</NeonButton> : null}
+                  {s.status !== "REJECTED" ? <NeonButton variant="outline" disabled={socialReviewM.isPending} onClick={() => socialReviewM.mutate({ id: s.id, action: "REJECT" })}>Reject</NeonButton> : null}
+                </div>
+              </div>
+              {s.ocr_text ? <details className="mt-3"><summary className="cursor-pointer text-xs text-primary">View recognized screenshot text</summary><pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-black/20 p-3 text-xs text-muted-foreground">{s.ocr_text}</pre></details> : null}
+              <p className="mt-3 break-all text-[10px] text-muted-foreground">Session: {s.session_token}</p>
+            </div>
+          ))}
+          {socialQ.data && socialQ.data.length === 0 ? <p className="text-xs text-muted-foreground">No social screenshots have been submitted yet.</p> : null}
+          {socialQ.isError ? <p className="text-xs text-red-300">Could not load social submissions. Check admin permissions and apply the social bypass database migration.</p> : null}
         </div>
       </Panel>
     </AdminShell>

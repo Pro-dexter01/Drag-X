@@ -1,171 +1,148 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, CheckCircle2, ExternalLink, KeyRound, ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { CheckCircle2, Clock3, ExternalLink, ImagePlus, KeyRound, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Logo, NeonButton, Panel } from "@/components/dx";
+import { Logo } from "@/components/dx";
 import { PlatformLogo } from "@/components/PlatformLogo";
-import { PLATFORM_ACTION } from "@/lib/access-client";
-import { LanguageMenu, useI18n } from "@/lib/i18n";
+import { LanguageMenu } from "@/lib/i18n";
+import { getSocialTaskStatus, submitSocialTaskEvidence } from "@/lib/social-task.functions";
 import { publicConfigQuery, socialLinksQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/social-access")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Social Access — DRAG X" }, { name: "description", content: "Complete the DRAG X social access step to enter your access key." }] }),
+  head: () => ({ meta: [{ title: "Social Tasks — DRAG X" }, { name: "description", content: "Follow the official DRAG X social accounts and submit screenshots for access verification." }] }),
   component: SocialAccessPage,
 });
 
+type Platform = "WHATSAPP" | "TIKTOK";
+type TaskStatus = "PROCESSING" | "VERIFIED" | "REJECTED" | "NEEDS_REVIEW";
+function getOrCreateSessionToken() {
+  try {
+    const saved = window.localStorage.getItem("dragx.socialTaskSession");
+    if (saved && /^[0-9a-f-]{36}$/i.test(saved)) return saved;
+    const token = crypto.randomUUID();
+    window.localStorage.setItem("dragx.socialTaskSession", token);
+    return token;
+  } catch { return crypto.randomUUID(); }
+}
+function readFileAsBase64(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(new Error("Could not read this screenshot."));
+    reader.readAsDataURL(file);
+  });
+}
+const statusCopy: Record<string, { label: string; detail: string }> = {
+  PROCESSING: { label: "Processing", detail: "Screenshot is being checked." },
+  VERIFIED: { label: "Verified", detail: "This social task has been verified." },
+  REJECTED: { label: "Not verified", detail: "The screenshot does not show a clear followed/joined state. Submit a clearer screenshot." },
+  NEEDS_REVIEW: { label: "Needs review", detail: "Automated recognition was uncertain. An administrator must review this screenshot." },
+};
+
 function SocialAccessPage() {
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const qc = useQueryClient();
+  const submitEvidence = useServerFn(submitSocialTaskEvidence);
+  const getStatus = useServerFn(getSocialTaskStatus);
+  const [sessionToken] = useState(getOrCreateSessionToken);
+  const [opened, setOpened] = useState<Platform[]>([]);
+  const [previews, setPreviews] = useState<Partial<Record<Platform, string>>>({});
   const { data: config, isLoading: configLoading } = useQuery(publicConfigQuery);
   const { data: links, isLoading: linksLoading } = useQuery(socialLinksQuery);
-  const [opened, setOpened] = useState<string[]>([]);
-  const [verifying, setVerifying] = useState(false);
-  const [seconds, setSeconds] = useState(8);
+  const statusQuery = useQuery({
+    queryKey: ["social-task-status", sessionToken],
+    queryFn: () => getStatus({ data: { sessionToken } }),
+    enabled: Boolean(sessionToken),
+    refetchInterval: 5000,
+    retry: 1,
+  });
+  const uploadMutation = useMutation({
+    mutationFn: async ({ platform, file }: { platform: Platform; file: File }) => {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Choose a JPG, PNG, or WebP screenshot.");
+      if (file.size > 5 * 1024 * 1024) throw new Error("Screenshots must be 5 MB or smaller.");
+      const base64 = await readFileAsBase64(file);
+      return submitEvidence({ data: { sessionToken, platform, filename: file.name, mimeType: file.type as "image/jpeg" | "image/png" | "image/webp", base64 } });
+    },
+    onSuccess: async (result, variables) => {
+      toast.success(result.status === "VERIFIED" ? `${variables.platform} screenshot verified.` : result.status === "REJECTED" ? "Screenshot was not verified. Please submit clearer evidence." : "Screenshot submitted for verification.");
+      await qc.invalidateQueries({ queryKey: ["social-task-status", sessionToken] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Screenshot submission failed."),
+  });
 
   useEffect(() => {
-    if (!verifying) return;
-    if (seconds <= 0) {
-      navigate({ to: "/access-key", replace: true });
-      return;
-    }
-    const timer = setTimeout(() => setSeconds((value) => value - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [verifying, seconds, navigate]);
-
-  useEffect(() => {
-    if (!configLoading && config && !config.app.bypass_premium_enabled) {
-      navigate({ to: "/premium", replace: true });
-    }
+    if (!configLoading && config && !config.app.bypass_premium_enabled) navigate({ to: "/premium", replace: true });
   }, [config, configLoading, navigate]);
 
-  function openChannel(id: string, url: string) {
-    window.open(url, "_blank", "noopener,noreferrer");
-    setOpened((current) => (current.includes(id) ? current : [...current, id]));
-  }
+  const taskLinks = useMemo(() => (["WHATSAPP", "TIKTOK"] as Platform[]).map((platform) => (links ?? []).find((link) => link.platform.toUpperCase() === platform)).filter((link): link is NonNullable<typeof link> => Boolean(link)), [links]);
+  const statusRows = statusQuery.data?.tasks ?? [];
+  const statusFor = (platform: Platform) => statusRows.find((row) => row.platform === platform);
+  const verifiedCount = (["WHATSAPP", "TIKTOK"] as Platform[]).filter((platform) => statusFor(platform)?.status === "VERIFIED").length;
+  const complete = Boolean(statusQuery.data?.complete);
 
-  function continueToKey() {
-    if (!links?.length) {
-      navigate({ to: "/access-key" });
-      return;
-    }
-    if (opened.length < links.length) {
-      toast.error("Open every available channel before continuing.");
-      return;
-    }
-    setVerifying(true);
+  function openChannel(platform: Platform, url: string) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    setOpened((current) => current.includes(platform) ? current : [...current, platform]);
   }
 
   if (configLoading || linksLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
-          <Logo />
-          <LanguageMenu />
-        </header>
-        <main className="mx-auto max-w-3xl px-4 py-24 text-center">
-          <p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING ACCESS</p>
-        </main>
-      </div>
-    );
+    return <div className="min-h-screen bg-background"><header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo /><LanguageMenu /></header><main className="mx-auto max-w-3xl px-4 py-24 text-center"><p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING SOCIAL TASKS</p></main></div>;
   }
-
   if (!config?.app.bypass_premium_enabled) return null;
-
-  const activeLinks = links ?? [];
-  const progress = activeLinks.length ? Math.round((opened.length / activeLinks.length) * 100) : 100;
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
-        <Logo />
-        <LanguageMenu />
-      </header>
-
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo /><LanguageMenu /></header>
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-5">
         <section className="mx-auto max-w-3xl text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.06] shadow-[0_0_55px_rgba(255,115,0,.13)]">
-            <KeyRound className="h-7 w-7 text-primary" />
-          </div>
-          <p className="mt-7 text-[10px] font-bold tracking-[.38em] text-primary">DRAG X · PRIVATE ACCESS</p>
-          <h1 className="display mt-3 text-3xl tracking-[.12em] text-white sm:text-5xl">{t("social.title")}</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">{t("social.body")}</p>
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.06] shadow-[0_0_55px_rgba(255,115,0,.13)]"><KeyRound className="h-7 w-7 text-primary" /></div>
+          <p className="mt-7 text-[10px] font-bold tracking-[.38em] text-primary">DRAG X · PREMIUM ALTERNATIVE</p>
+          <h1 className="display mt-3 text-3xl tracking-[.12em] text-white sm:text-5xl">COMPLETE SOCIAL TASKS</h1>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">Follow both official DRAG X destinations below. Then upload a screenshot for each task. Clear evidence is checked automatically when OCR is configured; uncertain cases go to admin review.</p>
         </section>
 
-        <section className="mx-auto mt-10 max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-white/[.018] p-5 shadow-2xl sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-[10px] font-bold tracking-[.28em] text-primary">STEP 01</p>
-              <h2 className="display mt-1 text-lg tracking-wider text-white">CONNECT TO DRAG X</h2>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">Open the configured DRAG X channels below. Available channels are controlled by the administrator.</p>
-            </div>
-            <div className="min-w-[170px]">
-              <div className="mb-2 flex justify-between text-[10px] font-semibold tracking-wider text-muted-foreground">
-                <span>ACCESS PROGRESS</span><span className="text-primary">{progress}%</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} />
-              </div>
-            </div>
+        <section className="mx-auto mt-9 max-w-4xl rounded-2xl border border-white/10 bg-white/[.018] p-5 sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div><p className="text-[10px] font-bold tracking-[.28em] text-primary">STEP 01</p><h2 className="display mt-1 text-lg tracking-wider text-white">FOLLOW BOTH ACCOUNTS</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Opening a link alone does not count as a completed task. Follow/join first, then submit evidence below.</p></div>
+            <p className="text-xs font-semibold text-primary">{verifiedCount}/2 TASKS VERIFIED</p>
           </div>
-
-          {activeLinks.length ? (
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {activeLinks.map((link, index) => {
-                const done = opened.includes(link.id);
-                return (
-                  <article
-                    key={link.id}
-                    className={`group relative overflow-hidden rounded-2xl border p-5 transition-all duration-200 ${done ? "border-primary/35 bg-primary/[.045]" : "border-white/10 bg-black/20 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-white/[.025]"}`}
-                  >
-                    <div className="absolute right-0 top-0 h-20 w-20 rounded-full bg-primary/[.05] blur-2xl transition group-hover:bg-primary/[.1]" />
-                    <div className="relative flex items-center gap-4">
-                      <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border ${done ? "border-primary/30 bg-primary/[.08]" : "border-white/10 bg-white/[.035]"}`}>
-                        <PlatformLogo platform={link.platform} className="h-7 w-7 text-primary" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[9px] font-semibold tracking-[.25em] text-muted-foreground">CHANNEL {String(index + 1).padStart(2, "0")}</p>
-                        <p className="display mt-1 truncate text-base tracking-wider text-white">{link.label ?? link.platform}</p>
-                        <p className="mt-1 text-[11px] text-muted-foreground">Official DRAG X channel</p>
-                      </div>
-                      {done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" /> : <span className="h-2 w-2 shrink-0 rounded-full bg-white/20" />}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openChannel(link.id, link.url)}
-                      className="relative mt-5 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[.035] px-4 py-3 text-left transition hover:border-primary/30 hover:bg-primary/[.055]"
-                    >
-                      <span className="text-xs font-bold tracking-wider text-white">{link.action_text || PLATFORM_ACTION[link.platform] || "OPEN CHANNEL"}</span>
-                      <ExternalLink className="h-4 w-4 text-primary" />
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <Panel className="mt-6 text-center">
-              <p className="text-sm text-muted-foreground">{t("social.none")}</p>
-            </Panel>
-          )}
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {(["WHATSAPP", "TIKTOK"] as Platform[]).map((platform, index) => {
+              const link = taskLinks.find((item) => item.platform.toUpperCase() === platform);
+              const row = statusFor(platform);
+              const status = row?.status as TaskStatus | undefined;
+              const isVerified = status === "VERIFIED";
+              return (
+                <article key={platform} className={`rounded-2xl border p-5 transition ${isVerified ? "border-primary/40 bg-primary/[.045]" : "border-white/10 bg-black/20"}`}>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/[.035]"><PlatformLogo platform={platform} className="h-6 w-6 text-primary" /></div>
+                    <div className="min-w-0 flex-1"><p className="text-[9px] font-semibold tracking-[.25em] text-muted-foreground">TASK 0{index + 1}</p><h3 className="display mt-1 truncate text-base tracking-wider text-white">{link?.label || (platform === "WHATSAPP" ? "WhatsApp Channel" : "TikTok Account")}</h3></div>
+                    {isVerified ? <CheckCircle2 className="h-5 w-5 text-primary" /> : <Clock3 className="h-5 w-5 text-white/30" />}
+                  </div>
+                  {link ? <button type="button" onClick={() => openChannel(platform, link.url)} className="mt-5 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[.035] px-4 py-3 text-left transition hover:border-primary/30 hover:bg-primary/[.055]"><span className="text-xs font-bold tracking-wider text-white">{opened.includes(platform) ? "OPEN AGAIN" : link.action_text || (platform === "WHATSAPP" ? "OPEN WHATSAPP CHANNEL" : "OPEN TIKTOK PROFILE")}</span><ExternalLink className="h-4 w-4 text-primary" /></button> : <p className="mt-4 rounded-lg border border-amber-400/20 bg-amber-400/[.04] p-3 text-xs text-amber-200">This destination is not configured yet. Ask the DRAG X administrator to add an active {platform} social link.</p>}
+                  {status && <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3"><p className={`text-xs font-bold ${isVerified ? "text-primary" : status === "REJECTED" ? "text-red-300" : "text-amber-200"}`}>{statusCopy[status]?.label ?? status}</p><p className="mt-1 text-[11px] leading-5 text-white/45">{row?.verification_reason || statusCopy[status]?.detail}</p></div>}
+                  {previews[platform] && <img src={previews[platform]} alt={`${platform} screenshot preview`} className="mt-4 max-h-56 w-full rounded-xl border border-white/10 object-contain" />}
+                  <label className={`mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3 text-xs font-bold tracking-wider transition ${isVerified ? "border-primary/20 text-primary/70" : "border-primary/25 bg-primary/[.05] text-primary hover:bg-primary/10"}`}>
+                    <ImagePlus className="h-4 w-4" /> {uploadMutation.isPending && uploadMutation.variables?.platform === platform ? "CHECKING SCREENSHOT…" : isVerified ? "SUBMITTED & VERIFIED" : "UPLOAD SCREENSHOT"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={!link || uploadMutation.isPending || isVerified} onChange={(event) => { const file = event.target.files?.[0]; if (file) { setPreviews((current) => ({ ...current, [platform]: URL.createObjectURL(file) })); uploadMutation.mutate({ platform, file }); } event.currentTarget.value = ""; }} />
+                  </label>
+                  <p className="mt-2 text-[10px] leading-4 text-white/30">JPG, PNG, or WebP · up to 5 MB. Show the correct account/channel and visible Following/Joined state.</p>
+                </article>
+              );
+            })}
+          </div>
         </section>
 
         <section className="mx-auto mt-5 max-w-4xl rounded-2xl border border-primary/20 bg-primary/[.035] p-5 sm:p-6">
-          <div className="flex gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/[.07]">
-              <ShieldCheck className="h-5 w-5 text-primary" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold tracking-[.28em] text-primary">STEP 02</p>
-              <p className="mt-1 text-sm font-semibold text-white">ACCESS KEY VERIFICATION</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">Once every configured channel has been opened, continue to the private access-key screen. The key is verified server-side before calibration access is granted.</p>
-            </div>
-          </div>
-          <NeonButton className="mt-5 w-full" disabled={verifying || (activeLinks.length > 0 && opened.length < activeLinks.length)} onClick={continueToKey}>
-            {verifying ? `VERIFYING · ${seconds}s` : "CONTINUE TO ACCESS KEY"}
-            <ArrowRight className="h-4 w-4" />
-          </NeonButton>
+          <div className="flex gap-4"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/[.07]"><ShieldCheck className="h-5 w-5 text-primary" /></div><div className="min-w-0"><p className="text-[10px] font-bold tracking-[.28em] text-primary">STEP 02</p><p className="mt-1 text-sm font-semibold text-white">SCREENSHOT VERIFICATION</p><p className="mt-1 text-xs leading-5 text-muted-foreground">The system checks the visible account identity and follow/join state where OCR is available. A screenshot is visual evidence, not live proof of a follow; unclear submissions are queued for manual review.</p></div></div>
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${verifiedCount * 50}%` }} /></div>
+          <p className="mt-2 text-right text-[10px] tracking-wider text-muted-foreground">{verifiedCount * 50}% VERIFIED</p>
+          {complete ? <div className="mt-5 rounded-xl border border-primary/30 bg-primary/[.06] p-5"><div className="flex items-center gap-2 text-primary"><CheckCircle2 className="h-5 w-5" /><p className="text-sm font-bold">BOTH TASKS VERIFIED</p></div><p className="mt-2 text-xs leading-6 text-white/65">Your social tasks are verified. Check the official DRAG X WhatsApp channel or TikTok account below for the access key that DRAG X publishes. This website does not generate or automatically send access keys.</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{taskLinks.map((link) => <a key={link.platform} href={link.url} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-lg border border-primary/30 px-4 py-3 text-xs font-bold text-primary transition hover:bg-primary/10"><ExternalLink className="h-4 w-4" /> CHECK {link.platform === "WHATSAPP" ? "WHATSAPP CHANNEL" : "TIKTOK ACCOUNT"}</a>)}</div></div> : <p className="mt-4 text-xs leading-5 text-muted-foreground">After both screenshots are verified, check the configured DRAG X WhatsApp channel or TikTok account for the access key published by the owner. No key is generated or delivered automatically. If either task needs review, the status will update here.</p>}
         </section>
+        <div className="mt-6 flex justify-center"><button type="button" onClick={() => navigate({ to: "/bypass" })} className="text-xs text-muted-foreground transition hover:text-white">Back to bypass options</button></div>
       </main>
     </div>
   );
