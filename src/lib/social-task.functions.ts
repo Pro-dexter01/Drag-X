@@ -102,12 +102,7 @@ export const submitSocialTaskEvidence = createServerFn({ method: "POST" })
       submitted_at: new Date().toISOString(), reviewed_at: null, reviewed_by: null, updated_at: new Date().toISOString(),
     }, { onConflict: "session_token,platform" });
     if (saveError) throw new Error("The screenshot was uploaded but its verification record could not be saved.");
-    let rewardCode: string | null = null;
-    if (status === "VERIFIED") {
-      const { data: reward } = await db.rpc("issue_social_bypass_key", { p_session_token: data.sessionToken });
-      rewardCode = typeof reward === "string" ? reward : null;
-    }
-    return { ok: true as const, status, confidence, reason, rewardCode };
+    return { ok: true as const, status, confidence, reason };
   });
 
 export const getSocialTaskStatus = createServerFn({ method: "POST" })
@@ -116,7 +111,7 @@ export const getSocialTaskStatus = createServerFn({ method: "POST" })
     const { getAdminClient } = await import("@/lib/dragx.server");
     const db = await getAdminClient();
     const { data: rows } = await (db.from("social_task_submissions") as any)
-      .select("platform,status,confidence,verification_reason,submitted_at,reward_code")
+      .select("platform,status,confidence,verification_reason,submitted_at")
       .eq("session_token", data.sessionToken);
     const list = (rows ?? []) as Array<{ platform: string; status: string; confidence: number; verification_reason: string; submitted_at: string; reward_code: string | null }>;
     const verified = list.filter((row) => row.status === "VERIFIED").length;
