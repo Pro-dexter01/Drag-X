@@ -36,9 +36,20 @@ async function recognizeEvidence(apiKey: string, base64: string) {
 function assessEvidence(platform: "WHATSAPP" | "TIKTOK", text: string, label: string | null, url: string) {
   const content = normalize(text);
   const normalizedLabel = label ? normalize(label) : "";
-  const urlParts = url.match(/(?:@|\/)([A-Za-z0-9_.-]{3,})/g)?.map((part) => normalize(part.replace(/^[@/]/, ""))) ?? [];
-  const candidates = [normalizedLabel, ...urlParts].filter((part) => part.length >= 3);
-  const identity = candidates.some((candidate) => content.includes(candidate));
+  const stopWords = new Set(["channel", "official", "account", "whatsapp", "tiktok", "follow", "following", "drag", "x", "com", "www"]);
+  const labelTokens = normalizedLabel.split(" ").filter((part) => part.length >= 3 && !stopWords.has(part));
+  let handle = "";
+  let pathIdentity = "";
+  try {
+    const parsed = new URL(url);
+    handle = parsed.pathname.match(/@([A-Za-z0-9_.-]{3,})/)?.[1]?.toLowerCase() ?? "";
+    const segments = parsed.pathname.split("/").filter(Boolean).filter((part) => !["channel", "join", "invite", "user", "c"].includes(part.toLowerCase()));
+    if (platform === "WHATSAPP" && segments.length && segments[0].length >= 8) pathIdentity = "";
+    else pathIdentity = segments[0]?.replace(/^@/, "").toLowerCase() ?? "";
+  } catch {}
+  const candidates = [handle, pathIdentity, ...labelTokens].filter((part) => part.length >= 3 && !stopWords.has(part));
+  const identity = candidates.some((candidate) => content.includes(normalize(candidate))) ||
+    (normalizedLabel.length >= 5 && content.includes(normalizedLabel));
   const following = platform === "TIKTOK"
     ? /\bfollowing\b/.test(content) && !/\bnot following\b/.test(content)
     : /\b(following|joined|you joined|following channel)\b/.test(content);
