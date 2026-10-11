@@ -150,6 +150,30 @@ function PremiumAdminPage() {
           {confirmed.length === 0 ? <p className="text-xs text-muted-foreground">No confirmed purchases yet.</p> : null}
         </div>
       </Panel>
+      <Panel className="mt-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h2 className="display text-sm tracking-widest">SOCIAL BYPASS VERIFICATION</h2><p className="mt-1 text-xs text-muted-foreground">Review submitted WhatsApp and TikTok screenshots. Approving both tasks for the same session issues one single-use 24-hour access key.</p></div>
+          <Badge>{(socialQ.data ?? []).filter((s: any) => s.status === "NEEDS_REVIEW").length} NEED REVIEW</Badge>
+        </div>
+        <div className="mt-4 space-y-4">
+          {(socialQ.data ?? []).map((s: any) => (
+            <div key={s.id} className="rounded-xl border border-border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-sm font-semibold text-foreground">{s.platform} · {s.status}</p><p className="mt-1 text-xs text-muted-foreground">Submitted {new Date(s.submitted_at).toLocaleString()} · OCR confidence {Math.round(Number(s.confidence ?? 0) * 100)}%</p><p className="mt-1 text-xs text-muted-foreground">{s.verification_reason}</p></div>
+                <div className="flex flex-wrap gap-2">
+                  {s.screenshotUrl ? <a href={s.screenshotUrl} target="_blank" rel="noreferrer" className="inline-flex items-center rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:border-primary/40">View screenshot</a> : null}
+                  {s.status !== "VERIFIED" ? <NeonButton disabled={socialReviewM.isPending} onClick={() => socialReviewM.mutate({ id: s.id, action: "VERIFY" })}>Approve</NeonButton> : null}
+                  {s.status !== "REJECTED" ? <NeonButton variant="outline" disabled={socialReviewM.isPending} onClick={() => socialReviewM.mutate({ id: s.id, action: "REJECT" })}>Reject</NeonButton> : null}
+                </div>
+              </div>
+              {s.ocr_text ? <details className="mt-3"><summary className="cursor-pointer text-xs text-primary">View recognized screenshot text</summary><pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-black/20 p-3 text-xs text-muted-foreground">{s.ocr_text}</pre></details> : null}
+              <p className="mt-3 break-all text-[10px] text-muted-foreground">Session: {s.session_token}</p>
+            </div>
+          ))}
+          {socialQ.data && socialQ.data.length === 0 ? <p className="text-xs text-muted-foreground">No social screenshots have been submitted yet.</p> : null}
+          {socialQ.isError ? <p className="text-xs text-red-300">Could not load social submissions. Check admin permissions and apply the social bypass database migration.</p> : null}
+        </div>
+      </Panel>
     </AdminShell>
   );
 }
