@@ -81,17 +81,11 @@ function SocialAccessPage() {
   const statusRows = statusQuery.data?.tasks ?? [];
   const statusFor = (platform: Platform) => statusRows.find((row) => row.platform === platform);
   const verifiedCount = (["WHATSAPP", "TIKTOK"] as Platform[]).filter((platform) => statusFor(platform)?.status === "VERIFIED").length;
-  const rewardCode = statusQuery.data?.rewardCode ?? null;
-  const complete = Boolean(statusQuery.data?.complete && rewardCode);
+  const complete = Boolean(statusQuery.data?.complete);
 
   function openChannel(platform: Platform, url: string) {
     window.open(url, "_blank", "noopener,noreferrer");
     setOpened((current) => current.includes(platform) ? current : [...current, platform]);
-  }
-  async function copyReward() {
-    if (!rewardCode) return;
-    try { await navigator.clipboard.writeText(rewardCode); toast.success("Access key copied."); }
-    catch { toast.error("Copy failed. Select and copy the access key manually."); }
   }
 
   if (configLoading || linksLoading) {
