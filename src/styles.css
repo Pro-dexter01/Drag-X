@@ -406,3 +406,50 @@ body:not(:has(.theme-admin))::before {
  .flux-premium-nanofield::before,.flux-premium-nanofield::after { animation:none !important; }
  .flux-premium-plan,.flux-premium .flux-premium-primary { transition:none !important; }
 }
+
+
+/* Premium silk animation visibility fix: explicit animated layer, independent of pseudo-element masking. */
+.flux-premium-nanofield {
+  z-index:1 !important;
+  opacity:1 !important;
+  background:none !important;
+  mask-image:none !important;
+  -webkit-mask-image:none !important;
+  overflow:hidden !important;
+  contain:layout style !important;
+}
+.flux-premium-nanofield > .flux-premium-silk-sheet {
+  position:absolute;
+  inset:-18%;
+  display:block;
+  opacity:.42;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='62' viewBox='0 0 72 62'%3E%3Cg fill='none' stroke='%23ff9e50' stroke-width='.7' stroke-opacity='.22'%3E%3Cpath d='M18 1 35 10.5 35 29.5 18 39 1 29.5 1 10.5Z M54 32 71 41.5 71 60.5 54 70 37 60.5 37 41.5Z M54 -30 71 -20.5 71 -1.5 54 8 37 -1.5 37 -20.5Z'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(115deg,transparent 15%,rgba(255,151,71,.025) 29%,rgba(255,211,168,.15) 43%,rgba(255,121,0,.04) 51%,transparent 67%),
+    radial-gradient(ellipse at 82% 12%,rgba(255,121,0,.12),transparent 42%);
+  background-size:72px 62px,220% 100%,100% 100%;
+  background-repeat:repeat,no-repeat,no-repeat;
+  background-position:0 0,115% 0,center;
+  transform-origin:100% 0%;
+  animation:flux-silk-wave 16s ease-in-out infinite,flux-silk-light 8s ease-in-out infinite;
+  will-change:transform,background-position,opacity;
+}
+.flux-premium-nanofield > .flux-premium-silk-sheet::after {
+  content:"";
+  position:absolute;
+  inset:-10%;
+  pointer-events:none;
+  background:linear-gradient(110deg,transparent 38%,rgba(255,188,126,.12) 47%,rgba(255,225,191,.22) 50%,rgba(255,121,0,.08) 53%,transparent 62%);
+  background-size:220% 100%;
+  animation:flux-silk-sheen 12s ease-in-out infinite;
+  mix-blend-mode:screen;
+}
+.flux-premium-nanofield > .flux-premium-aurora { z-index:-1; opacity:.22; }
+.flux-premium > header,.flux-premium > main { position:relative; z-index:2; }
+@media(max-width:640px) {
+ .flux-premium-nanofield > .flux-premium-silk-sheet { inset:-8%; opacity:.3; background-size:54px 47px,220% 100%,100% 100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .flux-premium-nanofield > .flux-premium-silk-sheet,
+ .flux-premium-nanofield > .flux-premium-silk-sheet::after { animation:none !important; }
+}
