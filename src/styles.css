@@ -142,37 +142,49 @@ ul[role="listbox"] > li:nth-child(1) button::before { content:"🇬🇧"; margin
 @media(max-width:640px) { .flux-premium-nanofield { opacity:.55; background-size:72px 63px,100% 100%; } .flux-premium-aurora { filter:blur(60px); } .flux-premium-plan { min-height:390px; } }
 @media(prefers-reduced-motion:reduce) { .flux-premium-nanofield,.flux-premium-nanofield::before,.flux-premium-aurora,.flux-premium-scan,.flux-premium-hero,.flux-premium-title span { animation:none !important; } .flux-premium-plan::before { display:none; } }
 
-/* DRAG X FLUX — continuous orange DNA helix, flowing forward without retracting. */
-@keyframes flux-dna-travel {
-  from { background-position: 0 0, 0 0, 100% 0%, center; }
-  to { background-position: 0 360px, 0 -360px, 100% 0%, center; }
+/* DRAG X FLUX — compact hex nanotech field with a living energy portal. */
+@keyframes flux-hex-crawl {
+  from { background-position: 0 0, 32px 28px, 100% 0%, 100% 0%; }
+  to { background-position: 128px 112px, -96px 84px, 100% 0%, 100% 0%; }
 }
-@keyframes flux-dna-shimmer {
-  0%,100% { opacity:.2; filter:drop-shadow(0 0 2px rgba(255,119,0,.15)); }
-  50% { opacity:.52; filter:drop-shadow(0 0 7px rgba(255,119,0,.42)); }
+@keyframes flux-hex-current {
+  0%,100% { opacity:.32; filter:drop-shadow(0 0 1px rgba(255,121,0,.08)); }
+  50% { opacity:.78; filter:drop-shadow(0 0 5px rgba(255,121,0,.3)); }
+}
+@keyframes flux-portal-charge {
+  0%,100% { transform:scale(.96); opacity:.42; }
+  50% { transform:scale(1.06); opacity:.82; }
+}
+@keyframes flux-portal-scan {
+  from { transform:rotate(0deg); }
+  to { transform:rotate(360deg); }
 }
 body:not(:has(.theme-admin))::after {
-  content:""; position:fixed; inset:0; z-index:20; pointer-events:none; opacity:.28; mix-blend-mode:screen; will-change:background-position,opacity;
+  content:""; position:fixed; inset:0; z-index:20; pointer-events:none; opacity:.36; mix-blend-mode:screen; will-change:background-position,opacity;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='180' viewBox='0 0 120 180'%3E%3Cg fill='none' stroke='%23ff7900' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M12 0 C108 22 108 68 12 90 C-6 101 -6 125 12 135 C108 157 108 203 12 225' stroke-opacity='.85'/%3E%3Cpath d='M108 0 C12 22 12 68 108 90 C126 101 126 125 108 135 C12 157 12 203 108 225' stroke-opacity='.85'/%3E%3C/g%3E%3Cg stroke='%23ffb15c' stroke-width='1' stroke-opacity='.58'%3E%3Cpath d='M28 8 92 8 M48 20 72 20 M70 35 50 35 M88 52 32 52 M82 68 38 68 M60 82 60 82 M38 98 82 98 M30 116 90 116 M44 132 76 132 M66 148 54 148 M88 164 32 164'/%3E%3C/g%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='180' viewBox='0 0 120 180'%3E%3Cg fill='none' stroke='%23ff7900' stroke-width='1.1' stroke-linecap='round' stroke-opacity='.48'%3E%3Cpath d='M12 0 C108 22 108 68 12 90 S12 158 108 180 M108 0 C12 22 12 68 108 90 S108 158 12 180'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(ellipse at 100% 0%,rgba(255,110,0,.22),transparent 42%),
-    radial-gradient(ellipse at 50% 58%,rgba(255,90,0,.055),transparent 66%);
-  background-size:120px 180px,120px 180px,100% 100%,100% 100%;
-  background-position:0 0,0 0,100% 0%,center;
-  animation:flux-dna-travel 9s linear infinite,flux-dna-shimmer 5s ease-in-out infinite;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='56' viewBox='0 0 64 56'%3E%3Cg fill='none' stroke='%23ff7900' stroke-width='.85' stroke-opacity='.72'%3E%3Cpath d='M16 1 31 9.5 31 26.5 16 35 1 26.5 1 9.5Z M48 29 63 37.5 63 54.5 48 63 33 54.5 33 37.5Z M48 -27 63 -18.5 63 -1.5 48 7 33 -1.5 33 -18.5Z'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='84' viewBox='0 0 96 84'%3E%3Cg fill='none' stroke='%23ffb15c' stroke-width='.7' stroke-opacity='.44'%3E%3Cpath d='M24 1 47 14 47 40 24 53 1 40 1 14Z M72 43 95 56 95 82 72 95 49 82 49 56Z M72 -41 95 -28 95 -2 72 11 49 -2 49 -28Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 100% 0%,rgba(255,111,0,.28),transparent 43%),
+    radial-gradient(ellipse at 100% 0%,rgba(255,135,20,.13),transparent 62%);
+  background-size:64px 56px,96px 84px,100% 100%,100% 100%;
+  background-position:0 0,32px 28px,100% 0%,100% 0%;
+  animation:flux-hex-crawl 16s linear infinite,flux-hex-current 6s ease-in-out infinite;
 }
 body:not(:has(.theme-admin))::before {
-  content:""; position:fixed; width:min(48vw,600px); height:min(48vw,600px); right:-18vw; top:-18vw; border-radius:50%; z-index:19; pointer-events:none;
-  background:radial-gradient(circle,rgba(255,119,0,.2),rgba(255,99,0,.07) 34%,transparent 72%);
-  animation:flux-dna-shimmer 5s ease-in-out infinite;
+  content:""; position:fixed; width:min(74vw,900px); aspect-ratio:1; right:-31vw; top:-34vw; z-index:19; pointer-events:none; border-radius:50%;
+  background:
+    repeating-radial-gradient(circle at center,transparent 0 25px,rgba(255,121,0,.17) 26px 27px,transparent 28px 43px),
+    conic-gradient(from 0deg,transparent 0deg,rgba(255,121,0,.16) 22deg,transparent 47deg,transparent 110deg,rgba(255,177,92,.13) 133deg,transparent 155deg,transparent 240deg,rgba(255,121,0,.14) 264deg,transparent 286deg,transparent 360deg),
+    radial-gradient(circle,rgba(255,105,0,.17),rgba(255,105,0,.04) 42%,transparent 69%);
+  mask-image:radial-gradient(circle,transparent 0 12%,rgba(0,0,0,.45) 18%,black 38%,transparent 72%);
+  animation:flux-portal-charge 7s ease-in-out infinite,flux-portal-scan 90s linear infinite;
 }
-body:has(.flux-premium)::after { opacity:.22; }
-body:has(.flux-premium)::before { opacity:.22; }
-@media (max-width:640px) {
-  body:not(:has(.theme-admin))::after { background-size:88px 132px,88px 132px,100% 100%,100% 100%; }
-  body:not(:has(.theme-admin))::before { width:72vw; height:72vw; right:-28vw; top:-24vw; }
+body:has(.flux-premium)::after { opacity:.2; }
+body:has(.flux-premium)::before { opacity:.2; }
+@media(max-width:640px) {
+  body:not(:has(.theme-admin))::after { background-size:48px 42px,72px 63px,100% 100%,100% 100%; opacity:.28; }
+  body:not(:has(.theme-admin))::before { width:100vw; right:-52vw; top:-38vw; }
 }
-@media (prefers-reduced-motion:reduce) {
+@media(prefers-reduced-motion:reduce) {
   body:not(:has(.theme-admin))::after,body:not(:has(.theme-admin))::before { animation:none !important; }
 }
