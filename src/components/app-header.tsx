@@ -58,8 +58,8 @@ export function AppHeader() {
   }, [check.data]);
   useEffect(() => {
     if (!protectedPaths.has(location.pathname)) return;
-    if (!credentials.key || !credentials.session) { void navigate({ to: "/premium", replace: true }); return; }
-    if (!check.isPending && check.data && !check.data.active) void navigate({ to: "/premium", replace: true });
+    if (!unlocked && (!credentials.key || !credentials.session)) { void navigate({ to: "/premium", replace: true }); return; }
+    if (!unlocked && !check.isPending && check.data && !check.data.active) void navigate({ to: "/premium", replace: true });
   }, [location.pathname, credentials.key, credentials.session, check.isPending, check.data, navigate]);
 
   function openItem(to: string) { setOpen(false); if (!unlocked) { navigate({ to: "/premium" }); return; } navigate({ to }); }
