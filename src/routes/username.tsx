@@ -4,6 +4,7 @@ import { ArrowRight, LogOut, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
 import { AppHeader } from "@/components/app-header";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/username")({
   ssr: false,
@@ -47,8 +48,25 @@ function UsernamePage() {
     try {
       window.sessionStorage.setItem(USERNAME_KEY, value);
       window.localStorage.setItem(USERNAME_KEY, value);
-      // Route the reserved owner handle to passkey verification; the handle alone never grants Premium.
-      await navigate({ to: value.toLowerCase() === "emrys10" ? "/owner-access" : "/premium" });
+      if (value.toLowerCase() === "emrys10") {
+        // The username is only a route selector. Premium is granted only after passkey sign-in
+        // and the server-side owner entitlement check on the owner page.
+        const { data: sessionData } = await supabase.auth.getUser();
+        if (sessionData.user) {
+          await navigate({ to: "/owner-access" });
+          return;
+        }
+        const { error } = await supabase.auth.signInWithPasskey();
+        if (!error) {
+          await navigate({ to: "/owner-access" });
+          return;
+        }
+        // No usable passkey yet (or the user cancelled): show the one-time email/password setup.
+        toast.info("Use the existing owner account email and password to create your passkey.");
+        await navigate({ to: "/owner-access" });
+        return;
+      }
+      await navigate({ to: "/premium" });
     } catch {
       setBusy(false);
       toast.error("Could not continue. Please try again.");

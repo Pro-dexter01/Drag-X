@@ -72,12 +72,33 @@ function OwnerAccess() {
     event.preventDefault();
     setBusy(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) throw error;
-      await refreshOwnerStatus();
-      toast.success("Signed in. You can now register a passkey on this device.");
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (signInError) throw signInError;
+
+      const status = await getStatus({});
+      if (!status.isOwner) {
+        await supabase.auth.signOut();
+        throw new Error("This account is not linked to Emrys10 Owner Premium.");
+      }
+
+      // Clear server-registered passkeys for this verified owner account before creating a fresh one.
+      // This does not erase copies saved by Google Password Manager or another authenticator.
+      const { data: existingPasskeys, error: listError } = await supabase.auth.passkey.list();
+      if (listError) throw listError;
+      for (const passkey of existingPasskeys ?? []) {
+        const { error: deleteError } = await supabase.auth.passkey.delete({ passkeyId: passkey.id });
+        if (deleteError) throw deleteError;
+      }
+
+      const { error: registerError } = await supabase.auth.registerPasskey();
+      if (registerError) throw registerError;
+
+      await supabase.auth.signOut();
+      setSignedIn(false);
+      setOwnerLabel(null);
+      toast.success("Old registered passkeys cleared and a fresh passkey created. Next time, enter Emrys10 and use your passkey or fingerprint.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Sign-in failed.");
+      toast.error(error instanceof Error ? error.message : "Setup failed. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -174,7 +195,7 @@ function OwnerAccess() {
                     <span className="h-px flex-1 bg-white/10" /> FIRST-TIME SETUP <span className="h-px flex-1 bg-white/10" />
                   </div>
                   <p className="mb-4 text-sm leading-6 text-muted-foreground">
-                    If you have not registered a passkey yet, sign in with your existing confirmed account once, then register this device.
+                    First-time setup: enter the email and password for the existing Emrys10 owner account. DRAG X will clear its registered passkeys and create a fresh one on this device.
                   </p>
                   <form onSubmit={passwordSignIn} className="space-y-4">
                     <Field label="Account email">
@@ -184,7 +205,7 @@ function OwnerAccess() {
                       <input className={inputClass} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
                     </Field>
                     <NeonButton className="w-full" disabled={busy}>
-                      {busy ? "Signing in…" : "Sign in to register a passkey"}
+                      {busy ? "Resetting and creating passkey…" : "Set up my passkey"}
                     </NeonButton>
                   </form>
                 </>
@@ -192,7 +213,7 @@ function OwnerAccess() {
             </>
           )}
           <p className="mt-6 border-t border-white/10 pt-4 text-[11px] leading-5 text-muted-foreground">
-            Recovery: add a second passkey on another trusted device. Keep your existing account recovery method available until both passkeys have been tested.
+            This setup replaces server-registered passkeys for the verified owner account. It cannot delete credentials stored separately in Google Password Manager or another authenticator. Keep your account recovery method available.
           </p>
         </Panel>
       </main>
