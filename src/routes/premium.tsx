@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Check, KeyRound, LockKeyhole, MessageCircle, ShieldCheck, Sparkles, Smartphone, X } from "lucide-react";
+import { ArrowRight, Check, Gauge, KeyRound, LockKeyhole, MessageCircle, ShieldCheck, Sparkles, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/dx";
 import { AppHeader } from "@/components/app-header";
