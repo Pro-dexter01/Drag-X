@@ -22,11 +22,20 @@ function UsernamePage() {
 
   useEffect(() => {
     try {
-      setUsername(window.sessionStorage.getItem(USERNAME_KEY) ?? "");
+      const saved = window.localStorage.getItem(USERNAME_KEY) ?? window.sessionStorage.getItem(USERNAME_KEY) ?? "";
+      if (saved) {
+        setUsername(saved);
+        // Keep the existing profile active across visits; the user can switch only by choosing EXIT.
+        if (saved.toLowerCase() === "emrys10") {
+          void navigate({ to: "/owner-access", replace: true });
+        } else {
+          void navigate({ to: "/premium", replace: true });
+        }
+      }
     } catch {
       setUsername("");
     }
-  }, []);
+  }, [navigate]);
 
   function exit() {
     try {
