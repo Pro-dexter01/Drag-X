@@ -125,8 +125,8 @@ export const adminRevenueMetrics = createServerFn({ method: "GET" })
     const range = String(value?.range ?? "all");
     if (!allowed.includes(range)) throw new Error("Invalid revenue period.");
     if (range === "custom") {
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value.startDate ?? "")) ||
-          !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value.endDate ?? "")) ||
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value.startDate ?? "")) ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(String(value.endDate ?? "")) ||
           String(value.startDate) > String(value.endDate)) {
         throw new Error("Choose a valid custom date range.");
       }
