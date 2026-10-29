@@ -142,17 +142,39 @@ ul[role="listbox"] > li:nth-child(1) button::before { content:"🇬🇧"; margin
 @media(max-width:640px) { .flux-premium-nanofield { opacity:.55; background-size:72px 63px,100% 100%; } .flux-premium-aurora { filter:blur(60px); } .flux-premium-plan { min-height:390px; } }
 @media(prefers-reduced-motion:reduce) { .flux-premium-nanofield,.flux-premium-nanofield::before,.flux-premium-aurora,.flux-premium-scan,.flux-premium-hero,.flux-premium-title span { animation:none !important; } .flux-premium-plan::before { display:none; } }
 
-/* DRAG X FLUX public-site atmosphere — global visual layer; preserves existing page-specific motion. */
-@keyframes flux-public-drift { 0% { transform:translate3d(-1.5%, -1%, 0) scale(1); background-position:0 0, 0 0, 50% 50%; } 50% { transform:translate3d(1.5%, 1%, 0) scale(1.025); background-position:42px 28px, -30px 24px, 52% 48%; } 100% { transform:translate3d(-1.5%, -1%, 0) scale(1); background-position:0 0, 0 0, 50% 50%; } }
-@keyframes flux-public-glow { 0%,100% { opacity:.24; filter:blur(48px); } 50% { opacity:.42; filter:blur(66px); } }
-body:not(:has(.theme-admin))::after { content:""; position:fixed; inset:0; z-index:20; pointer-events:none; opacity:.2; mix-blend-mode:screen; background-image:
-  linear-gradient(30deg, transparent 48%, rgba(255,126,20,.16) 49%, rgba(255,126,20,.16) 50%, transparent 51%),
-  linear-gradient(150deg, transparent 48%, rgba(255,126,20,.13) 49%, rgba(255,126,20,.13) 50%, transparent 51%),
-  radial-gradient(ellipse at 12% 18%, rgba(255,105,0,.14), transparent 42%),
-  radial-gradient(ellipse at 86% 74%, rgba(255,145,35,.11), transparent 40%);
-  background-size:84px 72px,84px 72px,100% 100%,100% 100%; animation:flux-public-drift 26s ease-in-out infinite; }
-body:not(:has(.theme-admin))::before { content:""; position:fixed; width:min(48vw,620px); height:min(48vw,620px); left:-18vw; top:8vh; border-radius:50%; z-index:19; pointer-events:none; background:radial-gradient(circle,rgba(255,112,0,.16),rgba(255,112,0,.045) 42%,transparent 72%); animation:flux-public-glow 12s ease-in-out infinite; }
-body:has(.flux-premium)::after { opacity:.07; }
-body:has(.flux-premium)::before { opacity:.08; }
-@media (max-width:640px) { body:not(:has(.theme-admin))::after { opacity:.13; background-size:66px 57px,66px 57px,100% 100%,100% 100%; } body:not(:has(.theme-admin))::before { width:78vw; height:78vw; left:-36vw; } }
-@media (prefers-reduced-motion:reduce) { body:not(:has(.theme-admin))::after, body:not(:has(.theme-admin))::before { animation:none !important; } }
+/* DRAG X FLUX — true hexagonal nanotech wave, expanding from the top-right and retracting. */
+@keyframes flux-hex-spread {
+  0% { clip-path:circle(0% at 100% 0%); opacity:.16; }
+  43% { clip-path:circle(165% at 100% 0%); opacity:.34; }
+  50% { clip-path:circle(165% at 100% 0%); opacity:.34; }
+  93%,100% { clip-path:circle(0% at 100% 0%); opacity:.16; }
+}
+@keyframes flux-hex-glow {
+  0%,100% { transform:scale(.25); opacity:.2; }
+  45%,55% { transform:scale(1.12); opacity:.55; }
+}
+body:not(:has(.theme-admin))::after {
+  content:""; position:fixed; inset:0; z-index:20; pointer-events:none; opacity:.32; mix-blend-mode:screen;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='66' viewBox='0 0 76 66'%3E%3Cg fill='none' stroke='%23ff7900' stroke-width='1.15' stroke-opacity='.72'%3E%3Cpath d='M19 1 37 11 37 31 19 41 1 31 1 11Z M57 1 75 11 75 31 57 41 39 31 39 11Z M38 33 56 43 56 63 38 73 20 63 20 43Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 100% 0%,rgba(255,111,0,.34),transparent 47%),
+    radial-gradient(ellipse at 52% 58%,rgba(255,90,0,.07),transparent 66%);
+  background-size:76px 66px,100% 100%,100% 100%;
+  background-position:top right,center,center;
+  animation:flux-hex-spread 8.5s cubic-bezier(.5,0,.25,1) infinite;
+}
+body:not(:has(.theme-admin))::before {
+  content:""; position:fixed; width:min(62vw,760px); aspect-ratio:1; right:-22vw; top:-24vw; border-radius:50%; z-index:19; pointer-events:none;
+  transform-origin:top right;
+  background:radial-gradient(circle,rgba(255,119,0,.27),rgba(255,99,0,.12) 34%,transparent 72%);
+  animation:flux-hex-glow 8.5s cubic-bezier(.5,0,.25,1) infinite;
+}
+body:has(.flux-premium)::after { opacity:.28; }
+body:has(.flux-premium)::before { opacity:.3; }
+@media (max-width:640px) {
+  body:not(:has(.theme-admin))::after { background-size:58px 50px,100% 100%,100% 100%; }
+  body:not(:has(.theme-admin))::before { width:88vw; right:-34vw; top:-30vw; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body:not(:has(.theme-admin))::after,body:not(:has(.theme-admin))::before { animation:none !important; clip-path:none; }
+}
