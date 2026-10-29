@@ -80,7 +80,7 @@ function PremiumPage() {
 
   return (
     <div className="flux-premium relative min-h-screen overflow-hidden bg-[#050505] text-white">
-      <div className="flux-premium-nanofield pointer-events-none fixed inset-0" aria-hidden="true"><div className="flux-premium-aurora flux-premium-aurora-one" /><div className="flux-premium-aurora flux-premium-aurora-two" /><div className="flux-premium-scan" /></div>
+      <div className="flux-premium-nanofield pointer-events-none fixed inset-0" aria-hidden="true"><div className="flux-premium-silk-sheet" /><div className="flux-premium-aurora flux-premium-aurora-one" /><div className="flux-premium-aurora flux-premium-aurora-two" /><div className="flux-premium-scan" /></div>
       <AppHeader />
       <main className="relative mx-auto max-w-6xl px-5 pb-20 sm:px-8">
         <section className="flux-premium-hero relative grid items-center gap-10 pt-8 sm:pt-14 lg:grid-cols-[1.08fr_.92fr] lg:gap-14">
