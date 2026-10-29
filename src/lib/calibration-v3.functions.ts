@@ -1,12 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { calibrateV3Schema } from "./schemas";
+import { optionalSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callMobileApi, getAdminClient, normalizeDeviceKey } from "./dragx.server";
 import { normalizeMobileApiPayload, normalizeMobileApiCandidates } from "./mobileapi-normalizer";
 
 export const runCalibrationV3 = createServerFn({ method: "POST" })
+  .middleware([optionalSupabaseAuth])
   .inputValidator((input: unknown) => calibrateV3Schema.parse(input))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { runCalibrationV3: run } = await import("./calibration-v3.server");
     return run({
       device: data.device,
@@ -27,6 +29,7 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
       sessionToken: data.sessionToken,
       bridgeToken: data.bridgeToken,
       username: data.username,
+      ownerUserId: context.userId,
     });
   });
 
