@@ -25,3 +25,9 @@ ON CONFLICT (user_id) DO UPDATE
 SET status = 'ACTIVE',
     label = 'Emrys10',
     updated_at = now();
+
+
+-- Owner calibrations are tied to the authenticated owner account and do not
+-- consume or require an access key. Existing key-based rows remain unchanged.
+ALTER TABLE public.calibrations
+  ALTER COLUMN access_key_id DROP NOT NULL;
