@@ -27,6 +27,7 @@ function OwnerAccess() {
   const [ownerLabel, setOwnerLabel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [showSetup, setShowSetup] = useState(false);
 
   async function refreshOwnerStatus() {
     const { data } = await supabase.auth.getUser();
@@ -40,7 +41,7 @@ function OwnerAccess() {
       setOwnerLabel(status.isOwner ? status.label : null);
     } catch {
       setOwnerLabel(null);
-      toast.error("Owner status could not be verified. The setup may not be deployed yet.");
+      toast.error("Owner status could not be verified. Please try again.");
     }
   }
 
@@ -81,13 +82,13 @@ function OwnerAccess() {
         throw new Error("This account is not linked to Emrys10 Owner Premium.");
       }
 
-      // Clear server-registered passkeys for this verified owner account before creating a fresh one.
-      // This does not erase copies saved by Google Password Manager or another authenticator.
+      // Never delete a working passkey during setup. If one already exists, require passkey sign-in.
       const { data: existingPasskeys, error: listError } = await supabase.auth.passkey.list();
       if (listError) throw listError;
-      for (const passkey of existingPasskeys ?? []) {
-        const { error: deleteError } = await supabase.auth.passkey.delete({ passkeyId: passkey.id });
-        if (deleteError) throw deleteError;
+      if ((existingPasskeys ?? []).length > 0) {
+        await supabase.auth.signOut();
+        setSignedIn(false);
+        throw new Error("A passkey is already registered. Please use “Sign in with passkey” instead of creating another.");
       }
 
       const { error: registerError } = await supabase.auth.registerPasskey();
@@ -96,7 +97,7 @@ function OwnerAccess() {
       await supabase.auth.signOut();
       setSignedIn(false);
       setOwnerLabel(null);
-      toast.success("Passkey created successfully. Taking you to the next page…");
+      toast.success("Passkey created successfully. Taking you to Premium…");
       await navigate({ to: "/premium" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Setup failed. Please try again.");
@@ -110,10 +111,15 @@ function OwnerAccess() {
     try {
       const { error } = await supabase.auth.signInWithPasskey();
       if (error) throw error;
-      await refreshOwnerStatus();
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error("Passkey sign-in did not create a session. Please try again.");
       const status = await getStatus({});
-      if (status.isOwner) toast.success("Emrys10 owner access verified.");
-      else toast.error("This account does not have DRAG X owner entitlement.");
+      if (!status.isOwner) {
+        await supabase.auth.signOut();
+        throw new Error("This account does not have DRAG X owner entitlement.");
+      }
+      toast.success("Emrys10 owner access verified. Opening Premium…");
+      await navigate({ to: "/premium" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Passkey sign-in failed.");
     } finally {
@@ -124,12 +130,21 @@ function OwnerAccess() {
   async function registerPasskey() {
     setBusy(true);
     try {
-      const { data, error } = await supabase.auth.registerPasskey();
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData.user) throw new Error("Please sign in to the verified owner account first.");
+      const status = await getStatus({});
+      if (!status.isOwner) throw new Error("This account does not have DRAG X owner entitlement.");
+      const { data: existingPasskeys, error: listError } = await supabase.auth.passkey.list();
+      if (listError) throw listError;
+      if ((existingPasskeys ?? []).length > 0) {
+        throw new Error("A passkey is already registered. Sign out and use “Sign in with passkey” instead.");
+      }
+      const { error } = await supabase.auth.registerPasskey();
       if (error) throw error;
       await supabase.auth.signOut();
       setSignedIn(false);
       setOwnerLabel(null);
-      toast.success("Passkey created successfully. Taking you to the next page…");
+      toast.success("Passkey created successfully. Taking you to Premium…");
       await navigate({ to: "/premium" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Passkey registration failed.");
@@ -161,7 +176,7 @@ function OwnerAccess() {
               <p className="text-[10px] font-semibold tracking-[0.25em] text-primary uppercase">DRAG X / OWNER</p>
               <h1 className="display mt-1 text-2xl font-bold tracking-[0.08em]">PASSKEY ACCESS</h1>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Sign in securely with a device passkey. Premium access is verified by the server, not by a username.
+                Sign in securely with your existing device passkey or fingerprint. Premium access is verified by the server.
               </p>
             </div>
           </div>
@@ -185,39 +200,41 @@ function OwnerAccess() {
                   <NeonButton className="w-full" disabled={busy} onClick={registerPasskey}>
                     {busy ? "Please wait…" : "Register a passkey on this device"}
                   </NeonButton>
-                  <NeonButton className="w-full" disabled={busy} onClick={() => void navigate({ to: "/" })}>
-                    Return to DRAG X
-                  </NeonButton>
+                  <NeonButton className="w-full" disabled={busy} onClick={() => void navigate({ to: "/" })}>Return to DRAG X</NeonButton>
                   <button type="button" onClick={signOut} className="w-full py-2 text-xs text-white/45 hover:text-primary">Sign out</button>
                 </div>
               ) : (
                 <>
                   <NeonButton className="w-full" disabled={busy} onClick={passkeySignIn}>
-                    {busy ? "Waiting for passkey…" : "Sign in with passkey"}
+                    {busy ? "Waiting for passkey…" : "Sign in with passkey / fingerprint"}
                   </NeonButton>
-                  <div className="my-5 flex items-center gap-3 text-[10px] tracking-[0.18em] text-white/30">
-                    <span className="h-px flex-1 bg-white/10" /> FIRST-TIME SETUP <span className="h-px flex-1 bg-white/10" />
-                  </div>
-                  <p className="mb-4 text-sm leading-6 text-muted-foreground">
-                    First-time setup: enter the email and password for the existing Emrys10 owner account. DRAG X will clear its registered passkeys and create a fresh one on this device.
-                  </p>
-                  <form onSubmit={passwordSignIn} className="space-y-4">
-                    <Field label="Account email">
-                      <input className={inputClass} type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
-                    </Field>
-                    <Field label="Password">
-                      <input className={inputClass} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-                    </Field>
-                    <NeonButton className="w-full" disabled={busy}>
-                      {busy ? "Resetting and creating passkey…" : "Set up my passkey"}
-                    </NeonButton>
-                  </form>
+                  <button type="button" onClick={() => setShowSetup(value => !value)} className="mt-5 w-full py-2 text-xs text-white/50 hover:text-primary">
+                    {showSetup ? "Hide first-time setup" : "First time here? Create a passkey"}
+                  </button>
+                  {showSetup ? (
+                    <div className="mt-4 border-t border-white/10 pt-5">
+                      <p className="mb-4 text-sm leading-6 text-muted-foreground">
+                        Only use this if you have never registered a passkey for Emrys10. Existing passkeys will not be deleted.
+                      </p>
+                      <form onSubmit={passwordSignIn} className="space-y-4">
+                        <Field label="Account email">
+                          <input className={inputClass} type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+                        </Field>
+                        <Field label="Password">
+                          <input className={inputClass} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+                        </Field>
+                        <NeonButton className="w-full" disabled={busy}>
+                          {busy ? "Checking account…" : "Create my first passkey"}
+                        </NeonButton>
+                      </form>
+                    </div>
+                  ) : null}
                 </>
               )}
             </>
           )}
           <p className="mt-6 border-t border-white/10 pt-4 text-[11px] leading-5 text-muted-foreground">
-            This setup replaces server-registered passkeys for the verified owner account. It cannot delete credentials stored separately in Google Password Manager or another authenticator. Keep your account recovery method available.
+            DRAG X will not automatically remove your registered passkeys. Keep your recovery method available.
           </p>
         </Panel>
       </main>
