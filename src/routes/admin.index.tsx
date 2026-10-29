@@ -58,7 +58,18 @@ function SectionHeading({ eyebrow, title, detail, icon: Icon }: { eyebrow: strin
 function AdminOverviewPage() {
   const overview = useServerFn(adminOverview);
   const activity = useServerFn(adminActivity);
-  const revenueMetrics = useServerFn(adminRevenueMetrics);\n  const clearDashboardData = useServerFn(adminClearDashboardData);\n  const clearData = async (target: "activity" | "feedback" | "calibrations", label: string) => {\n    if (!window.confirm(`Permanently delete all ${label}? This cannot be undone.`)) return;\n    try {\n      const result = await clearDashboardData({ data: { target } });\n      await Promise.all([a.refetch(), o.refetch()]);\n      window.alert(`Deleted ${result.deleted} ${label}.`);\n    } catch (error) {\n      window.alert(error instanceof Error ? error.message : `Could not delete ${label}.`);\n    }\n  };
+  const revenueMetrics = useServerFn(adminRevenueMetrics);
+  const clearDashboardData = useServerFn(adminClearDashboardData);
+  const clearData = async (target: "activity" | "feedback" | "calibrations", label: string) => {
+    if (!window.confirm(`Permanently delete all ${label}? This cannot be undone.`)) return;
+    try {
+      const result = await clearDashboardData({ data: { target } });
+      await Promise.all([a.refetch(), o.refetch()]);
+      window.alert(`Deleted ${result.deleted} ${label}.`);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : `Could not delete ${label}.`);
+    }
+  };
   const [range, setRange] = useState<"all" | "today">("all");
   const [revenueRange, setRevenueRange] = useState<"today" | "week" | "month" | "lastMonth" | "year" | "all" | "custom">("today");
   const [startDate, setStartDate] = useState(() => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10));
