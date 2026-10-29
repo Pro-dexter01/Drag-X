@@ -120,10 +120,18 @@ export const adminOverview = createServerFn({ method: "GET" })
 export const adminRevenueMetrics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => {
-    const value = input as { range?: string };
-    const allowed = ["today", "week", "month", "lastMonth", "year", "all"];
-    if (!allowed.includes(String(value?.range ?? "all"))) throw new Error("Invalid revenue period.");
-    return { range: String(value?.range ?? "all") };
+    const value = input as { range?: string; startDate?: string; endDate?: string };
+    const allowed = ["today", "week", "month", "lastMonth", "year", "all", "custom"];
+    const range = String(value?.range ?? "all");
+    if (!allowed.includes(range)) throw new Error("Invalid revenue period.");
+    if (range === "custom") {
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value.startDate ?? "")) ||
+          !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value.endDate ?? "")) ||
+          String(value.startDate) > String(value.endDate)) {
+        throw new Error("Choose a valid custom date range.");
+      }
+    }
+    return { range, startDate: value.startDate, endDate: value.endDate };
   })
   .handler(async ({ data, context }) => {
     const { assertAdmin, getAdminClient } = await import("./dragx.server");
@@ -147,6 +155,12 @@ export const adminRevenueMetrics = createServerFn({ method: "GET" })
       localEnd = new Date(Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), 1));
     }
     if (data.range === "year") localStart = new Date(Date.UTC(localNow.getUTCFullYear(), 0, 1));
+    if (data.range === "custom") {
+      localStart = new Date(`${data.startDate}T00:00:00Z`);
+      const endDay = new Date(`${data.endDate}T00:00:00Z`);
+      endDay.setUTCDate(endDay.getUTCDate() + 1);
+      localEnd = endDay;
+    }
     const start = localStart ? new Date(localStart.getTime() - 60 * 60 * 1000).toISOString() : null;
     const end = localEnd ? new Date(localEnd.getTime() - 60 * 60 * 1000).toISOString() : now.toISOString();
 
@@ -160,7 +174,7 @@ export const adminRevenueMetrics = createServerFn({ method: "GET" })
         .order("confirmed_at", { ascending: false })
         .range(offset, offset + 999);
       if (start) query = query.gte("confirmed_at", start);
-      if (end && data.range === "lastMonth") query = query.lt("confirmed_at", end);
+      if (end && (data.range === "lastMonth" || data.range === "custom")) query = query.lt("confirmed_at", end);
       const { data: purchases, error } = await query;
       if (error) throw new Error("Could not load confirmed purchase revenue.");
       const rows = purchases ?? [];
@@ -168,7 +182,7 @@ export const adminRevenueMetrics = createServerFn({ method: "GET" })
         if (!purchase.confirmed_at) continue;
         const confirmedAt = new Date(purchase.confirmed_at as string).getTime();
         if (start && confirmedAt < new Date(start).getTime()) continue;
-        if (end && data.range !== "lastMonth" && confirmedAt > new Date(end).getTime()) continue;
+        if (end && data.range !== "lastMonth" && data.range !== "custom" && confirmedAt > new Date(end).getTime()) continue;
         const symbol = String(purchase.currency_symbol ?? "₦");
         const amount = Number(purchase.price ?? 0);
         const entry = totals.get(symbol) ?? { symbol, amount: 0, count: 0 };
@@ -183,7 +197,7 @@ export const adminRevenueMetrics = createServerFn({ method: "GET" })
 
     let pendingQuery = db.from("purchases").select("id", { count: "exact", head: true }).eq("status", "PENDING");
     if (start) pendingQuery = pendingQuery.gte("created_at", start);
-    if (end && data.range === "lastMonth") pendingQuery = pendingQuery.lt("created_at", end);
+    if (end && (data.range === "lastMonth" || data.range === "custom")) pendingQuery = pendingQuery.lt("created_at", end);
     const { count: pendingCount, error: pendingError } = await pendingQuery;
     if (pendingError) throw new Error("Could not load pending purchase count.");
 
