@@ -71,3 +71,19 @@ ul[role="listbox"] > li:nth-child(1) button::before { content:"🇬🇧"; margin
 .flux-admin-main button, .flux-admin-main a { transition-timing-function:cubic-bezier(.2,.7,.2,1); }
 @media (max-width: 1023px) { .flux-admin-main { padding-top:1.15rem; } .flux-sidebar { box-shadow:24px 0 90px rgba(0,0,0,.55); } }
 @media (prefers-reduced-motion: reduce) { .flux-live-dot,.flux-loader-orb,.flux-loader-track span { animation:none !important; } .flux-admin-main > * { animation:none !important; } }
+
+
+/* Public FLUX motion: preserve DRAG X orange identity; enhance motion only. */
+@keyframes flux-orange-aurora { 0%,100% { opacity:.45; transform:translate3d(0,0,0) scale(1); } 50% { opacity:.85; transform:translate3d(0,-10px,0) scale(1.04); } }
+@keyframes flux-orange-sweep { 0% { background-position:180% 0; } 100% { background-position:-180% 0; } }
+@keyframes flux-orange-scan { 0% { transform:translateY(-130%); opacity:0; } 15% { opacity:.6; } 85% { opacity:.6; } 100% { transform:translateY(500%); opacity:0; } }
+.flux-public main > section:first-of-type { isolation:isolate; }
+.flux-public main > section:first-of-type::before { content:""; position:absolute; z-index:-1; pointer-events:none; top:7%; left:8%; right:8%; height:70%; border-radius:50%; background:radial-gradient(ellipse at 50% 30%,rgba(255,118,0,.13),transparent 62%); filter:blur(30px); animation:flux-orange-aurora 8s ease-in-out infinite; }
+.flux-public .neon-text { background-image:linear-gradient(100deg,#ff7900 5%,#ffb15c 28%,#fff0db 48%,#ff8a1c 65%,#ff7900 82%); background-size:260% 100%; background-position:180% 0; color:transparent; background-clip:text; -webkit-background-clip:text; animation:flux-orange-sweep 8s linear infinite; }
+.flux-public .dx-reveal { opacity:0; transform:translate3d(0,22px,0); filter:blur(3px); transition:opacity .8s ease,transform .85s cubic-bezier(.16,1,.3,1),filter .85s ease; }
+.flux-public .dx-reveal-visible { opacity:1; transform:translate3d(0,0,0); filter:blur(0); }
+.flux-public .dx-pulse { animation:dx-pulse 2.4s ease-in-out infinite; }
+.flux-public .dx-glow-pulse { animation:flux-orange-aurora 5s ease-in-out infinite; }
+.flux-public .dx-sweep { animation:dx-sweep 3.2s ease-in-out infinite; }
+.flux-public .group:hover { transition-timing-function:cubic-bezier(.16,1,.3,1); }
+@media (prefers-reduced-motion: reduce) { .flux-public .neon-text,.flux-public .dx-pulse,.flux-public .dx-glow-pulse,.flux-public .dx-sweep,.flux-public main > section:first-of-type::before { animation:none !important; } .flux-public .dx-reveal,.flux-public .dx-reveal-visible { opacity:1; transform:none; filter:none; transition:none; } }
