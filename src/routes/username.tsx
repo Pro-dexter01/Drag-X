@@ -47,7 +47,8 @@ function UsernamePage() {
     try {
       window.sessionStorage.setItem(USERNAME_KEY, value);
       window.localStorage.setItem(USERNAME_KEY, value);
-      await navigate({ to: "/premium" });
+      // Route the reserved owner handle to passkey verification; the handle alone never grants Premium.
+      await navigate({ to: value.toLowerCase() === "emrys10" ? "/owner-access" : "/premium" });
     } catch {
       setBusy(false);
       toast.error("Could not continue. Please try again.");
