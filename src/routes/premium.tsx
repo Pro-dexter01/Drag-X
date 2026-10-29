@@ -79,20 +79,20 @@ function PremiumPage() {
   }
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#050505] text-white">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,92,0,.14),transparent_34%)]" />
+    <div className="flux-premium relative min-h-screen overflow-hidden bg-[#050505] text-white">
+      <div className="flux-premium-nanofield pointer-events-none fixed inset-0" aria-hidden="true"><div className="flux-premium-aurora flux-premium-aurora-one" /><div className="flux-premium-aurora flux-premium-aurora-two" /><div className="flux-premium-scan" /></div>
       <AppHeader />
       <main className="relative mx-auto max-w-6xl px-5 pb-20 sm:px-8">
-        <section className="pt-8 sm:pt-10">
+        <section className="flux-premium-hero relative pt-10 sm:pt-16">
           <p className="text-sm font-semibold tracking-[.12em] text-white/55">Hi, <span className="text-primary">{username || "there"}</span></p>
           <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[.06] px-4 py-2 text-[10px] font-semibold tracking-[.22em] text-primary"><Sparkles className="h-3.5 w-3.5" /> DRAG X PREMIUM</div>
-          <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-6xl">Precision, <span className="text-primary">upgraded.</span></h1>
+          <p className="flux-premium-kicker mt-7 text-[9px] font-bold tracking-[.3em] text-white/35">PERSONALIZED ACCESS / SYSTEM ONLINE</p><h1 className="flux-premium-title mt-4 text-4xl font-black tracking-tight sm:text-6xl">Precision, <span className="text-primary">upgraded.</span></h1>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-white/55 sm:text-base">Unlock the full DRAG X calibration experience with device-aware recommendations built around your setup.</p>
         </section>
         <section className="mt-12 sm:mt-16">
           <div className="mb-6 flex items-end justify-between gap-4"><div><p className="text-[10px] font-bold tracking-[.25em] text-primary">CHOOSE YOUR ACCESS</p><h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Simple plans. Full calibration.</h2></div><div className="hidden items-center gap-2 text-xs text-white/40 sm:flex"><LockKeyhole className="h-3.5 w-3.5" /> Secure checkout</div></div>
           <div className="grid gap-5 md:grid-cols-2">
-            {PLANS.map((plan) => { const price = data ? formatPrice(data.pricing, plan.field) : isLoading ? "…" : "—"; const popular = plan.id === "MONTHLY"; return <article key={plan.id} className={`relative flex min-h-[430px] flex-col overflow-hidden rounded-3xl border bg-white/[.025] p-7 shadow-2xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-primary/40 sm:p-9 ${popular ? "border-primary/50 ring-1 ring-primary/20" : "border-white/10"}`}>
+            {PLANS.map((plan) => { const price = data ? formatPrice(data.pricing, plan.field) : isLoading ? "…" : "—"; const popular = plan.id === "MONTHLY"; return <article key={plan.id} className={`flux-premium-plan group relative flex min-h-[430px] flex-col overflow-hidden rounded-3xl border bg-white/[.025] p-7 shadow-2xl backdrop-blur-xl transition duration-500 hover:-translate-y-1 hover:border-primary/40 sm:p-9 ${popular ? "border-primary/50 ring-1 ring-primary/20" : "border-white/10"}` }>
               {popular && <div className="absolute right-5 top-5 rounded-full bg-primary px-3 py-1 text-[9px] font-black tracking-[.16em] text-black">MOST POPULAR</div>}
               <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary"><Sparkles className="h-4 w-4" /></div><div><p className="text-xs font-bold tracking-[.22em] text-white/45">PREMIUM ACCESS</p><h3 className="mt-1 text-lg font-black tracking-widest">{plan.label}</h3></div></div>
               <div className="mt-8 flex items-end gap-2"><span className="text-5xl font-black tracking-tight">{price}</span><span className="mb-2 text-xs text-white/40">/ {plan.duration.toLowerCase()}</span></div><div className="my-7 h-px bg-white/10" />
