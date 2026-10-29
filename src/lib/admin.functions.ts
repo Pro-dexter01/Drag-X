@@ -586,6 +586,29 @@ export const adminTestCalibration = createServerFn({ method: "POST" })
     const db = await getAdminClient();
     const { data: app } = await db.from("app_settings").select("engine_version").eq("id", true).maybeSingle();
     const resolved = await resolveDevice(data.device);
+
+    // Learn from prior outcomes for this normalized device. Only use a learned
+    // pattern after multiple recorded runs, and average bounded slider values.
+    const { data: priorRuns } = await db
+      .from("calibrations")
+      .select("result")
+      .eq("normalized_key", resolved.key)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    const learnedRows = (priorRuns ?? [])
+      .map((row) => (row.result as { sensitivity?: Record<string, unknown> } | null)?.sensitivity)
+      .filter((value): value is Record<string, unknown> => Boolean(value) &&
+        ["general", "red_dot", "scope_2x", "scope_4x", "sniper", "free_look"].every((key) =>
+          typeof value?.[key] === "number" && Number.isFinite(value[key])));
+    const learnedPattern = learnedRows.length >= 2 ? {
+      general: Math.round(learnedRows.reduce((sum, row) => sum + Number(row.general), 0) / learnedRows.length),
+      red_dot: Math.round(learnedRows.reduce((sum, row) => sum + Number(row.red_dot), 0) / learnedRows.length),
+      scope_2x: Math.round(learnedRows.reduce((sum, row) => sum + Number(row.scope_2x), 0) / learnedRows.length),
+      scope_4x: Math.round(learnedRows.reduce((sum, row) => sum + Number(row.scope_4x), 0) / learnedRows.length),
+      sniper: Math.round(learnedRows.reduce((sum, row) => sum + Number(row.sniper), 0) / learnedRows.length),
+      free_look: Math.round(learnedRows.reduce((sum, row) => sum + Number(row.free_look), 0) / learnedRows.length),
+    } : null;
+
     const result = calibrate({
       deviceLabel: data.device.toUpperCase(),
       profileData: resolved.profile,
@@ -593,6 +616,7 @@ export const adminTestCalibration = createServerFn({ method: "POST" })
       playStyle: data.playStyle,
       dataSource: resolved.source,
       cached: resolved.fromCache,
+      learnedPattern,
       smallestWidth: /ios|iphone/i.test(resolved.profile.os ?? data.device) ? null : 360,
       refinement: data.refinement,
       engineVersion: (app?.engine_version as string) ?? "v1.0",
