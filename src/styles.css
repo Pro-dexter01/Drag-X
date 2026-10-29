@@ -142,41 +142,37 @@ ul[role="listbox"] > li:nth-child(1) button::before { content:"🇬🇧"; margin
 @media(max-width:640px) { .flux-premium-nanofield { opacity:.55; background-size:72px 63px,100% 100%; } .flux-premium-aurora { filter:blur(60px); } .flux-premium-plan { min-height:390px; } }
 @media(prefers-reduced-motion:reduce) { .flux-premium-nanofield,.flux-premium-nanofield::before,.flux-premium-aurora,.flux-premium-scan,.flux-premium-hero,.flux-premium-title span { animation:none !important; } .flux-premium-plan::before { display:none; } }
 
-/* DRAG X FLUX — travelling hex nanotech waves that repeatedly radiate from the top-right corner. */
-@keyframes flux-hex-spread {
-  0% { clip-path:circle(0% at 100% 0%); transform:scale(.12); opacity:.08; background-position:top right,100% 0%,center; }
-  12% { opacity:.34; }
-  46% { clip-path:circle(175% at 100% 0%); transform:scale(1.18); opacity:.42; background-position:top right,100% 0%,center; }
-  52% { clip-path:circle(175% at 100% 0%); transform:scale(1.18); opacity:.42; }
-  88% { opacity:.3; }
-  100% { clip-path:circle(0% at 100% 0%); transform:scale(.12); opacity:.08; background-position:top right,100% 0%,center; }
+/* DRAG X FLUX — continuous orange DNA helix, flowing forward without retracting. */
+@keyframes flux-dna-travel {
+  from { background-position: 0 0, 0 0, 100% 0%, center; }
+  to { background-position: 0 360px, 0 -360px, 100% 0%, center; }
 }
-@keyframes flux-hex-glow {
-  0%,100% { transform:scale(.18); opacity:.12; }
-  45%,55% { transform:scale(1.16); opacity:.62; }
+@keyframes flux-dna-shimmer {
+  0%,100% { opacity:.2; filter:drop-shadow(0 0 2px rgba(255,119,0,.15)); }
+  50% { opacity:.52; filter:drop-shadow(0 0 7px rgba(255,119,0,.42)); }
 }
 body:not(:has(.theme-admin))::after {
-  content:""; position:fixed; inset:0; z-index:20; pointer-events:none; transform-origin:100% 0%; opacity:.32; mix-blend-mode:screen; will-change:transform,clip-path,opacity;
+  content:""; position:fixed; inset:0; z-index:20; pointer-events:none; opacity:.28; mix-blend-mode:screen; will-change:background-position,opacity;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='66' viewBox='0 0 76 66'%3E%3Cg fill='none' stroke='%23ff7900' stroke-width='1.25' stroke-opacity='.86'%3E%3Cpath d='M19 1 37 11 37 31 19 41 1 31 1 11Z M57 1 75 11 75 31 57 41 39 31 39 11Z M38 33 56 43 56 63 38 73 20 63 20 43Z'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(circle at 100% 0%,transparent 0 13%,rgba(255,125,0,.68) 13.15% 13.35%,transparent 13.55% 28%,rgba(255,125,0,.5) 28.15% 28.35%,transparent 28.55% 45%,rgba(255,125,0,.35) 45.15% 45.35%,transparent 45.55%),
-    radial-gradient(ellipse at 52% 58%,rgba(255,90,0,.09),transparent 66%);
-  background-size:76px 66px,100% 100%,100% 100%;
-  background-position:top right,100% 0%,center;
-  animation:flux-hex-spread 8.5s cubic-bezier(.5,0,.25,1) infinite;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='180' viewBox='0 0 120 180'%3E%3Cg fill='none' stroke='%23ff7900' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M12 0 C108 22 108 68 12 90 C-6 101 -6 125 12 135 C108 157 108 203 12 225' stroke-opacity='.85'/%3E%3Cpath d='M108 0 C12 22 12 68 108 90 C126 101 126 125 108 135 C12 157 12 203 108 225' stroke-opacity='.85'/%3E%3C/g%3E%3Cg stroke='%23ffb15c' stroke-width='1' stroke-opacity='.58'%3E%3Cpath d='M28 8 92 8 M48 20 72 20 M70 35 50 35 M88 52 32 52 M82 68 38 68 M60 82 60 82 M38 98 82 98 M30 116 90 116 M44 132 76 132 M66 148 54 148 M88 164 32 164'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='180' viewBox='0 0 120 180'%3E%3Cg fill='none' stroke='%23ff7900' stroke-width='1.1' stroke-linecap='round' stroke-opacity='.48'%3E%3Cpath d='M12 0 C108 22 108 68 12 90 S12 158 108 180 M108 0 C12 22 12 68 108 90 S108 158 12 180'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 100% 0%,rgba(255,110,0,.22),transparent 42%),
+    radial-gradient(ellipse at 50% 58%,rgba(255,90,0,.055),transparent 66%);
+  background-size:120px 180px,120px 180px,100% 100%,100% 100%;
+  background-position:0 0,0 0,100% 0%,center;
+  animation:flux-dna-travel 9s linear infinite,flux-dna-shimmer 5s ease-in-out infinite;
 }
 body:not(:has(.theme-admin))::before {
-  content:""; position:fixed; width:min(62vw,760px); aspect-ratio:1; right:-22vw; top:-24vw; border-radius:50%; z-index:19; pointer-events:none;
-  transform-origin:top right; will-change:transform,opacity;
-  background:radial-gradient(circle,rgba(255,119,0,.3),rgba(255,99,0,.14) 34%,transparent 72%);
-  animation:flux-hex-glow 8.5s cubic-bezier(.5,0,.25,1) infinite;
+  content:""; position:fixed; width:min(48vw,600px); height:min(48vw,600px); right:-18vw; top:-18vw; border-radius:50%; z-index:19; pointer-events:none;
+  background:radial-gradient(circle,rgba(255,119,0,.2),rgba(255,99,0,.07) 34%,transparent 72%);
+  animation:flux-dna-shimmer 5s ease-in-out infinite;
 }
-body:has(.flux-premium)::after { opacity:.28; }
-body:has(.flux-premium)::before { opacity:.3; }
+body:has(.flux-premium)::after { opacity:.22; }
+body:has(.flux-premium)::before { opacity:.22; }
 @media (max-width:640px) {
-  body:not(:has(.theme-admin))::after { background-size:58px 50px,100% 100%,100% 100%; }
-  body:not(:has(.theme-admin))::before { width:88vw; right:-34vw; top:-30vw; }
+  body:not(:has(.theme-admin))::after { background-size:88px 132px,88px 132px,100% 100%,100% 100%; }
+  body:not(:has(.theme-admin))::before { width:72vw; height:72vw; right:-28vw; top:-24vw; }
 }
 @media (prefers-reduced-motion:reduce) {
-  body:not(:has(.theme-admin))::after,body:not(:has(.theme-admin))::before { animation:none !important; clip-path:none; transform:none; }
+  body:not(:has(.theme-admin))::after,body:not(:has(.theme-admin))::before { animation:none !important; }
 }
