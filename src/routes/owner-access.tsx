@@ -96,7 +96,8 @@ function OwnerAccess() {
       await supabase.auth.signOut();
       setSignedIn(false);
       setOwnerLabel(null);
-      toast.success("Old registered passkeys cleared and a fresh passkey created. Next time, enter Emrys10 and use your passkey or fingerprint.");
+      toast.success("Passkey created successfully. Taking you to the next page…");
+      await navigate({ to: "/premium" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Setup failed. Please try again.");
     } finally {
@@ -125,8 +126,11 @@ function OwnerAccess() {
     try {
       const { data, error } = await supabase.auth.registerPasskey();
       if (error) throw error;
-      toast.success("Passkey registered. Register a second passkey on another trusted device for recovery.");
-      await refreshOwnerStatus();
+      await supabase.auth.signOut();
+      setSignedIn(false);
+      setOwnerLabel(null);
+      toast.success("Passkey created successfully. Taking you to the next page…");
+      await navigate({ to: "/premium" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Passkey registration failed.");
     } finally {
