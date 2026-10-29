@@ -20,6 +20,7 @@ function createSupabaseClient() {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+      experimental: { passkey: true },
     },
   });
 }

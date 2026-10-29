@@ -98,6 +98,28 @@ function BypassPage() {
               </button>
             </Panel>
           </div>
+
+          <Panel className="mx-auto mt-5 max-w-2xl border-primary/20 bg-primary/[.025] p-5 sm:p-6">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/[.07]">
+                <Users className="h-5 w-5 text-primary" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold tracking-[.28em] text-primary">STAY CONNECTED</p>
+                <h2 className="mt-1 text-lg font-bold text-white">Join the DRAG X WhatsApp Channel</h2>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">Get official announcements and updates. Joining the channel does not unlock Premium or replace a valid access entitlement.</p>
+                <a
+                  href="https://whatsapp.com/channel/0029VbCs2cuKLaHkOUWvHS16"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/[.08] px-4 py-3 text-xs font-bold tracking-wider text-white transition hover:bg-primary/[.14]"
+                >
+                  OPEN WHATSAPP CHANNEL
+                  <ArrowRight className="h-4 w-4 text-primary" />
+                </a>
+              </div>
+            </div>
+          </Panel>
         </section>
       </main>
     </div>

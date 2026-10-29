@@ -52,14 +52,22 @@ async function consumeBridge(db:any, token:string, accessKeyId:string, sessionTo
   return row.normalized_profile as NormalizedDeviceBridge;
 }
 
-export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:TouchProfile|null;axManagerPluginsInstalled:boolean;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string}){
+export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:TouchProfile|null;axManagerPluginsInstalled:boolean;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string;ownerUserId?:string|null}){
  const db=await getAdminClient();
+ const { data: ownerEntitlement, error: ownerLookupError } = input.ownerUserId
+   ? await db.from("owner_entitlements").select("status").eq("user_id", input.ownerUserId).maybeSingle()
+   : { data: null, error: null };
+ if (ownerLookupError) throw new Error("Could not verify owner access. Please try again.");
+ const isOwner = ownerEntitlement?.status === "ACTIVE";
  const{data:accessRow,error:accessError}=await db.from("access_keys").select("id,plan,status,max_uses,uses,expires_at").eq("code",input.accessKey).maybeSingle();
  const{data:accessSession}=accessRow?await db.from("access_key_sessions").select("id").eq("access_key_id",accessRow.id).eq("session_token",input.sessionToken).maybeSingle():{data:null};
- if(accessError||!accessRow||!accessSession||accessRow.status!=="ACTIVE"||Number(accessRow.uses)>Number(accessRow.max_uses)||(accessRow.expires_at&&new Date(accessRow.expires_at).getTime()<=Date.now()))throw new Error("This access key session is no longer valid.");
+ if(!isOwner && (accessError||!accessRow||!accessSession||accessRow.status!=="ACTIVE"||Number(accessRow.uses)>Number(accessRow.max_uses)||(accessRow.expires_at&&new Date(accessRow.expires_at).getTime()<=Date.now())))throw new Error("This access key session is no longer valid.");
+ if (isOwner && !accessRow) {
+   // Owner access does not require an access key; bridge tokens remain key-bound.
+ }
 
  let bridge:NormalizedDeviceBridge|null=null;
- if(input.bridgeToken){try{bridge=await consumeBridge(db,input.bridgeToken,accessRow.id,input.sessionToken);}catch{bridge=null;}}
+ if(input.bridgeToken && accessRow){try{bridge=await consumeBridge(db,input.bridgeToken,accessRow.id,input.sessionToken);}catch{bridge=null;}}
 
  if (input.username.trim().length >= 3) await registerPublicUsername(input.username);
  const resolved=await resolveDeviceV3(input.device);
@@ -124,7 +132,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  }
  if(input.dragProfile){result.reasons.push(`Drag profile applied: ${Math.round(input.dragProfile.averageSpeed)} px/s, ${Math.round(input.dragProfile.consistency*100)}% consistency.`); if(input.dragProfile.pathEfficiency!=null)result.reasons.push(`Swipe path efficiency: ${Math.round(input.dragProfile.pathEfficiency*100)}%; vertical control: ${Math.round((input.dragProfile.verticality??0)*100)}%.`); if(input.dragProfile.touchResponseScore!=null)result.reasons.push(`Touch interaction score from Drag Test: ${Math.round(input.dragProfile.touchResponseScore)}/100.`);}
  if(resolved.apiError&&!bridge)result.reasons.push(resolved.apiError);
- const{data:row,error}=await db.from("calibrations").insert({user_id:null,username:input.username.trim() || null,access_key_id:accessRow.id,device_query:input.device,normalized_key:resolved.key,device_id:effectiveDeviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
+ const{data:row,error}=await db.from("calibrations").insert({user_id:isOwner ? input.ownerUserId : null,username:input.username.trim() || null,access_key_id:accessRow?.id ?? null,device_query:input.device,normalized_key:resolved.key,device_id:effectiveDeviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
  if(effectiveDeviceId){const{data:d}=await db.from("devices").select("calibration_count").eq("id",effectiveDeviceId).maybeSingle();await db.from("devices").update({calibration_count:Number(d?.calibration_count??0)+1}).eq("id",effectiveDeviceId);}
- return{calibrationId:(row?.id as string)??null,result,expiresAt:accessRow.expires_at};
+ return{calibrationId:(row?.id as string)??null,result,expiresAt:isOwner ? null : accessRow?.expires_at ?? null,ownerPremium:isOwner};
 }

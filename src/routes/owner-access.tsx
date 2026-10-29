@@ -1,0 +1,201 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { Fingerprint, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { Field, Logo, NeonButton, Panel, inputClass } from "@/components/dx";
+import { supabase } from "@/integrations/supabase/client";
+import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
+
+export const Route = createFileRoute("/owner-access")({
+  head: () => ({
+    meta: [
+      { title: "DRAG X Owner Access" },
+      { name: "robots", content: "noindex,nofollow,noarchive" },
+    ],
+  }),
+  component: OwnerAccess,
+});
+
+function OwnerAccess() {
+  const navigate = useNavigate();
+  const getStatus = useServerFn(getOwnerAccessStatus);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [signedIn, setSignedIn] = useState(false);
+  const [ownerLabel, setOwnerLabel] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(true);
+
+  async function refreshOwnerStatus() {
+    const { data } = await supabase.auth.getUser();
+    setSignedIn(Boolean(data.user));
+    if (!data.user) {
+      setOwnerLabel(null);
+      return;
+    }
+    try {
+      const status = await getStatus({});
+      setOwnerLabel(status.isOwner ? status.label : null);
+    } catch {
+      setOwnerLabel(null);
+      toast.error("Owner status could not be verified. The setup may not be deployed yet.");
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getUser().then(async ({ data }) => {
+      if (!active) return;
+      setSignedIn(Boolean(data.user));
+      if (data.user) {
+        try {
+          const status = await getStatus({});
+          if (active) setOwnerLabel(status.isOwner ? status.label : null);
+        } catch {
+          if (active) setOwnerLabel(null);
+        }
+      }
+      if (active) setChecking(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange(() => {
+      void refreshOwnerStatus();
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function passwordSignIn(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw error;
+      await refreshOwnerStatus();
+      toast.success("Signed in. You can now register a passkey on this device.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function passkeySignIn() {
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithPasskey();
+      if (error) throw error;
+      await refreshOwnerStatus();
+      const status = await getStatus({});
+      if (status.isOwner) toast.success("Emrys10 owner access verified.");
+      else toast.error("This account does not have DRAG X owner entitlement.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Passkey sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function registerPasskey() {
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.auth.registerPasskey();
+      if (error) throw error;
+      toast.success("Passkey registered. Register a second passkey on another trusted device for recovery.");
+      await refreshOwnerStatus();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Passkey registration failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    setSignedIn(false);
+    setOwnerLabel(null);
+    toast.success("Signed out.");
+  }
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-white">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
+        <Logo />
+        <Link to="/" className="text-xs text-white/50 transition hover:text-primary">Back to DRAG X</Link>
+      </header>
+      <main className="flex min-h-[75vh] items-center justify-center px-4 pb-16">
+        <Panel className="w-full max-w-lg border-primary/15 bg-card/90 shadow-[0_24px_80px_-35px_var(--color-neon)]">
+          <div className="mb-7 flex items-start gap-3">
+            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10">
+              <Fingerprint className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold tracking-[0.25em] text-primary uppercase">DRAG X / OWNER</p>
+              <h1 className="display mt-1 text-2xl font-bold tracking-[0.08em]">PASSKEY ACCESS</h1>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Sign in securely with a device passkey. Premium access is verified by the server, not by a username.
+              </p>
+            </div>
+          </div>
+
+          {checking ? (
+            <p className="text-sm text-muted-foreground">Checking your secure session…</p>
+          ) : (
+            <>
+              {ownerLabel ? (
+                <div className="rounded-xl border border-primary/25 bg-primary/10 p-4">
+                  <div className="flex items-center gap-2 text-primary"><ShieldCheck className="h-4 w-4" /><span className="text-sm font-semibold">{ownerLabel} · OWNER PREMIUM</span></div>
+                  <p className="mt-2 text-sm text-white/65">Permanent owner entitlement verified for this signed-in account.</p>
+                </div>
+              ) : null}
+
+              {signedIn ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    {ownerLabel ? "Your owner account is signed in." : "You are signed in, but owner Premium has not been verified for this account."}
+                  </p>
+                  <NeonButton className="w-full" disabled={busy} onClick={registerPasskey}>
+                    {busy ? "Please wait…" : "Register a passkey on this device"}
+                  </NeonButton>
+                  <NeonButton className="w-full" disabled={busy} onClick={() => void navigate({ to: "/" })}>
+                    Return to DRAG X
+                  </NeonButton>
+                  <button type="button" onClick={signOut} className="w-full py-2 text-xs text-white/45 hover:text-primary">Sign out</button>
+                </div>
+              ) : (
+                <>
+                  <NeonButton className="w-full" disabled={busy} onClick={passkeySignIn}>
+                    {busy ? "Waiting for passkey…" : "Sign in with passkey"}
+                  </NeonButton>
+                  <div className="my-5 flex items-center gap-3 text-[10px] tracking-[0.18em] text-white/30">
+                    <span className="h-px flex-1 bg-white/10" /> FIRST-TIME SETUP <span className="h-px flex-1 bg-white/10" />
+                  </div>
+                  <p className="mb-4 text-sm leading-6 text-muted-foreground">
+                    If you have not registered a passkey yet, sign in with your existing confirmed account once, then register this device.
+                  </p>
+                  <form onSubmit={passwordSignIn} className="space-y-4">
+                    <Field label="Account email">
+                      <input className={inputClass} type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+                    </Field>
+                    <Field label="Password">
+                      <input className={inputClass} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+                    </Field>
+                    <NeonButton className="w-full" disabled={busy}>
+                      {busy ? "Signing in…" : "Sign in to register a passkey"}
+                    </NeonButton>
+                  </form>
+                </>
+              )}
+            </>
+          )}
+          <p className="mt-6 border-t border-white/10 pt-4 text-[11px] leading-5 text-muted-foreground">
+            Recovery: add a second passkey on another trusted device. Keep your existing account recovery method available until both passkeys have been tested.
+          </p>
+        </Panel>
+      </main>
+    </div>
+  );
+}

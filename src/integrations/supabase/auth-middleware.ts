@@ -100,3 +100,41 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
     });
   },
 );
+
+
+// Optional authentication for endpoints that support both existing access-key
+// users and signed-in owner accounts. Invalid supplied tokens are rejected.
+export const optionalSupabaseAuth = createMiddleware({ type: 'function' }).server(
+  async ({ next }) => {
+    const request = getRequest();
+    const authHeader = request?.headers?.get('authorization');
+    if (!authHeader) {
+      return next({ context: { userId: null, claims: null } });
+    }
+    if (!authHeader.startsWith('Bearer ')) {
+      throw new Error('Unauthorized: Only Bearer tokens are supported');
+    }
+    const token = authHeader.slice('Bearer '.length).trim();
+    if (!token || token.split('.').length !== 3) {
+      throw new Error('Unauthorized: Invalid token');
+    }
+    const supabaseUrl = process.env['SUPABASE_URL'];
+    const supabaseKey =
+      process.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_ANON_KEY'];
+    if (!supabaseUrl || !supabaseKey) {
+      throw new Error('Supabase authentication is not configured on the server.');
+    }
+    const supabase = createClient<Database>(supabaseUrl, supabaseKey, {
+      global: {
+        fetch: createSupabaseFetch(supabaseKey),
+        headers: { Authorization: `Bearer ${token}` },
+      },
+      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await supabase.auth.getClaims(token);
+    if (error || !data?.claims?.sub) {
+      throw new Error('Unauthorized: Invalid token');
+    }
+    return next({ context: { userId: data.claims.sub, claims: data.claims } });
+  },
+);
