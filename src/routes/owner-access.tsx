@@ -118,8 +118,8 @@ function OwnerAccess() {
         await supabase.auth.signOut();
         throw new Error("This account does not have DRAG X owner entitlement.");
       }
-      toast.success("Emrys10 owner access verified. Opening Premium…");
-      await navigate({ to: "/premium" });
+      toast.success("Emrys10 owner access verified. Opening Calibration…");
+      await navigate({ to: "/calibrate", replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Passkey sign-in failed.");
     } finally {
