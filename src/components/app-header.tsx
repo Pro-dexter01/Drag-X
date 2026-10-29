@@ -36,7 +36,7 @@ export function AppHeader() {
     refetchOnWindowFocus: true,
     refetchInterval: 60_000,
   });
-  const unlocked = check.data?.active === true;
+  const unlocked = check.data?.active === true || ownerVerified;
   const verifiedMember = unlocked || ownerVerified;
 
   useEffect(() => {
