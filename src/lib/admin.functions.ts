@@ -786,3 +786,25 @@ export const adminDeleteSocialLink = createServerFn({ method: "POST" })
     await logAudit(context.userId, "SOCIAL_LINK_DELETED", data.id, {});
     return { ok: true };
   });
+
+
+/** Permanently clears one admin dashboard dataset. Admin-only and allowlisted. */
+export const adminClearDashboardData = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const target = (input as { target?: string })?.target;
+    if (target !== "activity" && target !== "feedback" && target !== "calibrations") {
+      throw new Error("Choose a valid dataset to delete.");
+    }
+    return { target };
+  })
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const table = data.target === "activity" ? "audit_logs" : data.target;
+    // Explicit table allowlist above; delete is intentionally permanent.
+    const { error, count } = await db.from(table).delete({ count: "exact" }).not("id", "is", null);
+    if (error) throw new Error(`Could not delete ${data.target} records.`);
+    return { ok: true, deleted: count ?? 0, target: data.target };
+  });
