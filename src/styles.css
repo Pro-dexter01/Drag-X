@@ -116,3 +116,28 @@ ul[role="listbox"] > li:nth-child(1) button::before { content:"🇬🇧"; margin
  .dx-calibration main > section, .dx-calibration main > div > section { animation:none; }
  .dx-calibration button, .dx-calibration a, .dx-calibration input { transition:none; }
 }
+
+
+/* PREMIUM FLUX NANOTECH — scoped to /premium so the landing motion stays untouched. */
+@keyframes premium-hex-flow { 0% { background-position:0 0,0 0; transform:translate3d(0,0,0) scale(1); } 50% { background-position:48px 42px,-24px 30px; transform:translate3d(0,-.35%,0) scale(1.015); } 100% { background-position:96px 84px,-48px 60px; transform:translate3d(0,0,0) scale(1); } }
+@keyframes premium-hex-pulse { 0%,100% { opacity:.22; filter:drop-shadow(0 0 0 rgba(255,122,0,0)); } 50% { opacity:.62; filter:drop-shadow(0 0 7px rgba(255,122,0,.2)); } }
+@keyframes premium-orbit { from { transform:rotate(0deg) scale(1); } to { transform:rotate(360deg) scale(1); } }
+@keyframes premium-scan { 0% { transform:translateY(-120%); opacity:0; } 12%,85% { opacity:.45; } 100% { transform:translateY(130vh); opacity:0; } }
+.flux-premium { isolation:isolate; background:radial-gradient(ellipse at 50% -5%,rgba(255,115,0,.13),transparent 38%),#050505; }
+.flux-premium-nanofield { z-index:-1; overflow:hidden; opacity:.88; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='84' viewBox='0 0 96 84'%3E%3Cg fill='none' stroke='%23ff7900' stroke-opacity='.28' stroke-width='.7'%3E%3Cpath d='M24 1 47 14 47 40 24 53 1 40 1 14Z M72 43 95 56 95 82 72 95 49 82 49 56Z M72 -41 95 -28 95 -2 72 11 49 -2 49 -28Z'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 20%,rgba(255,112,0,.08),transparent 55%); background-size:96px 84px,100% 100%; mask-image:linear-gradient(to bottom,black 0%,rgba(0,0,0,.75) 42%,transparent 100%); animation:premium-hex-flow 26s linear infinite; }
+.flux-premium-nanofield::before { content:""; position:absolute; inset:-25%; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='168' viewBox='0 0 192 168'%3E%3Cg fill='none' stroke='%23ffb15c' stroke-opacity='.22' stroke-width='1'%3E%3Cpath d='M48 2 94 28 94 80 48 106 2 80 2 28Z M144 86 190 112 190 164 144 190 98 164 98 112Z M144 -82 190 -56 190 -4 144 22 98 -4 98 -56Z'/%3E%3C/g%3E%3C/svg%3E"); background-size:192px 168px; animation:premium-hex-pulse 7s ease-in-out infinite, premium-orbit 180s linear infinite; }
+.flux-premium-aurora { position:absolute; width:min(60vw,720px); aspect-ratio:1; border-radius:50%; filter:blur(85px); opacity:.13; will-change:transform,opacity; }
+.flux-premium-aurora-one { top:-22%; left:14%; background:radial-gradient(circle,rgba(255,117,0,.55),transparent 68%); animation:flux-breathe 11s ease-in-out infinite; }
+.flux-premium-aurora-two { top:32%; right:-30%; width:min(52vw,580px); background:radial-gradient(circle,rgba(255,73,0,.32),transparent 68%); animation:flux-breathe 14s ease-in-out infinite reverse; }
+.flux-premium-scan { position:absolute; inset:0; background:linear-gradient(to bottom,transparent,rgba(255,126,22,.08),transparent); height:42%; animation:premium-scan 13s ease-in-out infinite; }
+.flux-premium-hero { animation:flux-rise .65s cubic-bezier(.2,.7,.2,1) both; }
+.flux-premium-title { letter-spacing:-.055em; text-shadow:0 0 44px rgba(255,119,0,.1); }
+.flux-premium-title span { background:linear-gradient(100deg,#ff7900,#ffd2a0 48%,#ff7900 80%); background-size:220% 100%; color:transparent; background-clip:text; -webkit-background-clip:text; animation:flux-orange-sweep 7s linear infinite; }
+.flux-premium-plan { border-color:rgba(255,255,255,.1); background:linear-gradient(145deg,rgba(22,22,23,.82),rgba(8,8,9,.78)); box-shadow:0 25px 75px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.035); }
+.flux-premium-plan::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:0; background:linear-gradient(120deg,transparent 20%,rgba(255,130,20,.08) 48%,transparent 70%); transform:translateX(-100%); transition:opacity .35s ease; }
+.flux-premium-plan:hover::before { opacity:1; animation:flux-sheen 1.1s ease both; }
+.flux-premium-plan:hover { box-shadow:0 30px 90px rgba(0,0,0,.42),0 0 45px rgba(255,115,0,.075),inset 0 1px rgba(255,255,255,.05); }
+.flux-premium-plan button { box-shadow:0 0 0 1px rgba(255,130,0,.04); transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s,filter .22s,background .22s; }
+.flux-premium-plan button:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(255,112,0,.15); }
+@media(max-width:640px) { .flux-premium-nanofield { opacity:.55; background-size:72px 63px,100% 100%; } .flux-premium-aurora { filter:blur(60px); } .flux-premium-plan { min-height:390px; } }
+@media(prefers-reduced-motion:reduce) { .flux-premium-nanofield,.flux-premium-nanofield::before,.flux-premium-aurora,.flux-premium-scan,.flux-premium-hero,.flux-premium-title span { animation:none !important; } .flux-premium-plan::before { display:none; } }
