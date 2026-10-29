@@ -87,3 +87,32 @@ ul[role="listbox"] > li:nth-child(1) button::before { content:"🇬🇧"; margin
 .flux-public .dx-sweep { animation:dx-sweep 3.2s ease-in-out infinite; }
 .flux-public .group:hover { transition-timing-function:cubic-bezier(.16,1,.3,1); }
 @media (prefers-reduced-motion: reduce) { .flux-public .neon-text,.flux-public .dx-pulse,.flux-public .dx-glow-pulse,.flux-public .dx-sweep,.flux-public main > section:first-of-type::before { animation:none !important; } .flux-public .dx-reveal,.flux-public .dx-reveal-visible { opacity:1; transform:none; filter:none; transition:none; } }
+
+
+/* DRAG X CALIBRATION FLUX — rebuilt visual hierarchy, orange remains the brand. */
+.dx-calibration { color:#f7f4ef; background:#050505; isolation:isolate; }
+.dx-calibration > main { width:min(100% - 24px, 1120px); padding-top:clamp(18px,4vw,42px); }
+.dx-calibration main > section, .dx-calibration main > div > section { animation:flux-rise .42s cubic-bezier(.2,.7,.2,1) both; }
+.dx-calibration main h1 { letter-spacing:-.045em; line-height:1.04; }
+.dx-calibration main h2, .dx-calibration main h3 { letter-spacing:-.025em; }
+.dx-calibration .panel { border:1px solid rgba(255,255,255,.09); border-radius:22px; background:linear-gradient(145deg,rgba(22,22,22,.88),rgba(9,9,9,.92)); box-shadow:0 22px 65px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.025); backdrop-filter:blur(14px); }
+.dx-calibration .panel:hover { border-color:rgba(255,132,20,.22); }
+.dx-calibration input:not([type=checkbox]):not([type=range]), .dx-calibration select, .dx-calibration textarea { min-height:46px; border-radius:12px; border-color:rgba(255,255,255,.12); background:rgba(255,255,255,.035); transition:border-color .2s,box-shadow .2s,background .2s; }
+.dx-calibration input:focus, .dx-calibration select:focus, .dx-calibration textarea:focus { outline:none; border-color:rgba(255,139,35,.65); box-shadow:0 0 0 3px rgba(255,125,0,.10); background:rgba(255,255,255,.05); }
+.dx-calibration button, .dx-calibration a { transition:transform .18s cubic-bezier(.2,.7,.2,1),border-color .18s,background .18s,filter .18s; }
+.dx-calibration button:active { transform:scale(.985); }
+.dx-calibration button:focus-visible, .dx-calibration a:focus-visible { outline:2px solid #ff8a1b; outline-offset:3px; }
+.dx-calibration .display, .dx-calibration [class*="tracking-"] { text-wrap:pretty; }
+.dx-calibration .dx-phase-in { animation:flux-rise .42s cubic-bezier(.2,.7,.2,1) both; }
+.dx-calibration .dx-result-pop { animation:flux-rise .5s cubic-bezier(.2,.7,.2,1) both; }
+.dx-calibration .dx-progress { background:linear-gradient(90deg,#ff7900,#ffbd66); }
+@media(max-width:640px) {
+ .dx-calibration > main { width:calc(100% - 20px); padding-left:0; padding-right:0; padding-bottom:40px; }
+ .dx-calibration .panel { border-radius:18px; }
+ .dx-calibration main h1 { font-size:clamp(1.75rem,8vw,2.6rem); }
+ .dx-calibration button { min-height:42px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .dx-calibration main > section, .dx-calibration main > div > section { animation:none; }
+ .dx-calibration button, .dx-calibration a, .dx-calibration input { transition:none; }
+}
