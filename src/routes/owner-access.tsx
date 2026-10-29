@@ -144,11 +144,10 @@ function OwnerAccess() {
       }
       const { error } = await supabase.auth.registerPasskey();
       if (error) throw error;
-      await supabase.auth.signOut();
-      setSignedIn(false);
-      setOwnerLabel(null);
-      toast.success("Passkey created successfully. Taking you to Premium…");
-      await navigate({ to: "/premium" });
+      setSignedIn(true);
+      setOwnerLabel(status.label ?? "Emrys10");
+      toast.success("Passkey created. Opening your owner calibration…");
+      await navigate({ to: "/calibrate", replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Passkey registration failed.");
     } finally {
