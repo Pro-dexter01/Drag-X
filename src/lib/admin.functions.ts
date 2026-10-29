@@ -117,6 +117,89 @@ export const adminOverview = createServerFn({ method: "GET" })
     };
   });
 
+export const adminRevenueMetrics = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const value = input as { range?: string };
+    const allowed = ["today", "week", "month", "lastMonth", "year", "all"];
+    if (!allowed.includes(String(value?.range ?? "all"))) throw new Error("Invalid revenue period.");
+    return { range: String(value?.range ?? "all") };
+  })
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+
+    // DRAG X operates primarily in Nigeria. Calculate calendar periods in Africa/Lagos (UTC+1).
+    const now = new Date();
+    const localNow = new Date(now.getTime() + 60 * 60 * 1000);
+    const dayStart = new Date(Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()));
+    let localStart: Date | null = null;
+    let localEnd: Date | null = null;
+    if (data.range === "today") localStart = dayStart;
+    if (data.range === "week") {
+      localStart = new Date(dayStart);
+      localStart.setUTCDate(localStart.getUTCDate() - ((localStart.getUTCDay() + 6) % 7));
+    }
+    if (data.range === "month") localStart = new Date(Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), 1));
+    if (data.range === "lastMonth") {
+      localStart = new Date(Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth() - 1, 1));
+      localEnd = new Date(Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), 1));
+    }
+    if (data.range === "year") localStart = new Date(Date.UTC(localNow.getUTCFullYear(), 0, 1));
+    const start = localStart ? new Date(localStart.getTime() - 60 * 60 * 1000).toISOString() : null;
+    const end = localEnd ? new Date(localEnd.getTime() - 60 * 60 * 1000).toISOString() : now.toISOString();
+
+    const totals = new Map<string, { symbol: string; amount: number; count: number }>();
+    let confirmedSales = 0;
+    let offset = 0;
+    while (true) {
+      let query = db.from("purchases")
+        .select("price, currency_symbol, confirmed_at, created_at, status")
+        .eq("status", "CONFIRMED")
+        .order("confirmed_at", { ascending: false })
+        .range(offset, offset + 999);
+      if (start) query = query.gte("confirmed_at", start);
+      if (end && data.range === "lastMonth") query = query.lt("confirmed_at", end);
+      const { data: purchases, error } = await query;
+      if (error) throw new Error("Could not load confirmed purchase revenue.");
+      const rows = purchases ?? [];
+      for (const purchase of rows) {
+        if (!purchase.confirmed_at) continue;
+        const confirmedAt = new Date(purchase.confirmed_at as string).getTime();
+        if (start && confirmedAt < new Date(start).getTime()) continue;
+        if (end && data.range !== "lastMonth" && confirmedAt > new Date(end).getTime()) continue;
+        const symbol = String(purchase.currency_symbol ?? "₦");
+        const amount = Number(purchase.price ?? 0);
+        const entry = totals.get(symbol) ?? { symbol, amount: 0, count: 0 };
+        entry.amount += Number.isFinite(amount) ? amount : 0;
+        entry.count += 1;
+        totals.set(symbol, entry);
+        confirmedSales += 1;
+      }
+      if (rows.length < 1000) break;
+      offset += rows.length;
+    }
+
+    let pendingQuery = db.from("purchases").select("id", { count: "exact", head: true }).eq("status", "PENDING");
+    if (start) pendingQuery = pendingQuery.gte("created_at", start);
+    if (end && data.range === "lastMonth") pendingQuery = pendingQuery.lt("created_at", end);
+    const { count: pendingCount, error: pendingError } = await pendingQuery;
+    if (pendingError) throw new Error("Could not load pending purchase count.");
+
+    return {
+      range: data.range,
+      revenueByCurrency: Array.from(totals.values()).sort((a, b) => b.amount - a.amount),
+      confirmedSales,
+      averageSaleByCurrency: Array.from(totals.values()).map((item) => ({
+        symbol: item.symbol,
+        amount: item.count ? item.amount / item.count : 0,
+      })),
+      pendingPurchases: pendingCount ?? 0,
+      updatedAt: now.toISOString(),
+    };
+  });
+
 /* -------------------- payments -------------------- */
 
 export const adminGetPaymentSettings = createServerFn({ method: "GET" })
