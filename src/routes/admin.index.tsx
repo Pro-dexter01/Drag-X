@@ -2,14 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Clock3,
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Clock3, Trash2,
   CircleDollarSign, Database, Fingerprint, Gauge, RefreshCw, ShieldCheck, Smartphone,
   Sparkles, Users, WalletCards, Zap,
 } from "lucide-react";
 import { useState } from "react";
 import { AdminShell } from "@/components/AdminShell";
 import { Panel } from "@/components/dx";
-import { adminActivity, adminOverview, adminRevenueMetrics } from "@/lib/admin.functions";
+import { adminActivity, adminClearDashboardData, adminOverview, adminRevenueMetrics } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin/")({
   ssr: false,
@@ -58,7 +58,7 @@ function SectionHeading({ eyebrow, title, detail, icon: Icon }: { eyebrow: strin
 function AdminOverviewPage() {
   const overview = useServerFn(adminOverview);
   const activity = useServerFn(adminActivity);
-  const revenueMetrics = useServerFn(adminRevenueMetrics);
+  const revenueMetrics = useServerFn(adminRevenueMetrics);\n  const clearDashboardData = useServerFn(adminClearDashboardData);\n  const clearData = async (target: "activity" | "feedback" | "calibrations", label: string) => {\n    if (!window.confirm(`Permanently delete all ${label}? This cannot be undone.`)) return;\n    try {\n      const result = await clearDashboardData({ data: { target } });\n      await Promise.all([a.refetch(), o.refetch()]);\n      window.alert(`Deleted ${result.deleted} ${label}.`);\n    } catch (error) {\n      window.alert(error instanceof Error ? error.message : `Could not delete ${label}.`);\n    }\n  };
   const [range, setRange] = useState<"all" | "today">("all");
   const [revenueRange, setRevenueRange] = useState<"today" | "week" | "month" | "lastMonth" | "year" | "all" | "custom">("today");
   const [startDate, setStartDate] = useState(() => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10));
@@ -187,7 +187,7 @@ function AdminOverviewPage() {
 
         <section className="grid gap-5 xl:grid-cols-2">
           <Panel className="!border-white/[.07] !bg-[#111113] !p-4 sm:!p-5">
-            <SectionHeading eyebrow="03 / LIVE SIGNALS" title="Recent calibrations" detail="A quick look at the latest device activity." icon={BarChart3} />
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><SectionHeading eyebrow="03 / LIVE SIGNALS" title="Recent calibrations" detail="A quick look at the latest device activity." icon={BarChart3} /><button onClick={() => void clearData("calibrations", "calibration records")} disabled={a.isFetching} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-red-400/20 bg-red-400/[.06] px-3 py-2 text-[10px] font-semibold text-red-200 transition hover:bg-red-400/[.13] disabled:opacity-50"><Trash2 className="h-3 w-3" />Delete all</button></div>
             <div className="space-y-2">
               {calibrations.slice(0, 7).map((c) => (
                 <div key={c.id as string} className="flex min-w-0 items-center gap-3 rounded-xl border border-white/[.055] bg-white/[.018] px-3 py-3">
@@ -203,7 +203,7 @@ function AdminOverviewPage() {
           </Panel>
 
           <Panel className="!border-white/[.07] !bg-[#111113] !p-4 sm:!p-5">
-            <div className="mb-3 flex flex-wrap items-start justify-between gap-3"><SectionHeading eyebrow="04 / AUDIT TRAIL" title="Admin activity" detail="Recent administrative actions, kept easy to scan." icon={Clock3} /><button onClick={() => { void a.refetch(); }} disabled={a.isFetching} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-orange-400/20 bg-orange-400/[.06] px-3 py-2 text-[10px] font-semibold text-orange-200 transition hover:bg-orange-400/[.13] disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${a.isFetching ? "animate-spin" : ""}`} />{a.isFetching ? "Refreshing…" : "Refresh activity"}</button></div>
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-3"><SectionHeading eyebrow="04 / AUDIT TRAIL" title="Admin activity" detail="Recent administrative actions, kept easy to scan." icon={Clock3} /><div className="flex shrink-0 flex-wrap gap-2"><button onClick={() => void a.refetch()} disabled={a.isFetching} className="inline-flex items-center gap-2 rounded-lg border border-orange-400/20 bg-orange-400/[.06] px-3 py-2 text-[10px] font-semibold text-orange-200 transition hover:bg-orange-400/[.13] disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${a.isFetching ? "animate-spin" : ""}`} />Refresh</button><button onClick={() => void clearData("activity", "admin activity records")} disabled={a.isFetching} className="inline-flex items-center gap-2 rounded-lg border border-red-400/20 bg-red-400/[.06] px-3 py-2 text-[10px] font-semibold text-red-200 transition hover:bg-red-400/[.13] disabled:opacity-50"><Trash2 className="h-3 w-3" />Delete all</button></div></div>
             <div className="space-y-1">
               {logs.slice(0, 7).map((l) => (
                 <div key={l.id as string} className="flex gap-3 py-3">
@@ -218,7 +218,7 @@ function AdminOverviewPage() {
         </section>
 
         <section>
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-3"><SectionHeading eyebrow="05 / VOICE OF THE PLAYER" title="Latest user feedback" detail="Spot recurring sensitivity and headshot issues without digging through another page." icon={Fingerprint} /><button onClick={() => { void a.refetch(); }} disabled={a.isFetching} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-orange-400/20 bg-orange-400/[.06] px-3 py-2 text-[10px] font-semibold text-orange-200 transition hover:bg-orange-400/[.13] disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${a.isFetching ? "animate-spin" : ""}`} />{a.isFetching ? "Refreshing…" : "Refresh feedback"}</button></div>
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3"><SectionHeading eyebrow="05 / VOICE OF THE PLAYER" title="Latest user feedback" detail="Spot recurring sensitivity and headshot issues without digging through another page." icon={Fingerprint} /><div className="flex shrink-0 flex-wrap gap-2"><button onClick={() => void a.refetch()} disabled={a.isFetching} className="inline-flex items-center gap-2 rounded-lg border border-orange-400/20 bg-orange-400/[.06] px-3 py-2 text-[10px] font-semibold text-orange-200 transition hover:bg-orange-400/[.13] disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${a.isFetching ? "animate-spin" : ""}`} />Refresh</button><button onClick={() => void clearData("feedback", "user feedback records")} disabled={a.isFetching} className="inline-flex items-center gap-2 rounded-lg border border-red-400/20 bg-red-400/[.06] px-3 py-2 text-[10px] font-semibold text-red-200 transition hover:bg-red-400/[.13] disabled:opacity-50"><Trash2 className="h-3 w-3" />Delete all</button></div></div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {feedback.slice(0, 6).map((f) => (
               <div key={f.id as string} className="rounded-2xl border border-white/[.075] bg-[#111113] p-4">
