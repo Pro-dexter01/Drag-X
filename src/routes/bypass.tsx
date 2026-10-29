@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, KeyRound, ShieldCheck, Users } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
 import { Logo, NeonButton, Panel } from "@/components/dx";
 import { LanguageMenu } from "@/lib/i18n";
 import { publicConfigQuery } from "@/lib/public-config";
@@ -20,14 +23,49 @@ export const Route = createFileRoute("/bypass")({
 function BypassPage() {
   const navigate = useNavigate();
   const { data: config, isLoading } = useQuery(publicConfigQuery);
+  const getOwnerStatus = useServerFn(getOwnerAccessStatus);
+  const [checkingOwnerRoute, setCheckingOwnerRoute] = useState(true);
+
+  // Emrys10's bypass is available only to the authenticated account with a
+  // server-verified permanent owner entitlement. A saved username alone never
+  // grants access.
+  useEffect(() => {
+    let active = true;
+    async function routeOwner() {
+      let username = "";
+      try {
+        username = (window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? "").trim();
+      } catch {}
+      if (username.toLowerCase() !== "emrys10") {
+        if (active) setCheckingOwnerRoute(false);
+        return;
+      }
+
+      try {
+        const { data } = await supabase.auth.getUser();
+        if (!data.user) {
+          await navigate({ to: "/owner-access", replace: true });
+          return;
+        }
+        const status = await getOwnerStatus({});
+        await navigate({ to: status.isOwner ? "/calibrate" : "/owner-access", replace: true });
+      } catch {
+        await navigate({ to: "/owner-access", replace: true });
+      } finally {
+        if (active) setCheckingOwnerRoute(false);
+      }
+    }
+    void routeOwner();
+    return () => { active = false; };
+  }, [getOwnerStatus, navigate]);
 
   useEffect(() => {
-    if (!isLoading && config && !config.app.bypass_premium_enabled) {
+    if (!checkingOwnerRoute && !isLoading && config && !config.app.bypass_premium_enabled) {
       navigate({ to: "/premium", replace: true });
     }
-  }, [config, isLoading, navigate]);
+  }, [checkingOwnerRoute, config, isLoading, navigate]);
 
-  if (isLoading) {
+  if (checkingOwnerRoute || isLoading) {
     return (
       <div className="min-h-screen bg-background">
         <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
