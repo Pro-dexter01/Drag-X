@@ -60,16 +60,18 @@ function AdminOverviewPage() {
   const activity = useServerFn(adminActivity);
   const revenueMetrics = useServerFn(adminRevenueMetrics);
   const [range, setRange] = useState<"all" | "today">("all");
-  const [revenueRange, setRevenueRange] = useState<"today" | "week" | "month" | "lastMonth" | "year" | "all">("today");
+  const [revenueRange, setRevenueRange] = useState<"today" | "week" | "month" | "lastMonth" | "year" | "all" | "custom">("today");
+  const [startDate, setStartDate] = useState(() => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10));
+  const [endDate, setEndDate] = useState(() => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10));
   const o = useQuery({ queryKey: ["admin-overview"], queryFn: () => overview({}), retry: false, refetchOnWindowFocus: false });
   const a = useQuery({ queryKey: ["admin-activity"], queryFn: () => activity({}), retry: false, refetchOnWindowFocus: false });
-  const revenue = useQuery({ queryKey: ["admin-revenue", revenueRange], queryFn: () => revenueMetrics({ data: { range: revenueRange } }), retry: false, refetchOnWindowFocus: false });
+  const revenue = useQuery({ queryKey: ["admin-revenue", revenueRange, startDate, endDate], queryFn: () => revenueMetrics({ data: { range: revenueRange, startDate, endDate } }), retry: false, refetchOnWindowFocus: false, enabled: revenueRange !== "custom" || Boolean(startDate && endDate && startDate <= endDate) });
   const data = o.data;
   const logs = a.data?.logs ?? [];
   const calibrations = a.data?.calibrations ?? [];
   const feedback = a.data?.feedback ?? [];
   const busy = o.isFetching || a.isFetching || revenue.isFetching;
-  const revenueLabels = { today: "Today", week: "This week", month: "This month", lastMonth: "Last month", year: "This year", all: "All time" };
+  const revenueLabels = { today: "Today", week: "This week", month: "This month", lastMonth: "Last month", year: "This year", all: "All time", custom: "Custom range" };
   const revenueRows = revenue.data?.revenueByCurrency ?? [];
   const revenueValue = revenueRows.length ? revenueRows.map((r: any) => `${String(r.symbol)}${Number(r.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}`).join(" · ") : "₦0";
   const averageValue = (revenue.data?.averageSaleByCurrency ?? []).map((r: any) => `${String(r.symbol)}${Number(r.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}`).join(" · ") || "—";
@@ -116,11 +118,16 @@ function AdminOverviewPage() {
               <p className="mt-1 text-xs text-white/40">Revenue counts confirmed purchases only, using the amount stored on each purchase.</p>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {(["today", "week", "month", "lastMonth", "year", "all"] as const).map((key) => (
+              {(["today", "week", "month", "lastMonth", "year", "all", "custom"] as const).map((key) => (
                 <button key={key} onClick={() => setRevenueRange(key)} className={`rounded-lg border px-3 py-2 text-[10px] font-medium transition ${revenueRange === key ? "border-orange-400/30 bg-orange-400/15 text-orange-200" : "border-white/[.08] bg-white/[.025] text-white/45 hover:border-orange-400/20 hover:text-white"}`}>{revenueLabels[key]}</button>
               ))}
             </div>
           </div>
+          {revenueRange === "custom" ? <div className="relative mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-white/[.07] bg-black/20 p-3">
+            <label className="grid gap-1 text-[10px] text-white/45">From<input type="date" value={startDate} max={endDate} onChange={(e) => setStartDate(e.target.value)} className="rounded-lg border border-white/10 bg-[#171619] px-3 py-2 text-xs text-white [color-scheme:dark]" /></label>
+            <label className="grid gap-1 text-[10px] text-white/45">To<input type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} className="rounded-lg border border-white/10 bg-[#171619] px-3 py-2 text-xs text-white [color-scheme:dark]" /></label>
+            <span className="pb-2 text-[10px] text-white/35">Choose dates to update revenue.</span>
+          </div> : null}
           {revenue.isError ? <p className="relative mt-4 rounded-xl border border-red-400/20 bg-red-400/[.05] px-3 py-3 text-xs text-red-200">Revenue data could not be loaded. Refresh the overview or check purchase records.</p> : null}
           <div className="relative mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric label={`Revenue · ${revenueLabels[revenueRange]}`} value={revenue.isLoading ? "…" : revenueValue} note="Confirmed payment value · original purchase prices" icon={CircleDollarSign} />
