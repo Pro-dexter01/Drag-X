@@ -15,6 +15,7 @@ ALTER TABLE public.owner_entitlements ENABLE ROW LEVEL SECURITY;
 
 -- The table is read through the server-side service-role client only.
 REVOKE ALL ON TABLE public.owner_entitlements FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.owner_entitlements TO service_role;
 
 -- Seed the currently verified owner account by immutable Supabase Auth user ID.
 -- Do not replace this with a username comparison.
