@@ -1,6 +1,5 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { adminMe } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -12,16 +11,13 @@ export const Route = createFileRoute("/admin")({
     const pathname = location.pathname.replace(/\/+$/, "") || "/";
     if (pathname === "/admin/login" || pathname === "/admin/register") return;
 
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/admin/login" });
-
-    try {
-      await adminMe();
-    } catch (guardError) {
-      console.error("Admin authorization failed", guardError);
-      await supabase.auth.signOut();
-      throw redirect({ to: "/admin/login" });
-    }
+    // Read the locally cached Supabase session for instant client-side routing.
+    // The shared AdminShell performs the server-verified admin check once and caches
+    // it for five minutes; every sensitive admin server function still authorizes
+    // each operation independently. Avoid a network auth + admin role lookup on
+    // every sidebar click, which made route transitions feel blocked.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session?.user) throw redirect({ to: "/admin/login" });
   },
   head: () => ({
     meta: [
