@@ -59,35 +59,18 @@ function BypassPage() {
             <p className="mt-7 text-[10px] font-bold tracking-[.38em] text-primary">DRAG X · BYPASS PREMIUM</p>
             <h1 className="display mt-3 text-3xl tracking-[.12em] text-white sm:text-5xl">HOW DO YOU WANT TO CONTINUE?</h1>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-              Choose an access method below. If you already have a DRAG X access code, enter it directly. Otherwise, continue through the configured social-access route.
+              Complete the social-access tasks first, or enter an existing DRAG X access code if you already have one.
             </p>
           </div>
 
           <div className="mx-auto mt-9 grid max-w-2xl gap-4">
             <Panel className="border-white/10 bg-white/[.018] p-5 sm:p-6">
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/[.07]">
-                  <KeyRound className="h-5 w-5 text-primary" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold tracking-[.28em] text-primary">OPTION 01</p>
-                  <h2 className="mt-1 text-lg font-bold text-white">Have an access code?</h2>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Enter your existing DRAG X access code and continue directly to verification.</p>
-                </div>
-              </div>
-              <NeonButton className="mt-5 w-full" onClick={() => navigate({ to: "/access-key" })}>
-                ENTER ACCESS CODE
-                <ArrowRight className="h-4 w-4" />
-              </NeonButton>
-            </Panel>
-
-            <Panel className="border-white/10 bg-white/[.018] p-5 sm:p-6">
-              <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[.035]">
                   <Users className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold tracking-[.28em] text-primary">OPTION 02</p>
+                  <p className="text-[10px] font-bold tracking-[.28em] text-primary">OPTION 01</p>
                   <h2 className="mt-1 text-lg font-bold text-white">Continue to Social Access</h2>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">Follow the official WhatsApp and TikTok destinations and submit screenshots for verification. Once both tasks are verified, check those channels for the access key published by DRAG X; this website does not issue keys automatically.</p>
                 </div>
@@ -97,29 +80,24 @@ function BypassPage() {
                 <ArrowRight className="h-4 w-4 text-primary" />
               </button>
             </Panel>
-          </div>
 
-          <Panel className="mx-auto mt-5 max-w-2xl border-primary/20 bg-primary/[.025] p-5 sm:p-6">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/[.07]">
-                <Users className="h-5 w-5 text-primary" />
+            <Panel className="border-white/10 bg-white/[.018] p-5 sm:p-6">
+              <div className="flex items-start gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/[.07]">
+                  <KeyRound className="h-5 w-5 text-primary" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold tracking-[.28em] text-primary">OPTION 02</p>
+                  <h2 className="mt-1 text-lg font-bold text-white">Have an access code?</h2>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Already have a DRAG X access code? Enter it here to continue directly to verification.</p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold tracking-[.28em] text-primary">STAY CONNECTED</p>
-                <h2 className="mt-1 text-lg font-bold text-white">Join the DRAG X WhatsApp Channel</h2>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">Get official announcements and updates. Joining the channel does not unlock Premium or replace a valid access entitlement.</p>
-                <a
-                  href="https://whatsapp.com/channel/0029VbCs2cuKLaHkOUWvHS16"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/[.08] px-4 py-3 text-xs font-bold tracking-wider text-white transition hover:bg-primary/[.14]"
-                >
-                  OPEN WHATSAPP CHANNEL
-                  <ArrowRight className="h-4 w-4 text-primary" />
-                </a>
-              </div>
-            </div>
-          </Panel>
+              <NeonButton className="mt-5 w-full" onClick={() => navigate({ to: "/access-key" })}>
+                ENTER ACCESS CODE
+                <ArrowRight className="h-4 w-4" />
+              </NeonButton>
+            </Panel>
+          </div>
         </section>
       </main>
     </div>
