@@ -2,6 +2,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, LogOut, UserRound } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
 import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
 import { AppHeader } from "@/components/app-header";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +19,7 @@ const USERNAME_PATTERN = /^[A-Za-z0-9_ .-]{3,24}$/;
 
 function UsernamePage() {
   const navigate = useNavigate();
+  const getOwnerStatus = useServerFn(getOwnerAccessStatus);
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -27,7 +30,19 @@ function UsernamePage() {
         setUsername(saved);
         // Keep the existing profile active across visits; the user can switch only by choosing EXIT.
         if (saved.toLowerCase() === "emrys10") {
-          void navigate({ to: "/owner-access", replace: true });
+          void (async () => {
+            try {
+              const { data } = await supabase.auth.getUser();
+              if (data.user) {
+                const status = await getOwnerStatus({});
+                await navigate({ to: status.isOwner ? "/calibrate" : "/owner-access", replace: true });
+              } else {
+                await navigate({ to: "/owner-access", replace: true });
+              }
+            } catch {
+              await navigate({ to: "/owner-access", replace: true });
+            }
+          })();
         } else {
           void navigate({ to: "/premium", replace: true });
         }
@@ -62,12 +77,22 @@ function UsernamePage() {
         // and the server-side owner entitlement check on the owner page.
         const { data: sessionData } = await supabase.auth.getUser();
         if (sessionData.user) {
-          await navigate({ to: "/owner-access" });
+          try {
+            const status = await getOwnerStatus({});
+            await navigate({ to: status.isOwner ? "/calibrate" : "/owner-access" });
+          } catch {
+            await navigate({ to: "/owner-access" });
+          }
           return;
         }
         const { error } = await supabase.auth.signInWithPasskey();
         if (!error) {
-          await navigate({ to: "/owner-access" });
+          try {
+            const status = await getOwnerStatus({});
+            await navigate({ to: status.isOwner ? "/calibrate" : "/owner-access" });
+          } catch {
+            await navigate({ to: "/owner-access" });
+          }
           return;
         }
         // No usable passkey yet (or the user cancelled): show the one-time email/password setup.
