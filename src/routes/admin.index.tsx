@@ -3,13 +3,13 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Clock3,
-  Database, Fingerprint, Gauge, RefreshCw, ShieldCheck, Smartphone,
+  CircleDollarSign, Database, Fingerprint, Gauge, RefreshCw, ShieldCheck, Smartphone,
   Sparkles, Users, WalletCards, Zap,
 } from "lucide-react";
 import { useState } from "react";
 import { AdminShell } from "@/components/AdminShell";
 import { Panel } from "@/components/dx";
-import { adminActivity, adminOverview } from "@/lib/admin.functions";
+import { adminActivity, adminOverview, adminRevenueMetrics } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin/")({
   ssr: false,
@@ -58,14 +58,21 @@ function SectionHeading({ eyebrow, title, detail, icon: Icon }: { eyebrow: strin
 function AdminOverviewPage() {
   const overview = useServerFn(adminOverview);
   const activity = useServerFn(adminActivity);
+  const revenueMetrics = useServerFn(adminRevenueMetrics);
   const [range, setRange] = useState<"all" | "today">("all");
+  const [revenueRange, setRevenueRange] = useState<"today" | "week" | "month" | "lastMonth" | "year" | "all">("today");
   const o = useQuery({ queryKey: ["admin-overview"], queryFn: () => overview({}), retry: false, refetchOnWindowFocus: false });
   const a = useQuery({ queryKey: ["admin-activity"], queryFn: () => activity({}), retry: false, refetchOnWindowFocus: false });
+  const revenue = useQuery({ queryKey: ["admin-revenue", revenueRange], queryFn: () => revenueMetrics({ data: { range: revenueRange } }), retry: false, refetchOnWindowFocus: false });
   const data = o.data;
   const logs = a.data?.logs ?? [];
   const calibrations = a.data?.calibrations ?? [];
   const feedback = a.data?.feedback ?? [];
-  const busy = o.isFetching || a.isFetching;
+  const busy = o.isFetching || a.isFetching || revenue.isFetching;
+  const revenueLabels = { today: "Today", week: "This week", month: "This month", lastMonth: "Last month", year: "This year", all: "All time" };
+  const revenueRows = revenue.data?.revenueByCurrency ?? [];
+  const revenueValue = revenueRows.length ? revenueRows.map((r: any) => `${String(r.symbol)}${Number(r.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}`).join(" · ") : "₦0";
+  const averageValue = (revenue.data?.averageSaleByCurrency ?? []).map((r: any) => `${String(r.symbol)}${Number(r.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}`).join(" · ") || "—";
 
   const shortcuts = [
     { to: "/admin/premium", title: "Premium access", detail: "Entitlements, expiry and members", icon: ShieldCheck },
@@ -98,6 +105,30 @@ function AdminOverviewPage() {
             <div><p className="text-[9px] uppercase tracking-[.18em] text-white/35">Today’s activity</p><p className="mt-1 text-lg font-semibold text-white">{number(data?.todayCalibrations)}</p><p className="text-[10px] text-white/35">Calibrations today</p></div>
             <div className="col-span-2 sm:col-span-1"><p className="text-[9px] uppercase tracking-[.18em] text-white/35">API success</p><p className="mt-1 text-lg font-semibold text-emerald-300">{percent(data?.apiSuccessRate)}</p><p className="text-[10px] text-white/35">Device service reliability</p></div>
           </div>
+        </section>
+
+        <section className="relative overflow-hidden rounded-[26px] border border-orange-400/20 bg-[#111012] p-5 sm:p-6">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_90%_0%,rgba(249,115,22,.12),transparent_45%)]" />
+          <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+            <div>
+              <p className="text-[9px] font-semibold tracking-[.24em] text-orange-300/75">REVENUE INTELLIGENCE</p>
+              <h2 className="mt-1 text-lg font-semibold text-white">Sales & earnings</h2>
+              <p className="mt-1 text-xs text-white/40">Revenue counts confirmed purchases only, using the amount stored on each purchase.</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(["today", "week", "month", "lastMonth", "year", "all"] as const).map((key) => (
+                <button key={key} onClick={() => setRevenueRange(key)} className={`rounded-lg border px-3 py-2 text-[10px] font-medium transition ${revenueRange === key ? "border-orange-400/30 bg-orange-400/15 text-orange-200" : "border-white/[.08] bg-white/[.025] text-white/45 hover:border-orange-400/20 hover:text-white"}`}>{revenueLabels[key]}</button>
+              ))}
+            </div>
+          </div>
+          {revenue.isError ? <p className="relative mt-4 rounded-xl border border-red-400/20 bg-red-400/[.05] px-3 py-3 text-xs text-red-200">Revenue data could not be loaded. Refresh the overview or check purchase records.</p> : null}
+          <div className="relative mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric label={`Revenue · ${revenueLabels[revenueRange]}`} value={revenue.isLoading ? "…" : revenueValue} note="Confirmed payment value · original purchase prices" icon={CircleDollarSign} />
+            <Metric label="Confirmed sales" value={revenue.data?.confirmedSales ?? "—"} note={`Purchases confirmed ${revenueLabels[revenueRange].toLowerCase()}`} icon={WalletCards} tone="green" />
+            <Metric label="Average sale" value={averageValue} note="Average confirmed amount by currency" icon={BarChart3} tone="blue" />
+            <Metric label="Pending purchases" value={revenue.data?.pendingPurchases ?? "—"} note="Awaiting manual payment verification" icon={Clock3} tone="muted" />
+          </div>
+          <p className="relative mt-3 text-[10px] text-white/30">Period filter uses Nigeria time (WAT). {revenue.data?.updatedAt ? `Updated ${new Date(revenue.data.updatedAt).toLocaleTimeString()}` : "Waiting for revenue data."}</p>
         </section>
 
         <section>
@@ -165,7 +196,7 @@ function AdminOverviewPage() {
           </Panel>
 
           <Panel className="!border-white/[.07] !bg-[#111113] !p-4 sm:!p-5">
-            <SectionHeading eyebrow="04 / AUDIT TRAIL" title="Admin activity" detail="Recent administrative actions, kept easy to scan." icon={Clock3} />
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-3"><SectionHeading eyebrow="04 / AUDIT TRAIL" title="Admin activity" detail="Recent administrative actions, kept easy to scan." icon={Clock3} /><button onClick={() => { void a.refetch(); }} disabled={a.isFetching} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-orange-400/20 bg-orange-400/[.06] px-3 py-2 text-[10px] font-semibold text-orange-200 transition hover:bg-orange-400/[.13] disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${a.isFetching ? "animate-spin" : ""}`} />{a.isFetching ? "Refreshing…" : "Refresh activity"}</button></div>
             <div className="space-y-1">
               {logs.slice(0, 7).map((l) => (
                 <div key={l.id as string} className="flex gap-3 py-3">
@@ -180,7 +211,7 @@ function AdminOverviewPage() {
         </section>
 
         <section>
-          <SectionHeading eyebrow="05 / VOICE OF THE PLAYER" title="Latest user feedback" detail="Spot recurring sensitivity and headshot issues without digging through another page." icon={Fingerprint} />
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3"><SectionHeading eyebrow="05 / VOICE OF THE PLAYER" title="Latest user feedback" detail="Spot recurring sensitivity and headshot issues without digging through another page." icon={Fingerprint} /><button onClick={() => { void a.refetch(); }} disabled={a.isFetching} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-orange-400/20 bg-orange-400/[.06] px-3 py-2 text-[10px] font-semibold text-orange-200 transition hover:bg-orange-400/[.13] disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${a.isFetching ? "animate-spin" : ""}`} />{a.isFetching ? "Refreshing…" : "Refresh feedback"}</button></div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {feedback.slice(0, 6).map((f) => (
               <div key={f.id as string} className="rounded-2xl border border-white/[.075] bg-[#111113] p-4">
