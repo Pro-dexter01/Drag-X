@@ -54,6 +54,10 @@ function OwnerAccess() {
         try {
           const status = await getStatus({});
           if (active) setOwnerLabel(status.isOwner ? status.label : null);
+          if (active && status.isOwner) {
+            await navigate({ to: "/calibrate", replace: true });
+            return;
+          }
         } catch {
           if (active) setOwnerLabel(null);
         }
@@ -94,11 +98,10 @@ function OwnerAccess() {
       const { error: registerError } = await supabase.auth.registerPasskey();
       if (registerError) throw registerError;
 
-      await supabase.auth.signOut();
-      setSignedIn(false);
-      setOwnerLabel(null);
-      toast.success("Passkey created successfully. Taking you to Premium…");
-      await navigate({ to: "/premium" });
+      setSignedIn(true);
+      setOwnerLabel(status.label ?? "Emrys10");
+      toast.success("Passkey created. Opening your owner calibration…");
+      await navigate({ to: "/calibrate", replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Setup failed. Please try again.");
     } finally {
@@ -141,11 +144,10 @@ function OwnerAccess() {
       }
       const { error } = await supabase.auth.registerPasskey();
       if (error) throw error;
-      await supabase.auth.signOut();
-      setSignedIn(false);
-      setOwnerLabel(null);
-      toast.success("Passkey created successfully. Taking you to Premium…");
-      await navigate({ to: "/premium" });
+      setSignedIn(true);
+      setOwnerLabel(status.label ?? "Emrys10");
+      toast.success("Passkey created. Opening your owner calibration…");
+      await navigate({ to: "/calibrate", replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Passkey registration failed.");
     } finally {
