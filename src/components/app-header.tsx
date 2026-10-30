@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { BadgeCheck, BookOpen, Gauge, LockKeyhole, Menu, MessageCircle, Target, Video, X } from "lucide-react";
+import { BadgeCheck, BookOpen, Gauge, LockKeyhole, Menu, Target, Video, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -72,15 +72,23 @@ export function AppHeader() {
     return <Link key={to} to={to} className={className}><Icon className="h-3.5 w-3.5" />{label}</Link>;
   };
 
-  return <header className="sticky top-3 z-50 mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#090909]/90 px-3 py-2.5 shadow-2xl shadow-black/30 sm:px-4">
+  return <><header className="sticky top-3 z-50 mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#090909]/90 px-3 py-2.5 shadow-2xl shadow-black/30 sm:px-4">
     <Logo />
     <nav className="hidden items-center gap-1 rounded-xl border border-white/[.07] bg-white/[.025] p-1 lg:flex" aria-label="DRAG X navigation">
       {items.map(item => renderItem(item))}
-      <Link to="/whatsapp" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] text-primary/75 transition hover:bg-primary/[.06] hover:text-primary"><MessageCircle className="h-3.5 w-3.5" />WHATSAPP BOT</Link>\n      <Link to="/nexus-v-lab" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 transition hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-3.5 w-3.5" />NEXUS V LAB</Link>
+
+      <Link to="/nexus-v-lab" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 transition hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-3.5 w-3.5" />NEXUS V LAB</Link>
     </nav>
     <div className="flex items-center gap-2">
-      <div className="relative lg:hidden"><button type="button" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(v => !v)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/60 hover:text-white">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU</button>{open && <div className="absolute right-0 top-11 w-60 rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-2xl">{items.map(item => renderItem(item, true))}<Link to="/whatsapp" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-primary/75 hover:bg-primary/[.06] hover:text-primary"><MessageCircle className="h-4 w-4" />WHATSAPP BOT</Link><Link to="/nexus-v-lab" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-4 w-4" />NEXUS V LAB</Link></div>}</div>
-      {username && <div className="flex items-center gap-2"><span className="hidden max-w-[120px] truncate text-xs font-semibold text-white/75 sm:inline">{username}</span>{verifiedMember && <span title="Verified Premium member" aria-label="Verified Premium member" className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[9px] font-bold text-emerald-400"><BadgeCheck className="h-3.5 w-3.5 fill-emerald-400/15" />VERIFIED</span>}<button type="button" onClick={exitSession} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/45 hover:border-primary/30 hover:text-primary">EXIT</button></div>}<LanguageMenu />
+      <div className="lg:hidden"><button type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} onClick={() => setOpen(v => !v)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/60 hover:text-white">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU</button></div> {username && <div className="flex items-center gap-2"><span className="hidden max-w-[120px] truncate text-xs font-semibold text-white/75 sm:inline">{username}</span>{verifiedMember && <span title="Verified Premium member" aria-label="Verified Premium member" className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[9px] font-bold text-emerald-400"><BadgeCheck className="h-3.5 w-3.5 fill-emerald-400/15" />VERIFIED</span>}<button type="button" onClick={exitSession} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/45 hover:border-primary/30 hover:text-primary">EXIT</button></div>}<LanguageMenu />
     </div>
-  </header>;
+  </header>
+    {open && <>
+      <button type="button" aria-label="Close navigation" onClick={() => setOpen(false)} className="fixed inset-0 z-[80] bg-black/65 backdrop-blur-sm lg:hidden" />
+      <nav aria-label="Mobile DRAG X navigation" className="fixed right-3 top-[4.5rem] z-[90] max-h-[calc(100dvh-6rem)] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#090909]/[.98] p-2 shadow-[0_24px_80px_rgba(0,0,0,.75)] backdrop-blur-2xl lg:hidden">
+        {items.map(item => renderItem(item, true))}
+        <Link to="/nexus-v-lab" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-white/55 hover:bg-primary/[.06] hover:text-primary"><Video className="h-4 w-4" />NEXUS V LAB</Link>
+      </nav>
+    </>}
+  </>;
 }

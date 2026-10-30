@@ -730,3 +730,9 @@ body:not(:has(.theme-admin)):not(:has(.flux-premium)) > * {
   .dx-calibration .dx-calibration-workspace .dx-glow-pulse,
   .dx-calibration .dx-calibration-device-section input { transition:none !important; }
 }
+
+
+/* Premium typography and plan labels stay intact on narrow screens. */
+.flux-premium-title { min-width:0; max-width:100%; overflow-wrap:normal; text-wrap:balance; }
+.flux-premium-title span { display:block; white-space:normal; }
+.flux-premium-plan h3 { flex-shrink:0; white-space:nowrap; }

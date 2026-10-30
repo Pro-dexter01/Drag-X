@@ -65,7 +65,7 @@ function PremiumAdminPage() {
       <Panel>
         <h2 className="display text-sm tracking-widest">PENDING PURCHASE REQUESTS</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Confirm a request only after the payment has been verified on WhatsApp. Confirming starts the user's countdown
+          Confirm a request only after the payment has been verified with the payment provider. Confirming starts the user's countdown
           immediately.
         </p>
         <div className="mt-4 space-y-3">

@@ -169,7 +169,7 @@ function AdminOverviewPage() {
               <Metric label="Total calibrations" value={data?.totalCalibrations} note="All recorded calibration runs" icon={Gauge} />
               <Metric label="Unique devices" value={data?.uniqueDevices} note="Distinct device profiles seen" icon={Smartphone} tone="blue" />
               <Metric label="Active Premium" value={data?.activePremium} note="Entitlements currently active" icon={Users} tone="green" />
-              <Metric label="Pending purchases" value={data?.pendingPurchases} note="Awaiting WhatsApp confirmation" icon={WalletCards} tone="muted" />
+              <Metric label="Pending purchases" value={data?.pendingPurchases} note="Awaiting payment verification" icon={WalletCards} tone="muted" />
               <Metric label="Expiring in 24 hours" value={data?.expiringSoon} note="Premium renewals to review" icon={Clock3} tone="blue" />
               <Metric label="Expired Premium" value={data?.expiredPremium} note="Expired access records" icon={ArrowDownRight} tone="muted" />
               <Metric label="User feedback" value={data?.feedbackCount} note="Feedback entries received" icon={Fingerprint} tone="blue" />
