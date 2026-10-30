@@ -23,6 +23,32 @@ function getPlanPaymentLink(value: string, planId: "WEEKLY" | "MONTHLY") {
   return urls[planId === "MONTHLY" ? 1 : 0] ?? urls[0] ?? "";
 }
 
+function buildPlanCheckoutUrl(value: string, planId: "WEEKLY" | "MONTHLY", planLabel: string, duration: string, price: string) {
+  const checkoutUrl = getPlanPaymentLink(value, planId);
+  if (!checkoutUrl) return "";
+  try {
+    const url = new URL(checkoutUrl);
+    const host = url.hostname.toLowerCase();
+    const isWhatsApp = host === "wa.me" || host.endsWith(".wa.me") || host === "whatsapp.com" || host.endsWith(".whatsapp.com");
+    if (!isWhatsApp) return checkoutUrl;
+    const message = [
+      "Hello Admin 👋",
+      "",
+      "I'd like to purchase DRAG X Premium.",
+      "",
+      "Plan: " + planLabel + " (" + duration.toLowerCase() + ")",
+      "Price: " + price,
+      "",
+      "Please send me the payment details.",
+      "",
+      "Thank you."
+    ].join("\n");
+    url.searchParams.set("text", message);
+    return url.toString();
+  } catch {
+    return checkoutUrl;
+  }
+}
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
   const [username, setUsername] = useState("");
@@ -56,7 +82,7 @@ function PremiumPage() {
               <div className={`flex min-w-0 items-center gap-3 ${popular ? "pr-28" : ""}`}><div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary"><Sparkles className="h-4 w-4" /></div><div><p className="text-xs font-bold tracking-[.22em] text-white/45">PREMIUM ACCESS</p><h3 className="mt-1 whitespace-nowrap text-lg font-black tracking-widest">{plan.label}</h3></div></div>
               <div className="flux-plan-price mt-8 flex items-end gap-2"><span className="text-5xl font-black tracking-tight">{price}</span><span className="mb-2 text-xs text-white/40">/ {plan.duration.toLowerCase()}</span></div><div className="my-7 h-px bg-white/10" />
               <ul className="flex-1 space-y-4">{FEATURES.map((feature) => <li key={feature} className="flex items-center gap-3 text-sm text-white/65"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Check className="h-3 w-3" /></span>{feature}</li>)}</ul>
-              <button onClick={() => { const paymentUrl = getPlanPaymentLink(data?.pricing.payment_links ?? "", plan.id); if (!paymentUrl) { toast.error("Add a payment URL in Admin → Payments → Payment Links."); return; } window.open(paymentUrl, "_blank", "noopener,noreferrer"); }} className={`flux-plan-cta mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${popular ? "flux-plan-cta-hot" : "flux-plan-cta-calm"}`}><ExternalLink className="h-4 w-4" /> BUY {plan.label} PREMIUM <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={() => { if (!data) { toast.error("Pricing is still loading. Please try again."); return; } const selectedPrice = formatPrice(data.pricing, plan.field); const checkoutUrl = buildPlanCheckoutUrl(data.pricing.payment_links, plan.id, plan.label, plan.duration, selectedPrice); if (!checkoutUrl) { toast.error("Add a checkout or WhatsApp contact URL in Admin → Payments → Checkout Destination."); return; } window.open(checkoutUrl, "_blank", "noopener,noreferrer"); }} className={`flux-plan-cta mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${popular ? "flux-plan-cta-hot" : "flux-plan-cta-calm"}`}><ExternalLink className="h-4 w-4" /> BUY {plan.label} PREMIUM <ArrowRight className="h-4 w-4" /></button>
             </article>; })}
           </div>
         </section>
