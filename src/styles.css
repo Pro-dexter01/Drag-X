@@ -790,3 +790,103 @@ body:not(:has(.theme-admin)) > * {
 @media(max-width:640px) {
   .flux-premium-plan-featured .flux-plan-price { margin-top:1.25rem; }
 }
+
+
+/* GLOBAL PUBLIC FLUX FIELD — one real shared layer, not competing body pseudo-elements.
+   It sits above page surfaces but below navigation/dialog layers; admin is excluded. */
+body:not(:has(.theme-admin))::before,
+body:not(:has(.theme-admin))::after { content:none !important; display:none !important; }
+.dx-global-flux-field {
+  position:fixed;
+  inset:-12%;
+  z-index:42;
+  overflow:hidden;
+  pointer-events:none;
+  opacity:.72;
+  isolation:isolate;
+  mix-blend-mode:screen;
+}
+.dx-global-flux-fabric {
+  position:absolute;
+  inset:-18%;
+  transform-origin:82% 12%;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='66' viewBox='0 0 76 66'%3E%3Cg fill='none' stroke='%23ff9a45' stroke-width='.9' stroke-opacity='.48'%3E%3Cpath d='M19 1 37 11.5 37 33.5 19 44 1 33.5 1 11.5Z M57 34 75 44.5 75 66.5 57 77 39 66.5 39 44.5Z M57 -32 75 -21.5 75 .5 57 11 39 .5 39 -21.5Z'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='152' height='132' viewBox='0 0 152 132'%3E%3Cg fill='none' stroke='%23ffd0a0' stroke-width='.7' stroke-opacity='.25'%3E%3Cpath d='M38 2 74 23 74 65 38 86 2 65 2 23Z M114 68 150 89 150 131 114 152 78 131 78 89Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 88% 8%,rgba(255,121,0,.16),transparent 42%);
+  background-size:76px 66px,152px 132px,100% 100%;
+  background-position:0 0,34px 18px,center;
+  mask-image:radial-gradient(ellipse at 82% 20%,black 0%,rgba(0,0,0,.86) 42%,transparent 88%);
+  animation:dx-global-fabric-drift 19s ease-in-out infinite,dx-global-fabric-breathe 8s ease-in-out infinite;
+  will-change:transform,background-position,opacity;
+}
+.dx-global-flux-fabric::before {
+  content:"";
+  position:absolute;
+  inset:-20%;
+  background:linear-gradient(112deg,transparent 28%,rgba(255,137,45,.025) 38%,rgba(255,207,161,.23) 45%,rgba(255,121,0,.08) 49%,transparent 59%);
+  filter:blur(8px);
+  animation:dx-global-fabric-glide 12s cubic-bezier(.45,0,.35,1) infinite;
+}
+.dx-global-flux-glint {
+  position:absolute;
+  width:min(70vw,820px);
+  aspect-ratio:1;
+  right:-25%;
+  top:-42%;
+  border-radius:50%;
+  background:repeating-radial-gradient(circle,transparent 0 27px,rgba(255,133,25,.12) 28px 29px,transparent 30px 48px);
+  mask-image:radial-gradient(circle,black 0%,transparent 70%);
+  animation:dx-global-glint-turn 95s linear infinite,dx-global-fabric-breathe 9s ease-in-out infinite;
+}
+@keyframes dx-global-fabric-drift {
+  0%,100% { transform:perspective(1300px) rotateX(8deg) rotateY(-7deg) rotateZ(-2deg) translate3d(1%,-1%,0) scale(1.06); background-position:0 0,34px 18px,center; }
+  25% { transform:perspective(1300px) rotateX(13deg) rotateY(4deg) rotateZ(1deg) translate3d(-1%,.5%,0) scale(1.1); background-position:42px 24px,4px 34px,center; }
+  50% { transform:perspective(1300px) rotateX(4deg) rotateY(10deg) rotateZ(3deg) translate3d(-1.5%,1%,0) scale(1.08); background-position:84px 48px,-26px 50px,center; }
+  75% { transform:perspective(1300px) rotateX(12deg) rotateY(-2deg) rotateZ(-1deg) translate3d(0,-1%,0) scale(1.11); background-position:126px 24px,4px 34px,center; }
+}
+@keyframes dx-global-fabric-breathe { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+@keyframes dx-global-fabric-glide { 0% { transform:translate3d(110%,-8%,0) rotate(16deg); opacity:0; } 20%,72% { opacity:.8; } 100% { transform:translate3d(-120%,8%,0) rotate(16deg); opacity:0; } }
+@keyframes dx-global-glint-turn { to { transform:rotate(360deg); } }
+body:has(.theme-admin) .dx-global-flux-field { display:none !important; }
+@media(max-width:640px) {
+  .dx-global-flux-field { opacity:.58; }
+  .dx-global-flux-fabric { inset:-8%; background-size:58px 50px,116px 100px,100% 100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .dx-global-flux-fabric,.dx-global-flux-fabric::before,.dx-global-flux-glint { animation:none !important; }
+}
+
+/* Premium plan card: isolate the recommendation chip from the heading and price. */
+.flux-premium-plan-featured > .flux-plan-badge-row {
+  display:flex !important;
+  position:relative !important;
+  width:100% !important;
+  min-height:0 !important;
+  justify-content:flex-start !important;
+  align-items:center !important;
+  margin:0 0 22px !important;
+}
+.flux-premium-plan-featured .flux-plan-ribbon {
+  display:inline-flex !important;
+  position:relative !important;
+  inset:auto !important;
+  flex:0 0 auto !important;
+  width:fit-content !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  padding:7px 12px !important;
+  margin:0 !important;
+  white-space:nowrap !important;
+  line-height:1 !important;
+  font-size:9px !important;
+  border-radius:999px !important;
+}
+.flux-premium-plan-featured .flux-plan-heading { display:flex !important; align-items:center !important; gap:12px !important; min-width:0 !important; }
+.flux-premium-plan-featured .flux-plan-heading-copy { min-width:0 !important; }
+.flux-premium-plan-featured .flux-plan-price { margin-top:38px !important; gap:10px !important; align-items:baseline !important; flex-wrap:wrap !important; }
+.flux-premium-plan-featured .flux-plan-price > span:first-child { font-size:clamp(2.7rem,7vw,4.1rem) !important; line-height:1 !important; }
+@media(max-width:640px) {
+  .flux-premium-plan-featured > .flux-plan-badge-row { margin-bottom:18px !important; }
+  .flux-premium-plan-featured .flux-plan-price { margin-top:30px !important; }
+}
