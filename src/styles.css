@@ -453,3 +453,69 @@ body:not(:has(.theme-admin))::before {
  .flux-premium-nanofield > .flux-premium-silk-sheet,
  .flux-premium-nanofield > .flux-premium-silk-sheet::after { animation:none !important; }
 }
+
+
+/* Shared Premium silk atmosphere across every public page; Premium keeps its own dedicated layer and admin stays untouched. */
+@keyframes flux-global-silk-fold {
+  0%,100% { transform:perspective(1200px) rotateX(2deg) rotateY(-4deg) skewY(-1.5deg) translate3d(1%,-.5%,0) scale(1.06); background-position:0 0,115% 0,center; }
+  25% { transform:perspective(1200px) rotateX(-3deg) rotateY(3deg) skewY(1.5deg) translate3d(-.8%,1%,0) scale(1.09); background-position:36px 20px,55% 0,center; }
+  50% { transform:perspective(1200px) rotateX(4deg) rotateY(5deg) skewY(-2deg) translate3d(-1.5%,0,0) scale(1.07); background-position:72px 40px,-5% 0,center; }
+  75% { transform:perspective(1200px) rotateX(-2deg) rotateY(-3deg) skewY(2deg) translate3d(0,-1%,0) scale(1.1); background-position:108px 20px,55% 0,center; }
+}
+@keyframes flux-global-silk-glint {
+  0% { transform:translate3d(115%,-8%,0) rotate(17deg); opacity:0; }
+  20%,75% { opacity:.24; }
+  100% { transform:translate3d(-125%,8%,0) rotate(17deg); opacity:0; }
+}
+body:not(:has(.theme-admin)):not(:has(.flux-premium)) {
+  position:relative;
+  isolation:isolate;
+}
+body:not(:has(.theme-admin)):not(:has(.flux-premium))::after {
+  content:"";
+  position:fixed;
+  inset:-12%;
+  z-index:0;
+  display:block;
+  pointer-events:none;
+  opacity:.42;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='62' viewBox='0 0 72 62'%3E%3Cg fill='none' stroke='%23ff9e50' stroke-width='.7' stroke-opacity='.2'%3E%3Cpath d='M18 1 35 10.5 35 29.5 18 39 1 29.5 1 10.5Z M54 32 71 41.5 71 60.5 54 70 37 60.5 37 41.5Z M54 -30 71 -20.5 71 -1.5 54 8 37 -1.5 37 -20.5Z'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(115deg,transparent 15%,rgba(255,151,71,.018) 29%,rgba(255,211,168,.105) 43%,rgba(255,121,0,.025) 51%,transparent 67%),
+    radial-gradient(ellipse at 82% 12%,rgba(255,121,0,.085),transparent 42%);
+  background-size:72px 62px,220% 100%,100% 100%;
+  background-repeat:repeat,no-repeat,no-repeat;
+  background-position:0 0,115% 0,center;
+  transform-origin:100% 0%;
+  animation:flux-global-silk-fold 22s ease-in-out infinite,flux-silk-light 9s ease-in-out infinite;
+  will-change:transform,background-position,opacity;
+}
+body:not(:has(.theme-admin)):not(:has(.flux-premium))::before {
+  content:"";
+  position:fixed;
+  z-index:0;
+  top:-22%;
+  right:-24%;
+  width:min(72vw,900px);
+  height:min(72vw,900px);
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(ellipse,rgba(255,121,0,.075),transparent 68%);
+  filter:blur(55px);
+  animation:flux-breathe 13s ease-in-out infinite;
+}
+body:not(:has(.theme-admin)):not(:has(.flux-premium)) > * {
+  position:relative;
+  z-index:1;
+}
+@media(max-width:640px) {
+  body:not(:has(.theme-admin)):not(:has(.flux-premium))::after {
+    inset:-6%;
+    opacity:.32;
+    background-size:54px 47px,220% 100%,100% 100%;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body:not(:has(.theme-admin)):not(:has(.flux-premium))::after,
+  body:not(:has(.theme-admin)):not(:has(.flux-premium))::before { animation:none !important; }
+}
