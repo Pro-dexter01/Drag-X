@@ -519,3 +519,214 @@ body:not(:has(.theme-admin)):not(:has(.flux-premium)) > * {
   body:not(:has(.theme-admin)):not(:has(.flux-premium))::after,
   body:not(:has(.theme-admin)):not(:has(.flux-premium))::before { animation:none !important; }
 }
+
+
+/* CALIBRATION FLUX STUDIO — unified entry, setup, analysis and results system */
+.dx-calibration {
+  min-height:100vh;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 82% 4%,rgba(255,128,35,.11),transparent 32%),
+    radial-gradient(ellipse at 8% 58%,rgba(255,107,0,.045),transparent 30%),
+    linear-gradient(155deg,#090909 0%,#050505 52%,#0b0806 100%) !important;
+}
+.dx-calibration > main {
+  width:min(100% - 32px,1160px);
+  padding-top:clamp(26px,5vw,58px);
+  padding-bottom:clamp(52px,8vw,92px);
+}
+.dx-calibration > main > .panel {
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(255,161,91,.18) !important;
+  border-radius:30px !important;
+  background:linear-gradient(145deg,rgba(24,23,22,.88),rgba(7,7,7,.94)) !important;
+  box-shadow:0 30px 100px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.065),0 0 65px rgba(255,121,0,.045) !important;
+  backdrop-filter:blur(26px) saturate(140%);
+  animation:flux-calibration-enter .7s cubic-bezier(.16,1,.3,1) both;
+}
+.dx-calibration > main > .panel::before,
+.dx-calibration .dx-calibration-workspace > .panel::before,
+.dx-calibration .dx-calibration-card::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(125deg,rgba(255,255,255,.055),transparent 24%,transparent 70%,rgba(255,130,35,.045));
+  opacity:.8;
+}
+.dx-calibration .dx-calibration-intro {
+  padding:0 2px 27px !important;
+  margin-bottom:25px !important;
+  border-color:rgba(255,255,255,.09) !important;
+}
+.dx-calibration .dx-calibration-intro::after {
+  width:clamp(110px,22vw,230px) !important;
+  height:2px !important;
+  background:linear-gradient(90deg,#ff7900,rgba(255,177,105,.38),transparent) !important;
+  box-shadow:0 0 18px rgba(255,121,0,.26);
+}
+.dx-calibration .dx-calibration-intro > p:first-child {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 12px;
+  border:1px solid rgba(255,145,63,.2);
+  border-radius:999px;
+  background:rgba(255,121,0,.055);
+}
+.dx-calibration .dx-calibration-intro h2 {
+  max-width:780px;
+  font-size:clamp(2.35rem,7vw,5.1rem) !important;
+  font-weight:650 !important;
+  letter-spacing:-.075em !important;
+  line-height:.98 !important;
+  background:linear-gradient(105deg,#fff 12%,#f6e5d7 48%,#ff9b43 88%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent !important;
+}
+.dx-calibration .dx-calibration-intro > p:last-child {
+  max-width:620px;
+  font-size:clamp(13px,1.4vw,15px);
+  line-height:1.8;
+  color:rgba(245,235,226,.52);
+}
+.dx-calibration .dx-calibration-workspace > .panel {
+  border:1px solid rgba(255,156,83,.18) !important;
+  border-radius:30px !important;
+  background:linear-gradient(145deg,rgba(23,22,21,.91),rgba(5,5,5,.96)) !important;
+  box-shadow:0 32px 100px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.055),0 0 70px rgba(255,121,0,.055) !important;
+  backdrop-filter:blur(28px) saturate(140%);
+}
+.dx-calibration .dx-calibration-workspace > .panel > div:first-child {
+  padding:clamp(20px,4vw,34px) !important;
+  background:linear-gradient(110deg,rgba(255,121,0,.075),rgba(255,255,255,.018) 54%,transparent) !important;
+  border-color:rgba(255,255,255,.085) !important;
+}
+.dx-calibration .dx-calibration-workspace > .panel > div:first-child h1 {
+  font-size:clamp(1.6rem,4vw,2.35rem) !important;
+  letter-spacing:-.045em !important;
+}
+.dx-calibration .dx-calibration-device-section {
+  position:relative;
+  gap:16px 20px !important;
+  padding:clamp(16px,3vw,25px) !important;
+  border:1px solid rgba(255,156,83,.16) !important;
+  border-radius:23px !important;
+  background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012)) !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.045),0 15px 45px rgba(0,0,0,.13) !important;
+}
+.dx-calibration .dx-calibration-device-section input {
+  min-height:50px;
+  padding-inline:15px;
+  border:1px solid rgba(255,255,255,.105) !important;
+  border-radius:14px !important;
+  background:rgba(0,0,0,.48) !important;
+  transition:border-color .25s,box-shadow .25s,background .25s;
+}
+.dx-calibration .dx-calibration-device-section input:focus {
+  border-color:rgba(255,145,62,.7) !important;
+  background:rgba(255,121,0,.035) !important;
+  box-shadow:0 0 0 3px rgba(255,121,0,.075),0 0 28px rgba(255,121,0,.08) !important;
+  outline:none;
+}
+.dx-calibration .dx-calibration-device-section button,
+.dx-calibration .dx-calibration-workspace a[href="/drag-test"] {
+  min-height:48px;
+  border-radius:14px !important;
+  transition:transform .28s cubic-bezier(.16,1,.3,1),border-color .28s,background .28s,box-shadow .28s;
+}
+.dx-calibration .dx-calibration-device-section button:hover,
+.dx-calibration .dx-calibration-workspace a[href="/drag-test"]:hover {
+  transform:translateY(-2px);
+  border-color:rgba(255,155,75,.55);
+  box-shadow:0 10px 28px rgba(255,121,0,.09);
+}
+.dx-calibration .dx-calibration-workspace .dx-glow-pulse {
+  position:relative;
+  min-height:58px;
+  overflow:hidden;
+  border-radius:16px !important;
+  background:linear-gradient(105deg,#ff7900 0%,#ff9c43 52%,#ffd0a0 100%) !important;
+  color:#130a03 !important;
+  font-weight:950;
+  letter-spacing:.18em;
+  box-shadow:0 12px 38px rgba(255,121,0,.19),inset 0 1px rgba(255,255,255,.35) !important;
+  transition:transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s,filter .3s;
+}
+.dx-calibration .dx-calibration-workspace .dx-glow-pulse::after {
+  content:"";
+  position:absolute;
+  inset:-40% auto -40% -35%;
+  width:28%;
+  transform:skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);
+  animation:flux-calibration-cta-glint 5.5s ease-in-out infinite;
+}
+.dx-calibration .dx-calibration-workspace .dx-glow-pulse:hover {
+  transform:translateY(-3px);
+  filter:brightness(1.06);
+  box-shadow:0 18px 48px rgba(255,121,0,.27),inset 0 1px rgba(255,255,255,.4) !important;
+}
+.dx-calibration .panel .rounded-xl,
+.dx-calibration .panel .rounded-2xl {
+  transition:border-color .28s,background .28s,transform .28s;
+}
+.dx-calibration .dx-calibration-card {
+  border:1px solid rgba(255,156,83,.2) !important;
+  border-radius:30px !important;
+  background:linear-gradient(145deg,rgba(24,22,20,.94),rgba(5,5,5,.97)) !important;
+  box-shadow:0 30px 100px rgba(0,0,0,.48),0 0 70px rgba(255,121,0,.06) !important;
+}
+.dx-calibration .dx-calibration-card > div:first-child {
+  padding-top:clamp(36px,6vw,60px) !important;
+  padding-bottom:clamp(32px,5vw,52px) !important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(255,121,0,.12),transparent 58%);
+}
+.dx-calibration .dx-orb-wrap { filter:drop-shadow(0 0 25px rgba(255,121,0,.18)); }
+.dx-calibration .dx-orbit { background:#ff9a3d !important; box-shadow:0 0 20px rgba(255,145,55,.9) !important; }
+.dx-calibration .dx-progress { background:linear-gradient(90deg,#ff7900,#ffd0a0) !important; box-shadow:0 0 22px rgba(255,121,0,.4) !important; }
+.dx-calibration .dx-result-pop {
+  border-color:rgba(255,151,77,.22) !important;
+  background:linear-gradient(145deg,rgba(255,121,0,.09),rgba(255,255,255,.018)) !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.04);
+}
+.dx-calibration .dx-result-pop p:last-child { font-size:clamp(2rem,5vw,3rem); }
+.dx-calibration .dx-calibration-card + section,
+.dx-calibration main > div > .panel + .panel {
+  border-radius:24px !important;
+}
+.dx-calibration main a,
+.dx-calibration main button { -webkit-tap-highlight-color:transparent; }
+@keyframes flux-calibration-enter {
+  from { opacity:0; transform:translateY(18px) scale(.985); filter:blur(7px); }
+  to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+}
+@keyframes flux-calibration-cta-glint {
+  0%,55% { left:-35%; opacity:0; }
+  65% { opacity:.85; }
+  100% { left:125%; opacity:0; }
+}
+@media(max-width:640px) {
+  .dx-calibration > main { width:calc(100% - 20px); padding-top:22px; }
+  .dx-calibration .dx-calibration-intro { padding-bottom:20px !important; margin-bottom:18px !important; }
+  .dx-calibration .dx-calibration-intro h2 { font-size:clamp(2.25rem,12vw,3.4rem) !important; }
+  .dx-calibration .dx-calibration-workspace > .panel,
+  .dx-calibration .dx-calibration-card,
+  .dx-calibration > main > .panel { border-radius:22px !important; }
+  .dx-calibration .dx-calibration-workspace > .panel > div:first-child { padding:20px !important; }
+  .dx-calibration .dx-calibration-device-section { grid-template-columns:minmax(0,1fr) !important; gap:13px !important; padding:15px !important; }
+  .dx-calibration .dx-calibration-device-section > * { grid-column:1/-1 !important; }
+  .dx-calibration .dx-calibration-device-section button { margin-top:0 !important; }
+  .dx-calibration .dx-calibration-workspace .dx-glow-pulse { min-height:56px; font-size:11px !important; letter-spacing:.13em !important; }
+  .dx-calibration .dx-calibration-card > div:first-child { padding:32px 16px !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .dx-calibration > main > .panel,
+  .dx-calibration .dx-calibration-workspace .dx-glow-pulse::after { animation:none !important; }
+  .dx-calibration .dx-calibration-device-section button,
+  .dx-calibration .dx-calibration-workspace .dx-glow-pulse,
+  .dx-calibration .dx-calibration-device-section input { transition:none !important; }
+}
