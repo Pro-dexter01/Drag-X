@@ -80,9 +80,27 @@ export function applyFreeFireIntelligence(base:Sensitivity,c:FreeFireCalibration
     out.red_dot=Math.max(out.red_dot,out.scope_2x+2);
     out.general=Math.max(out.general,out.red_dot+2);
   }
-  // Re-apply the canonical refresh band after Free Fire intelligence so hardware/drag
-  // multipliers can tune the curve without lowering General below the refresh target.
-  return applyRefreshControlCurve(out,c.refreshHz);
+  // Re-apply the canonical refresh band first, then layer the small method-specific
+  // correction on top. This keeps the drag selector meaningful for General as well.
+  const refreshed=applyRefreshControlCurve(out,c.refreshHz);
+  const tuned:Sensitivity={
+    general:slider(refreshed.general*method.general),
+    red_dot:slider(refreshed.red_dot*method.redDot),
+    scope_2x:slider(refreshed.scope_2x*method.scopes),
+    scope_4x:slider(refreshed.scope_4x*method.scopes),
+    sniper:refreshed.sniper,
+    free_look:refreshed.free_look,
+  };
+  tuned.red_dot=Math.min(tuned.red_dot,tuned.general-2);
+  tuned.scope_2x=Math.min(tuned.scope_2x,tuned.red_dot-2);
+  tuned.scope_4x=Math.min(tuned.scope_4x,tuned.scope_2x-2);
+  if(tuned.scope_4x<1){
+    tuned.scope_4x=1;
+    tuned.scope_2x=Math.max(tuned.scope_2x,3);
+    tuned.red_dot=Math.max(tuned.red_dot,tuned.scope_2x+2);
+    tuned.general=Math.max(tuned.general,tuned.red_dot+2);
+  }
+  return tuned;
 }
 
 export function freeFireIntelligenceReason(c:FreeFireCalibrationContext){
