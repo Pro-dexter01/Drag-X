@@ -802,7 +802,7 @@ body:not(:has(.theme-admin))::after { content:none !important; display:none !imp
   z-index:42;
   overflow:hidden;
   pointer-events:none;
-  opacity:.72;
+  opacity:.5;
   isolation:isolate;
   mix-blend-mode:screen;
 }
@@ -850,7 +850,7 @@ body:not(:has(.theme-admin))::after { content:none !important; display:none !imp
 @keyframes dx-global-glint-turn { to { transform:rotate(360deg); } }
 body:has(.theme-admin) .dx-global-flux-field { display:none !important; }
 @media(max-width:640px) {
-  .dx-global-flux-field { opacity:.58; }
+  .dx-global-flux-field { opacity:.5; }
   .dx-global-flux-fabric { inset:-8%; background-size:58px 50px,116px 100px,100% 100%; }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -893,3 +893,9 @@ body:has(.theme-admin) .dx-global-flux-field { display:none !important; }
 
 /* Keep the shared overlay above the app root stacking context on public routes. */
 body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important; z-index:42 !important; }
+
+/* Keep NEXUS V LAB's existing animation strength unchanged while softening the other public pages. */
+body:has(.nx-shell-glow) > .dx-global-flux-field { opacity:.72; }
+@media(max-width:640px) {
+  body:has(.nx-shell-glow) > .dx-global-flux-field { opacity:.58; }
+}
