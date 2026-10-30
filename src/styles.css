@@ -736,3 +736,57 @@ body:not(:has(.theme-admin)):not(:has(.flux-premium)) > * {
 .flux-premium-title { min-width:0; max-width:100%; overflow-wrap:normal; text-wrap:balance; }
 .flux-premium-title span { display:block; white-space:normal; }
 .flux-premium-plan h3 { flex-shrink:0; white-space:nowrap; }
+
+
+/* DRAG X public-page FLUX mesh: keep the animated hex silk above page surfaces.
+   Admin remains excluded by the theme-admin guard. */
+body:not(:has(.theme-admin)) {
+  isolation:isolate;
+}
+body:not(:has(.theme-admin))::after {
+  content:"";
+  position:fixed;
+  inset:-10%;
+  z-index:6 !important;
+  display:block;
+  pointer-events:none;
+  opacity:.27;
+  mix-blend-mode:screen;
+  transform-origin:100% 0%;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='62' viewBox='0 0 72 62'%3E%3Cg fill='none' stroke='%23ff9e50' stroke-width='.8' stroke-opacity='.52'%3E%3Cpath d='M18 1 35 10.5 35 29.5 18 39 1 29.5 1 10.5Z M54 32 71 41.5 71 60.5 54 70 37 60.5 37 41.5Z M54 -30 71 -20.5 71 -1.5 54 8 37 -1.5 37 -20.5Z'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(112deg,transparent 12%,rgba(255,132,35,.025) 28%,rgba(255,207,165,.16) 43%,rgba(255,121,0,.045) 51%,transparent 68%),
+    radial-gradient(ellipse at 100% 0%,rgba(255,121,0,.13),transparent 48%);
+  background-size:72px 62px,220% 100%,100% 100%;
+  background-repeat:repeat,no-repeat,no-repeat;
+  background-position:0 0,115% 0,center;
+  animation:flux-global-silk-fold 22s ease-in-out infinite,flux-silk-light 9s ease-in-out infinite,flux-hex-current 6s ease-in-out infinite;
+  will-change:transform,background-position,opacity;
+}
+body:not(:has(.theme-admin)) > * {
+  position:relative;
+  z-index:1;
+}
+@media(max-width:640px) {
+  body:not(:has(.theme-admin))::after {
+    inset:-6%;
+    opacity:.22;
+    background-size:54px 47px,220% 100%,100% 100%;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body:not(:has(.theme-admin))::after { animation:none !important; }
+}
+
+/* Keep the Premium plan marker in its own row, never over the plan title. */
+.flux-plan-ribbon {
+  position:static !important;
+  width:max-content !important;
+  max-width:100%;
+  white-space:nowrap;
+  line-height:1;
+}
+.flux-premium-plan-featured .flux-plan-price { margin-top:1.65rem; }
+@media(max-width:640px) {
+  .flux-premium-plan-featured .flux-plan-price { margin-top:1.25rem; }
+}
