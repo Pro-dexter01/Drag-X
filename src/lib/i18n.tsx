@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { Globe, Check } from "lucide-react";
+import { localizePublicDom } from "@/lib/public-localizer";
 
 export const LANGUAGES = [
   { code: "en", label: "English", short: "EN" },
@@ -495,6 +496,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       applyDocumentLang(detected);
     }
   }, []);
+
+  useEffect(() => localizePublicDom(lang), [lang]);
 
   const setLang = useCallback((l: LangCode) => {
     setLangState(l);
