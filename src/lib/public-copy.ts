@@ -76,7 +76,7 @@ hi:{
 }
 };
 
-export function publicText(lang: LangCode, key: string): string { return (lang === "en" ? PUBLIC_EN[key] : PUBLIC_TRANSLATIONS[lang]?.[key]) ?? PUBLIC_EN[key] ?? key; }
+
 
 
 const EXTRA_EN: Dict = {
