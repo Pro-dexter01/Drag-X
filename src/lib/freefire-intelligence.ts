@@ -7,6 +7,7 @@ export type FreeFireCalibrationContext = {
   drs: number;
   axManagerPluginsInstalled: boolean;
   dragProfile: TouchProfile | null;
+  dragMethod: "HALF_MOON"|"MOON"|"CHEST_LEVEL"|"LEG_LEVEL"|"DIAGONAL"|"STRAIGHT";
 };
 
 const clamp = (n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
@@ -45,13 +46,26 @@ function dragFactor(p:TouchProfile|null){
   return clamp(1 + behavior + touchCorrection,1,1.09);
 }
 
+function dragMethodFactors(method:FreeFireCalibrationContext["dragMethod"]){
+  // Drag names describe the player's chosen physical swipe pattern, not a game-side aim mode.
+  // Keep corrections deliberately small because Free Fire exposes no separate horizontal/vertical drag sliders.
+  switch(method){
+    case "HALF_MOON": return {general:1.018,redDot:1.016,scopes:1.006};
+    case "MOON": return {general:1.014,redDot:1.012,scopes:1.004};
+    case "CHEST_LEVEL": return {general:1.008,redDot:1.008,scopes:1.002};
+    case "LEG_LEVEL": return {general:1.018,redDot:1.016,scopes:1.004};
+    case "DIAGONAL": return {general:1.012,redDot:1.014,scopes:1.006};
+    case "STRAIGHT": default: return {general:1,redDot:1,scopes:1};
+  }
+}
 export function applyFreeFireIntelligence(base:Sensitivity,c:FreeFireCalibrationContext){
+  const method=dragMethodFactors(c.dragMethod);
   const factor = clamp(hardwareFactor(c)*refreshFactor(c.refreshHz)*dragFactor(c.dragProfile)*(c.axManagerPluginsInstalled ? 1.01 : 1),.96,1.28);
   const out:Sensitivity={
-    general:slider(base.general*factor),
-    red_dot:slider(base.red_dot*factor),
-    scope_2x:slider(base.scope_2x*factor),
-    scope_4x:slider(base.scope_4x*factor),
+    general:slider(base.general*factor*method.general),
+    red_dot:slider(base.red_dot*factor*method.redDot),
+    scope_2x:slider(base.scope_2x*factor*method.scopes),
+    scope_4x:slider(base.scope_4x*factor*method.scopes),
     sniper:slider(base.sniper*clamp(factor,.98,1.16)),
     free_look:slider(base.free_look*clamp(factor,.98,1.14)),
   };
@@ -77,7 +91,7 @@ export function freeFireIntelligenceReason(c:FreeFireCalibrationContext){
   return [
     `Free Fire model: hardware/input response is weighted above refresh rate; refresh is a controlled secondary signal (${refresh} Hz).`,
     `Device response: ${c.drs}/100; RAM: ${c.ramGb??"unknown"} GB; touch sampling: ${c.touchSamplingHz??"unknown"} Hz.`,
-    `Drag Test is treated as a motor/interaction profile, not a direct pixel-to-sensitivity conversion.`,
+    `Selected drag method: ${c.dragMethod.replaceAll("_"," ").toLowerCase()}; method-aware tuning uses a conservative 0–1.8% lift on General/Red Dot and a smaller scope adjustment.`,
     `${plugin}; plugin knowledge includes touch/input-latency, refresh pacing and performance concepts from the uploaded AX Manager-compatible sources.`,
   ];
 }
