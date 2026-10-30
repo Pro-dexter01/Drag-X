@@ -130,7 +130,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    if(bridge.rawSignals.thermal_status)result.reasons.push(`Thermal state reported by Android: ${bridge.rawSignals.thermal_status}.`);
    if(bridge.rawSignals.thermal_headroom!==null)result.reasons.push(`Thermal headroom reported by Android: ${bridge.rawSignals.thermal_headroom}.`);
  }
- result.reasons.push(`Selected drag method: ${input.dragMethod.replaceAll("_"," ").toLowerCase()}; a conservative method-specific sensitivity adjustment was applied.`);
+ result.reasons.push(`Selected drag method: ${input.dragMethod.replace(/_/g," ").toLowerCase()}; a conservative method-specific sensitivity adjustment was applied.`);
  if(resolved.apiError&&!bridge)result.reasons.push(resolved.apiError);
  const{data:row,error}=await db.from("calibrations").insert({user_id:isOwner ? input.ownerUserId : null,username:input.username.trim() || null,access_key_id:accessRow?.id ?? null,device_query:input.device,normalized_key:resolved.key,device_id:effectiveDeviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
  if(effectiveDeviceId){const{data:d}=await db.from("devices").select("calibration_count").eq("id",effectiveDeviceId).maybeSingle();await db.from("devices").update({calibration_count:Number(d?.calibration_count??0)+1}).eq("id",effectiveDeviceId);}

@@ -91,7 +91,7 @@ export function freeFireIntelligenceReason(c:FreeFireCalibrationContext){
   return [
     `Free Fire model: hardware/input response is weighted above refresh rate; refresh is a controlled secondary signal (${refresh} Hz).`,
     `Device response: ${c.drs}/100; RAM: ${c.ramGb??"unknown"} GB; touch sampling: ${c.touchSamplingHz??"unknown"} Hz.`,
-    `Selected drag method: ${c.dragMethod.replaceAll("_"," ").toLowerCase()}; method-aware tuning uses a conservative 0–1.8% lift on General/Red Dot and a smaller scope adjustment.`,
+    `Selected drag method: ${c.dragMethod.replace(/_/g," ").toLowerCase()}; method-aware tuning uses a conservative 0–1.8% lift on General/Red Dot and a smaller scope adjustment.`,
     `${plugin}; plugin knowledge includes touch/input-latency, refresh pacing and performance concepts from the uploaded AX Manager-compatible sources.`,
   ];
 }
