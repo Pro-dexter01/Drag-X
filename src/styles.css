@@ -996,3 +996,26 @@ body:has(.nx-shell-glow) > .dx-global-flux-field { opacity:.72; }
 @media(prefers-reduced-motion:reduce) {
  .flux-calibration-v2 .cal-v2-card,.flux-calibration-v2 .cal-v2-drag-card,.flux-calibration-v2 .cal-v2-live-dot { animation:none !important; }
 }
+
+/* FLUX drag-method selector */
+.flux-calibration-v2 .cal-v2-method-card { grid-column:1/-1;display:block;padding:clamp(19px,3vw,27px); }
+.flux-calibration-v2 .cal-v2-method-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px; }
+.flux-calibration-v2 .cal-v2-method-heading h3 { margin-top:8px;color:#302b26;font-size:clamp(20px,2.2vw,25px);font-weight:780;letter-spacing:-.045em; }
+.flux-calibration-v2 .cal-v2-method-heading p { max-width:610px;margin-top:6px;color:#847a70;font-size:11px;line-height:1.7; }
+.flux-calibration-v2 .cal-v2-method-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px; }
+.flux-calibration-v2 .cal-v2-method-option { position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:88px;padding:13px;border:1px solid #e1d8ce;border-radius:15px;background:rgba(255,253,250,.84);text-align:left;transition:transform .22s,border-color .22s,background .22s,box-shadow .22s; }
+.flux-calibration-v2 .cal-v2-method-option:hover { transform:translateY(-2px);border-color:#e8ad86;background:#fff9f3; }
+.flux-calibration-v2 .cal-v2-method-option.is-selected { border-color:#e78343;background:linear-gradient(125deg,#fff0e4,#fffaf5);box-shadow:0 8px 24px rgba(201,104,44,.11),inset 0 0 0 1px rgba(231,131,67,.17); }
+.flux-calibration-v2 .cal-v2-method-glyph { display:grid;place-items:center;width:39px;height:39px;flex:0 0 auto;border-radius:12px;background:#f4eee7;color:#bd622b;font-size:23px;font-weight:700; }
+.flux-calibration-v2 .cal-v2-method-option.is-selected .cal-v2-method-glyph { background:#f9ddc9;color:#b9541b; }
+.flux-calibration-v2 .cal-v2-method-text { display:block;min-width:0; }
+.flux-calibration-v2 .cal-v2-method-text b { display:block;color:#403830;font-size:11px;font-weight:850; }
+.flux-calibration-v2 .cal-v2-method-text small { display:block;margin-top:5px;color:#91867b;font-size:9px;line-height:1.45; }
+.flux-calibration-v2 .cal-v2-method-check { display:grid;place-items:center;width:18px;height:18px;flex:0 0 auto;margin-left:auto;border:1px solid #ded4c9;border-radius:50%;color:#fff;font-size:10px; }
+.flux-calibration-v2 .cal-v2-method-option.is-selected .cal-v2-method-check { border-color:#df762f;background:#df762f; }
+.flux-calibration-v2 .cal-v2-method-footnote { display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #e9e0d7; }
+.flux-calibration-v2 .cal-v2-method-footnote span { color:#a28f7e;font-size:8px;font-weight:900;letter-spacing:.14em; }
+.flux-calibration-v2 .cal-v2-method-footnote b { color:#b85b22;font-size:9px;font-weight:900;letter-spacing:.08em; }
+.flux-calibration-v2 .cal-v2-method-footnote small { color:#9a9086;font-size:9px; }
+@media(max-width:760px) { .flux-calibration-v2 .cal-v2-method-card { grid-column:auto; } .flux-calibration-v2 .cal-v2-method-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:480px) { .flux-calibration-v2 .cal-v2-method-grid { grid-template-columns:1fr; } .flux-calibration-v2 .cal-v2-method-option { min-height:74px; } }

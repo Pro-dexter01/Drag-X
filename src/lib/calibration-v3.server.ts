@@ -52,7 +52,7 @@ async function consumeBridge(db:any, token:string, accessKeyId:string, sessionTo
   return row.normalized_profile as NormalizedDeviceBridge;
 }
 
-export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:TouchProfile|null;axManagerPluginsInstalled:boolean;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string;ownerUserId?:string|null}){
+export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"IPHONE";ramGb:number|null;refreshHz:number|null;smallestWidth:number|null;dpi:number|null;nativeResolutionWidth:number|null;nativeResolutionHeight:number|null;resolutionWidth:number|null;resolutionHeight:number|null;fpsMode:"NORMAL"|"ENHANCED"|"HIGH"|null;aimPrecision:"DEFAULT"|"PRECISE ON SCOPE"|"FULL CONTROL"|null;dragProfile:TouchProfile|null;dragMethod:"HALF_MOON"|"MOON"|"CHEST_LEVEL"|"LEG_LEVEL"|"DIAGONAL"|"STRAIGHT";axManagerPluginsInstalled:boolean;accessKey:string;sessionToken:string;bridgeToken:string|null;username:string;ownerUserId?:string|null}){
  const db=await getAdminClient();
  const { data: ownerEntitlement, error: ownerLookupError } = input.ownerUserId
    ? await db.from("owner_entitlements").select("status").eq("user_id", input.ownerUserId).maybeSingle()
@@ -118,7 +118,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    gfxProfile,
    touchProfile:input.dragProfile
  });
- const ffContext={refreshHz:effectiveRefresh,ramGb:effectiveRam,touchSamplingHz:(bp?.touch_sampling_hz??resolved.profile.touch_sampling_hz??null),drs:result.drs,axManagerPluginsInstalled:input.axManagerPluginsInstalled,dragProfile:input.dragProfile};
+ const ffContext={refreshHz:effectiveRefresh,ramGb:effectiveRam,touchSamplingHz:(bp?.touch_sampling_hz??resolved.profile.touch_sampling_hz??null),drs:result.drs,axManagerPluginsInstalled:input.axManagerPluginsInstalled,dragProfile:input.dragProfile,dragMethod:input.dragMethod};
  result.sensitivity=applyFreeFireIntelligence(result.sensitivity,ffContext);
  result.reasons.push(...freeFireIntelligenceReason(ffContext));
  if(bridge){
@@ -130,7 +130,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    if(bridge.rawSignals.thermal_status)result.reasons.push(`Thermal state reported by Android: ${bridge.rawSignals.thermal_status}.`);
    if(bridge.rawSignals.thermal_headroom!==null)result.reasons.push(`Thermal headroom reported by Android: ${bridge.rawSignals.thermal_headroom}.`);
  }
- if(input.dragProfile){result.reasons.push(`Drag profile applied: ${Math.round(input.dragProfile.averageSpeed)} px/s, ${Math.round(input.dragProfile.consistency*100)}% consistency.`); if(input.dragProfile.pathEfficiency!=null)result.reasons.push(`Swipe path efficiency: ${Math.round(input.dragProfile.pathEfficiency*100)}%; vertical control: ${Math.round((input.dragProfile.verticality??0)*100)}%.`); if(input.dragProfile.touchResponseScore!=null)result.reasons.push(`Touch interaction score from Drag Test: ${Math.round(input.dragProfile.touchResponseScore)}/100.`);}
+ result.reasons.push(`Selected drag method: ${input.dragMethod.replace(/_/g," ").toLowerCase()}; method-aware sensitivity adjustment applied.`);
  if(resolved.apiError&&!bridge)result.reasons.push(resolved.apiError);
  const{data:row,error}=await db.from("calibrations").insert({user_id:isOwner ? input.ownerUserId : null,username:input.username.trim() || null,access_key_id:accessRow?.id ?? null,device_query:input.device,normalized_key:resolved.key,device_id:effectiveDeviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
  if(effectiveDeviceId){const{data:d}=await db.from("devices").select("calibration_count").eq("id",effectiveDeviceId).maybeSingle();await db.from("devices").update({calibration_count:Number(d?.calibration_count??0)+1}).eq("id",effectiveDeviceId);}

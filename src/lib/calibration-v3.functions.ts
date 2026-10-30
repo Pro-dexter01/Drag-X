@@ -24,6 +24,7 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
       fpsMode: data.fpsMode,
       aimPrecision: data.aimPrecision,
       dragProfile: data.dragProfile ?? null,
+      dragMethod: data.dragMethod,
       axManagerPluginsInstalled: data.axManagerPluginsInstalled,
       accessKey: data.key,
       sessionToken: data.sessionToken,
