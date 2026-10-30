@@ -899,3 +899,100 @@ body:has(.nx-shell-glow) > .dx-global-flux-field { opacity:.72; }
 @media(max-width:640px) {
   body:has(.nx-shell-glow) > .dx-global-flux-field { opacity:.58; }
 }
+
+
+/* FLUX CALIBRATION V2 — warm graphite, soft porcelain and orange energy. */
+.dx-calibration { background:#e9e5df !important; color:#252321; position:relative; isolation:isolate; }
+.dx-calibration > div:first-child { background:radial-gradient(ellipse at 82% 4%,rgba(255,135,48,.18),transparent 38%),radial-gradient(ellipse at 8% 42%,rgba(255,255,255,.88),transparent 45%) !important; }
+.dx-calibration-workspace.flux-calibration-v2 { padding-top:clamp(26px,5vw,58px); color:#292622; }
+.flux-calibration-v2 .cal-v2-hero { position:relative; padding:0 2px 28px; }
+.flux-calibration-v2 .cal-v2-kicker { display:flex; align-items:center; gap:10px; color:#a94c12; font-size:9px; font-weight:900; letter-spacing:.22em; }
+.flux-calibration-v2 .cal-v2-live-dot { width:7px;height:7px;border-radius:50%;background:#f47724;box-shadow:0 0 0 4px rgba(244,119,36,.13),0 0 15px rgba(244,119,36,.45);animation:cal-v2-pulse 2.2s ease-in-out infinite; }
+.flux-calibration-v2 .cal-v2-kicker-line { height:1px; width:clamp(30px,9vw,110px); background:linear-gradient(90deg,rgba(244,119,36,.65),transparent); }
+.flux-calibration-v2 .cal-v2-title { margin:0; font-size:clamp(2.8rem,7.5vw,5.8rem); line-height:.98; font-weight:750; letter-spacing:-.075em; color:#292622; }
+.flux-calibration-v2 .cal-v2-title span { color:#e96f20; }
+.flux-calibration-v2 .cal-v2-subtitle { max-width:540px; margin-top:16px; color:#716a62; font-size:14px; line-height:1.75; }
+.flux-calibration-v2 .cal-v2-access { display:flex; align-items:center; gap:12px; padding:13px 16px; border:1px solid rgba(111,91,71,.17); border-radius:16px; background:rgba(255,255,255,.52); box-shadow:0 8px 26px rgba(65,49,32,.045); }
+.flux-calibration-v2 .cal-v2-access-icon { display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#fce6d7;color:#d7651e; }
+.flux-calibration-v2 .cal-v2-access p { color:#403a34;font-size:9px;font-weight:900;letter-spacing:.13em; }
+.flux-calibration-v2 .cal-v2-access small,.flux-calibration-v2 .cal-v2-access > div > span { color:#8a8075;font-size:10px; }
+.flux-calibration-v2 .cal-v2-steps { display:flex;align-items:center;gap:13px;margin-top:30px;color:#9b9287;font-size:9px;font-weight:850;letter-spacing:.13em; }
+.flux-calibration-v2 .cal-v2-steps span { display:flex;align-items:center;gap:7px;white-space:nowrap; }
+.flux-calibration-v2 .cal-v2-steps b { display:grid;place-items:center;width:23px;height:23px;border:1px solid #cfc5b9;border-radius:50%;font-size:8px; }
+.flux-calibration-v2 .cal-v2-steps .is-current { color:#bd5a1d; }
+.flux-calibration-v2 .cal-v2-steps .is-current b { border-color:#ed8a4c;background:#fff1e7; }
+.flux-calibration-v2 .cal-v2-steps i { width:clamp(24px,8vw,100px);height:1px;background:linear-gradient(90deg,#d9cfc4,#c4b8aa); }
+.flux-calibration-v2 .cal-v2-layout { display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px; }
+.flux-calibration-v2 .cal-v2-card { min-width:0;padding:clamp(19px,3vw,28px);border:1px solid rgba(106,89,70,.17);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(247,243,237,.91));box-shadow:0 18px 55px rgba(62,48,33,.07),inset 0 1px rgba(255,255,255,.95);animation:cal-v2-enter .7s cubic-bezier(.2,.8,.2,1) both; }
+.flux-calibration-v2 .cal-v2-display-card { animation-delay:.08s; }
+.flux-calibration-v2 .cal-v2-card-head { display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:24px; }
+.flux-calibration-v2 .cal-v2-index { display:block;color:#c36a31;font-size:8px;font-weight:900;letter-spacing:.19em; }
+.flux-calibration-v2 .cal-v2-card-head h3,.flux-calibration-v2 .cal-v2-drag-copy h3 { margin-top:9px;color:#302b26;font-size:clamp(19px,2vw,24px);font-weight:750;letter-spacing:-.045em; }
+.flux-calibration-v2 .cal-v2-card-head p,.flux-calibration-v2 .cal-v2-drag-copy p { margin-top:6px;color:#847a70;font-size:11px;line-height:1.65; }
+.flux-calibration-v2 .cal-v2-card-icon { display:grid;place-items:center;width:42px;height:42px;flex:0 0 auto;border-radius:14px;background:#fbe8da;color:#d86e2b; }
+.flux-calibration-v2 .cal-v2-device-search { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end; }
+.flux-calibration-v2 .cal-v2-device-search .relative { min-width:0; }
+.flux-calibration-v2 .cal-v2-device-search label,.flux-calibration-v2 .cal-v2-field-block label,.flux-calibration-v2 .cal-v2-fields-grid label,.flux-calibration-v2 .cal-v2-fields-stack label { color:#776d63 !important;font-size:9px !important;font-weight:850 !important;letter-spacing:.12em !important; }
+.flux-calibration-v2 .cal-v2-device-search input,.flux-calibration-v2 .cal-v2-card input { min-height:48px;border:1px solid #ded5cb !important;border-radius:12px !important;background:#fffdfa !important;color:#332e29 !important;box-shadow:inset 0 1px 2px rgba(55,43,30,.035) !important; }
+.flux-calibration-v2 .cal-v2-device-search input::placeholder,.flux-calibration-v2 .cal-v2-card input::placeholder { color:#aaa096 !important; }
+.flux-calibration-v2 .cal-v2-device-search input:focus,.flux-calibration-v2 .cal-v2-card input:focus { border-color:#e98a4b !important;box-shadow:0 0 0 3px rgba(232,126,57,.12) !important;outline:none; }
+.flux-calibration-v2 .cal-v2-secondary-btn { display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 14px;border:1px solid #e7b28e;border-radius:12px;background:#fff5ed;color:#b65a21;font-size:9px;font-weight:900;letter-spacing:.08em;transition:.25s; }
+.flux-calibration-v2 .cal-v2-secondary-btn:hover { transform:translateY(-2px);background:#ffeadb; }
+.flux-calibration-v2 .cal-v2-feedback,.flux-calibration-v2 .cal-v2-hint { margin-top:10px;color:#a85a29;font-size:10px;line-height:1.6; }
+.flux-calibration-v2 .cal-v2-hint { color:#a39a90; }
+.flux-calibration-v2 .cal-v2-field-block { margin-top:22px; }
+.flux-calibration-v2 .cal-v2-label { display:block;margin-bottom:10px;color:#776d63;font-size:9px;font-weight:850;letter-spacing:.13em; }
+.flux-calibration-v2 .cal-v2-field-block .grid > button { min-height:64px;border-color:#e1d8ce !important;border-radius:13px !important;background:#fffdfa !important;color:#514940 !important;box-shadow:none !important; }
+.flux-calibration-v2 .cal-v2-field-block .grid > button[aria-pressed=true] { border-color:#e98a4b !important;background:#fff0e5 !important;color:#b85a20 !important;box-shadow:inset 0 0 0 1px rgba(233,138,75,.18) !important; }
+.flux-calibration-v2 .cal-v2-field-block .grid > button span:last-child { color:inherit; }
+.flux-calibration-v2 .cal-v2-field-block .grid > button span:last-child span { color:#9b8e82 !important;font-size:9px; }
+.flux-calibration-v2 .cal-v2-bridge { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding:13px;border:1px solid #e4d9ce;border-radius:15px;background:#f5f0e9; }
+.flux-calibration-v2 .cal-v2-bridge-copy { display:flex;align-items:center;gap:10px;min-width:0; }
+.flux-calibration-v2 .cal-v2-bridge-copy > span { display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:10px;background:#fbe5d5;color:#c5652b; }
+.flux-calibration-v2 .cal-v2-bridge-copy > span.is-connected { background:#e3f1e5;color:#3c8952; }
+.flux-calibration-v2 .cal-v2-bridge-copy b,.flux-calibration-v2 .cal-v2-profile-note b { display:block;color:#443c34;font-size:10px;font-weight:850; }
+.flux-calibration-v2 .cal-v2-bridge-copy small,.flux-calibration-v2 .cal-v2-profile-note small { display:block;margin-top:4px;color:#92877c;font-size:9px;line-height:1.5; }
+.flux-calibration-v2 .cal-v2-connect-btn { flex:0 0 auto;padding:9px 12px;border-radius:10px;background:#3a342e;color:#fff8f1;font-size:8px;font-weight:900;letter-spacing:.12em; }
+.flux-calibration-v2 .cal-v2-fields-grid { display:grid;grid-template-columns:1fr 1fr;gap:13px; }
+.flux-calibration-v2 .cal-v2-fields-stack { display:grid;gap:16px;margin-top:18px; }
+.flux-calibration-v2 .cal-v2-profile-note { display:flex;gap:10px;align-items:flex-start;margin-top:24px;padding-top:18px;border-top:1px solid #e8dfd6; }
+.flux-calibration-v2 .cal-v2-profile-note > span { display:grid;place-items:center;width:30px;height:30px;flex:0 0 auto;border-radius:9px;background:#fbe8da;color:#cf6c2c; }
+.flux-calibration-v2 .cal-v2-ios-note { display:grid;justify-items:center;gap:9px;padding:38px 18px;border:1px dashed #d9c9b9;border-radius:16px;background:#faf6f0;color:#bd642b;text-align:center; }
+.flux-calibration-v2 .cal-v2-ios-note b { color:#453d35;font-size:13px; }
+.flux-calibration-v2 .cal-v2-ios-note p { max-width:270px;color:#91867a;font-size:10px;line-height:1.6; }
+.flux-calibration-v2 .cal-v2-drag-card { grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:21px 26px;border:1px solid rgba(106,89,70,.16);border-radius:20px;background:linear-gradient(110deg,#f8f4ee,#eee8df);box-shadow:0 12px 35px rgba(62,48,33,.045);animation:cal-v2-enter .75s .12s both; }
+.flux-calibration-v2 .cal-v2-drag-copy h3 { margin-top:6px;font-size:18px; }
+.flux-calibration-v2 .cal-v2-test-btn { display:inline-flex;align-items:center;gap:12px;white-space:nowrap;padding:13px 17px;border:1px solid #e2a77e;border-radius:12px;background:#fff7f0;color:#b85b22;font-size:9px;font-weight:900;letter-spacing:.1em;transition:.25s; }
+.flux-calibration-v2 .cal-v2-test-btn:hover { transform:translateY(-2px);background:#ffeadb; }
+.flux-calibration-v2 .cal-v2-generate-row { display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:18px;padding:20px 23px;border:1px solid rgba(114,91,68,.16);border-radius:20px;background:rgba(255,255,255,.63);box-shadow:0 12px 35px rgba(62,48,33,.04); }
+.flux-calibration-v2 .cal-v2-generate-row b,.flux-calibration-v2 .cal-v2-generate-row span { display:block; }
+.flux-calibration-v2 .cal-v2-generate-row b { color:#37312b;font-size:13px;font-weight:850; }
+.flux-calibration-v2 .cal-v2-generate-row span { margin-top:5px;color:#8e8378;font-size:10px; }
+.flux-calibration-v2 .cal-v2-generate-btn { display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 23px;border:0 !important;border-radius:13px !important;background:linear-gradient(110deg,#e86d20,#f59a53) !important;color:#24150d !important;font-size:10px !important;font-weight:950 !important;letter-spacing:.12em !important;box-shadow:0 9px 24px rgba(222,104,35,.22) !important; }
+.flux-calibration-v2 .cal-v2-generate-btn::after { opacity:.22; }
+.flux-calibration-v2 .cal-v2-device-search .absolute { background:#fffdfa !important;border-color:#e5d8cb !important;box-shadow:0 18px 45px rgba(62,48,33,.18) !important; }
+.flux-calibration-v2 .cal-v2-device-search .absolute button { border-color:#eee5dc !important; }
+.flux-calibration-v2 .cal-v2-device-search .absolute p { color:#40382f !important; }
+@keyframes cal-v2-enter { from { opacity:0;transform:translateY(18px);filter:blur(5px); } to { opacity:1;transform:translateY(0);filter:blur(0); } }
+@keyframes cal-v2-pulse { 0%,100% { transform:scale(1);opacity:.7; } 50% { transform:scale(1.18);opacity:1; } }
+@media(max-width:760px) {
+ .flux-calibration-v2 .cal-v2-layout { grid-template-columns:1fr; }
+ .flux-calibration-v2 .cal-v2-drag-card { grid-column:auto; }
+ .flux-calibration-v2 .cal-v2-access { width:fit-content; }
+}
+@media(max-width:560px) {
+ .dx-calibration-workspace.flux-calibration-v2 { padding-top:24px; }
+ .flux-calibration-v2 .cal-v2-title { font-size:clamp(2.7rem,13vw,4rem); }
+ .flux-calibration-v2 .cal-v2-steps { gap:7px;font-size:7px; }
+ .flux-calibration-v2 .cal-v2-steps i { width:14px; }
+ .flux-calibration-v2 .cal-v2-steps b { width:20px;height:20px; }
+ .flux-calibration-v2 .cal-v2-card { padding:18px;border-radius:19px; }
+ .flux-calibration-v2 .cal-v2-device-search { grid-template-columns:1fr; }
+ .flux-calibration-v2 .cal-v2-secondary-btn { width:100%; }
+ .flux-calibration-v2 .cal-v2-fields-grid { grid-template-columns:1fr; }
+ .flux-calibration-v2 .cal-v2-drag-card,.flux-calibration-v2 .cal-v2-generate-row { align-items:stretch;flex-direction:column; }
+ .flux-calibration-v2 .cal-v2-test-btn,.flux-calibration-v2 .cal-v2-generate-btn { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .flux-calibration-v2 .cal-v2-card,.flux-calibration-v2 .cal-v2-drag-card,.flux-calibration-v2 .cal-v2-live-dot { animation:none !important; }
+}
