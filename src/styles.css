@@ -890,3 +890,6 @@ body:has(.theme-admin) .dx-global-flux-field { display:none !important; }
   .flux-premium-plan-featured > .flux-plan-badge-row { margin-bottom:18px !important; }
   .flux-premium-plan-featured .flux-plan-price { margin-top:30px !important; }
 }
+
+/* Keep the shared overlay above the app root stacking context on public routes. */
+body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important; z-index:42 !important; }
