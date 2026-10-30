@@ -5,20 +5,23 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
 import { Logo } from "@/components/dx";
-import { LanguageMenu } from "@/lib/i18n";
+import { LanguageMenu, useI18n } from "@/lib/i18n";
+import { publicText } from "@/lib/public-copy";
 import { checkAccessKey } from "@/lib/access.functions";
 import { clearStoredAccessKey, getStoredAccessKey, getStoredAccessSession } from "@/lib/access-client";
 
 const items = [
-  { to: "/username", label: "Calibration", icon: Gauge },
-  { to: "/drag-test", label: "Drag Test", icon: Target },
-  { to: "/training", label: "Training", icon: Target },
-  { to: "/tools", label: "Tools", icon: BookOpen },
+  { to: "/username", label: "nav.calibration", icon: Gauge },
+  { to: "/drag-test", label: "nav.dragTest", icon: Target },
+  { to: "/training", label: "nav.training", icon: Target },
+  { to: "/tools", label: "nav.tools", icon: BookOpen },
 ] as const;
 
 const protectedPaths = new Set(["/drag-test", "/training", "/tools", "/weapon-stats", "/skill-combos", "/name-generator", "/guides"]);
 
 export function AppHeader() {
+  const { lang } = useI18n();
+  const tx = (key: string) => publicText(lang, key);
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -67,8 +70,8 @@ export function AppHeader() {
   const renderItem = ({ to, label, icon: Icon }: (typeof items)[number], mobile = false) => {
     const active = activePath === to || (to === "/username" && ["/username", "/premium", "/calibrate"].includes(activePath)) || (to === "/tools" && ["/tools", "/weapon-stats", "/skill-combos", "/name-generator", "/guides"].includes(activePath));
     const className = mobile ? `flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] transition ${unlocked ? "text-white/55 hover:bg-primary/[.07] hover:text-primary" : "text-white/25"}` : `inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] transition ${unlocked ? (active ? "bg-primary/10 text-primary" : "text-white/40 hover:bg-white/[.04] hover:text-white") : "text-white/25"}`;
-    if (!unlocked) return <button key={to} type="button" onClick={() => openItem(to)} className={className}><Icon className="h-4 w-4" />{label}<LockKeyhole className="ml-auto h-3 w-3" /></button>;
-    if (mobile) return <Link key={to} to={to} onClick={() => setOpen(false)} className={className}><Icon className="h-4 w-4" />{label}</Link>;
+    if (!unlocked) return <button key={to} type="button" onClick={() => openItem(to)} className={className}><Icon className="h-4 w-4" />{tx(label)}<LockKeyhole className="ml-auto h-3 w-3" /></button>;
+    if (mobile) return <Link key={to} to={to} onClick={() => setOpen(false)} className={className}><Icon className="h-4 w-4" />{tx(label)}</Link>;
     return <Link key={to} to={to} className={className}><Icon className="h-3.5 w-3.5" />{label}</Link>;
   };
 
@@ -77,10 +80,10 @@ export function AppHeader() {
     <nav className="hidden items-center gap-1 rounded-xl border border-white/[.07] bg-white/[.025] p-1 lg:flex" aria-label="DRAG X navigation">
       {items.map(item => renderItem(item))}
 
-      <Link to="/nexus-v-lab" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 transition hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-3.5 w-3.5" />NEXUS V LAB</Link>
+      <Link to="/nexus-v-lab" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] text-[#72f5dc]/70 transition hover:bg-[#72f5dc]/[.06] hover:text-[#72f5dc]"><Video className="h-3.5 w-3.5" />{tx("nav.nexus")}</Link>
     </nav>
     <div className="flex items-center gap-2">
-      <div className="lg:hidden"><button type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} onClick={() => setOpen(v => !v)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/60 hover:text-white">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU</button></div> {username && <div className="flex items-center gap-2"><span className="hidden max-w-[120px] truncate text-xs font-semibold text-white/75 sm:inline">{username}</span>{verifiedMember && <span title="Verified Premium member" aria-label="Verified Premium member" className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[9px] font-bold text-emerald-400"><BadgeCheck className="h-3.5 w-3.5 fill-emerald-400/15" />VERIFIED</span>}<button type="button" onClick={exitSession} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/45 hover:border-primary/30 hover:text-primary">EXIT</button></div>}<LanguageMenu />
+      <div className="lg:hidden"><button type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} onClick={() => setOpen(v => !v)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/60 hover:text-white">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />} MENU</button></div> {username && <div className="flex items-center gap-2"><span className="hidden max-w-[120px] truncate text-xs font-semibold text-white/75 sm:inline">{username}</span>{verifiedMember && <span title="Verified Premium member" aria-label="Verified Premium member" className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[9px] font-bold text-emerald-400"><BadgeCheck className="h-3.5 w-3.5 fill-emerald-400/15" />{tx("nav.verified")}</span>}<button type="button" onClick={exitSession} className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/10 bg-white/[.03] px-3 text-[9px] font-bold tracking-[.14em] text-white/45 hover:border-primary/30 hover:text-primary">{tx("nav.exit")}</button></div>}<LanguageMenu />
     </div>
   </header>
     {open && <>

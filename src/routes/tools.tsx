@@ -4,6 +4,8 @@ import { BookOpen, Gamepad2, Sparkles, Swords, Type, Video } from "lucide-react"
 import { AppHeader } from "@/components/app-header";
 import { Panel } from "@/components/dx";
 import { supabase } from "@/integrations/supabase/client";
+import { useI18n } from "@/lib/i18n";
+import { publicText } from "@/lib/public-copy";
 
 export const Route = createFileRoute("/tools")({
   ssr: false,
@@ -36,9 +38,9 @@ function Tools() {
     <div className="min-h-screen bg-[#050505] text-white">
       <AppHeader />
       <main className="mx-auto max-w-7xl px-5 pb-20 pt-10 sm:px-8">
-        <p className="text-[9px] font-bold tracking-[.3em] text-primary">DRAG X / TOOLKIT</p>
-        <h1 className="display mt-3 text-4xl tracking-[-.03em] sm:text-6xl">PLAYER <span className="neon-text">TOOLS.</span></h1>
-        <p className="mt-4 max-w-2xl text-sm leading-7 text-white/40">Everything around calibration in one clean workspace. No game files, scripts or account access required.</p>
+        <p className="text-[9px] font-bold tracking-[.3em] text-primary">{tx("tools.eyebrow")}</p>
+        <h1 className="display mt-3 text-4xl tracking-[-.03em] sm:text-6xl">{tx("tools.title")}</h1>
+        <p className="mt-4 max-w-2xl text-sm leading-7 text-white/40">{tx("tools.body")}</p>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {items.map(({ to, title, text, icon: Icon }) => (
             <Link key={to} to={to as any}>
@@ -46,7 +48,7 @@ function Tools() {
                 <Icon className="h-5 w-5 text-primary" />
                 <h2 className="display mt-8 text-xl tracking-wide">{title}</h2>
                 <p className="mt-3 text-sm leading-6 text-white/40">{text}</p>
-                <div className="mt-7 flex items-center gap-2 text-[9px] font-bold tracking-[.2em] text-primary">OPEN TOOL <Sparkles className="h-3.5 w-3.5" /></div>
+                <div className="mt-7 flex items-center gap-2 text-[9px] font-bold tracking-[.2em] text-primary">{tx("tools.open")} <Sparkles className="h-3.5 w-3.5" /></div>
               </Panel>
             </Link>
           ))}

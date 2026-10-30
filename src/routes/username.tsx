@@ -7,6 +7,8 @@ import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
 import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
 import { AppHeader } from "@/components/app-header";
 import { supabase } from "@/integrations/supabase/client";
+import { useI18n } from "@/lib/i18n";
+import { publicText } from "@/lib/public-copy";
 
 export const Route = createFileRoute("/username")({
   ssr: false,
@@ -120,15 +122,15 @@ function UsernamePage() {
               <LogOut className="h-3.5 w-3.5" />EXIT
             </button>
           </div>
-          <p className="text-[10px] tracking-[.28em] text-primary">PROFILE</p>
-          <h1 className="display mt-2 text-3xl tracking-tight sm:text-4xl">IDENTIFY YOUR PROFILE.</h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">Choose the username you want attached to your DRAG X calibration.</p>
+          <p className="text-[10px] tracking-[.28em] text-primary">{tx("username.eyebrow")}</p>
+          <h1 className="display mt-2 text-3xl tracking-tight sm:text-4xl">{tx("username.title")}</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">{tx("username.body")}</p>
           <form onSubmit={submit} className="mt-7">
-            <Field label="Username"><input className={inputClass} value={username} maxLength={24} minLength={3} autoFocus autoComplete="nickname" spellCheck={false} placeholder="Enter your username" onChange={event => setUsername(event.target.value)} /></Field>
-            <p className="mt-2 text-[10px] text-muted-foreground">3–24 characters · letters, numbers, spaces, dots, hyphens and underscores</p>
-            <NeonButton type="submit" className="mt-5 w-full" disabled={busy}>{busy ? "CONTINUING…" : "SAVE & CONTINUE TO PREMIUM"}{!busy && <ArrowRight className="h-4 w-4" />}</NeonButton>
+            <Field label={tx("username.label")}><input className={inputClass} value={username} maxLength={24} minLength={3} autoFocus autoComplete="nickname" spellCheck={false} placeholder={tx("username.placeholder")} onChange={event => setUsername(event.target.value)} /></Field>
+            <p className="mt-2 text-[10px] text-muted-foreground">{tx("username.hint")}</p>
+            <NeonButton type="submit" className="mt-5 w-full" disabled={busy}>{busy ? tx("username.busy") : tx("username.submit")}{!busy && <ArrowRight className="h-4 w-4" />}</NeonButton>
           </form>
-          <Link to="/" className="mt-5 block w-full text-center text-xs text-muted-foreground transition hover:text-white">Back to Drag X</Link>
+          <Link to="/" className="mt-5 block w-full text-center text-xs text-muted-foreground transition hover:text-white">{tx("username.back")}</Link>
         </Panel>
       </main>
     </div>
