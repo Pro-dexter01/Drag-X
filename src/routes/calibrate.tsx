@@ -94,16 +94,16 @@ function CalibrationForm(p:FormProps){
     <div className="cal-v2-method-heading"><div><span className="cal-v2-index">03 / PLAYSTYLE INPUT</span><h3>Drag Method</h3><p>Choose the swipe technique you use most. DRAG X uses it as a small tuning signal while your device hardware, display response and successful device matches remain the primary inputs.</p></div><span className="cal-v2-card-icon">↗</span></div>
     <div className="cal-v2-method-grid" role="group" aria-label="Choose your drag method">
      {([
-      ["HALF_MOON","Half Moon Drag","Follow a curved crescent-shaped sweep like a 🌙 moon, not a straight diagonal swipe",""],
-      ["MOON","Moon Drag","A wider rounded arc that sweeps upward smoothly","◡"],
+      ["HALF_MOON","Half Moon Drag","Start lower-right, sweep in a crescent arc up-left, and finish high-left",""],
+      ["MOON","Moon Drag","A broad upward arc from lower-left toward upper-right","◡"],
       ["CHEST_LEVEL","Chest Level Drag","Begin at upper-torso height, then make a shorter lift","↑"],
       ["LEG_LEVEL","Leg Level Drag","Begin lower; the finger travels farther to reach head level","↟"],
-      ["DIAGONAL","Diagonal Drag","Move upward and sideways to track a lateral target","↗"],
+      ["DIAGONAL","Diagonal Drag","Move upward-right to follow a target crossing your aim","↗"],
       ["STRAIGHT","Straight Drag","A direct upward swipe with minimal sideways movement","↑"]
      ] as const).map(([value,label,description,glyph])=><button key={value} type="button" aria-pressed={p.dragMethod===value} onClick={()=>p.setDragMethod(value)} className={`cal-v2-method-option ${p.dragMethod===value?"is-selected":""}`}><span className={`cal-v2-method-glyph ${value==="HALF_MOON"?"is-half-moon":""}`}>{value==="HALF_MOON"?<svg viewBox="0 0 40 40" aria-label="Crescent-shaped Half Moon Drag path" role="img" className="h-8 w-8 overflow-visible"><path d="M26.8 4.8C13.9 5.1 5.8 14.1 7.2 24.2C8.7 34.7 21.1 39.1 31.8 30.4C22.4 34.1 13.7 27.9 13.4 19.6C13.1 12.5 18.3 7.1 26.8 4.8Z" fill="currentColor" opacity=".22"/><path d="M27 5C14 5 6 14 7 24C8 31 14 35 21 34" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/><path d="M21 34L16.5 30.5M21 34L16 36" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>:glyph}</span><span className="cal-v2-method-text"><b>{label}</b><small>{description}</small></span><span className="cal-v2-method-check">{p.dragMethod===value?"✓":""}</span></button>)}
     </div>
     <DragMotionCapture method={p.dragMethod} onProfileChange={setDragProfile}/>
-    <div className="cal-v2-method-footnote"><span>SELECTED METHOD</span><b>{p.dragMethod.replace(/_/g," ")}</b><small>Swipe shape can nudge General/Red Dot slightly. Chest/leg starting height is recorded without guessing a slider boost.</small></div>
+    <div className="cal-v2-method-footnote"><span>SELECTED METHOD</span><b>{p.dragMethod.replace(/_/g," ")}</b><small>The trace checks direction, curvature, travel, speed and repeatability. Only consistent samples make a small General/Red Dot correction.</small></div>
    </section>
   </div>
   <div className="cal-v2-generate-row"><div><b>Ready to tune?</b><span>Your current device and display inputs will be used.</span></div><NeonButton className="dx-glow-pulse cal-v2-generate-btn" onClick={()=>p.run(dragProfile&&dragProfile.samples>=3?dragProfile:null)}><Zap className="mr-2 h-4 w-4"/> GENERATE SENSITIVITY</NeonButton></div>
