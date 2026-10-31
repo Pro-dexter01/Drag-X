@@ -79,7 +79,8 @@ function SkillCombos(){
  const[active,setActive]=useState("Alok");const[passives,setPassives]=useState(["Jota","Moco","Kelly"]);const[search,setSearch]=useState("");const[copied,setCopied]=useState(false);
  const valid=new Set([active,...passives]).size===4&&passives.length===3&&byName.get(active)?.type==="ACTIVE"&&passives.every(n=>byName.get(n)?.type==="PASSIVE");
  const selected=[active,...passives].map(n=>byName.get(n)).filter(Boolean) as Character[];
- const activeIndex=characters.filter(c=>c.type==="ACTIVE"&&(c.name+" "+c.skill+" "+c.role).toLowerCase().includes(search.toLowerCase()));\n const passiveIndex=characters.filter(c=>c.type==="PASSIVE"&&(c.name+" "+c.skill+" "+c.role).toLowerCase().includes(search.toLowerCase()));
+ const activeIndex=characters.filter(c=>c.type==="ACTIVE"&&(c.name+" "+c.skill+" "+c.role).toLowerCase().includes(search.toLowerCase()));
+ const passiveIndex=characters.filter(c=>c.type==="PASSIVE"&&(c.name+" "+c.skill+" "+c.role).toLowerCase().includes(search.toLowerCase()));
  function applyPreset(slots:string[]){setActive(slots[0]);setPassives(slots.slice(1));setCopied(false)}
  function changePassive(index:number,value:string){setPassives(old=>old.map((v,i)=>i===index?value:v));setCopied(false)}
  async function copy(){if(!valid){toast.error("Choose one active skill and three unique passive characters.");return}const value=selected.map((c,i)=>`${i===0?"ACTIVE":"PASSIVE "+i}: ${c.name} — ${c.skill}`).join("\n");try{await navigator.clipboard.writeText(value);setCopied(true);toast.success("Skill loadout copied.")}catch{toast.error("Clipboard access is unavailable in this browser.")}}
