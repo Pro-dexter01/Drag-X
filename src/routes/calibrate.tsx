@@ -91,7 +91,7 @@ function CalibrationForm(p:FormProps){
     <div className="cal-v2-profile-note"><span><Gauge className="h-4 w-4"/></span><div><b>Smart profile matching</b><small>Unknown values stay optional. The engine will not invent verified hardware data.</small></div></div>
    </section>
    <section className="cal-v2-drag-card cal-v2-method-card">
-    <div className="cal-v2-method-heading"><div><span className="cal-v2-index">03 / PLAYSTYLE INPUT</span><h3>Drag Method</h3><p>Choose the swipe technique you use most. DRAG X uses it as a small tuning signal while your device hardware, display response and successful device matches remain the primary inputs.</p></div><span className="cal-v2-card-icon">↗</span></div>
+    <div className="cal-v2-method-heading"><div><span className="cal-v2-index">03 / PLAYSTYLE INPUT</span><h3>Drag Method</h3><p>Choose your technique, then trace it three times. DRAG X compares its path, travel and speed consistency before making a small General/Red Dot adjustment; hardware and display data remain primary.</p></div><span className="cal-v2-card-icon">↗</span></div>
     <div className="cal-v2-method-grid" role="group" aria-label="Choose your drag method">
      {([
       ["HALF_MOON","Half Moon Drag","Start lower-right, sweep in a crescent arc up-left, and finish high-left",""],
