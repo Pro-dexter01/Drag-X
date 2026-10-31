@@ -34,7 +34,9 @@ function hardwareFactor(c:FreeFireCalibrationContext){
 
 function dragFactor(c:FreeFireCalibrationContext){
   const p=c.dragProfile;
-  if(!p||p.samples<3||p.consistency<.55) return 1;
+  if(!p||p.samples<3) return 1;
+  const repeatability=clamp(p.consistency*.65+(p.velocityConsistency??p.consistency)*.35,0,1);
+  if(repeatability<.58) return 1;
   // Finger travel distance is the measurable control signal: longer strokes need
   // slightly less camera gain; shorter strokes need slightly more. Never infer pressure.
   const targetDistance=c.dragMethod==="HALF_MOON"?233:
@@ -47,7 +49,7 @@ function dragFactor(c:FreeFireCalibrationContext){
   // Curved methods are evaluated against their own expected geometry by the capture
   // surface. A weak shape match disables distance tuning rather than adding gain.
   const shapeQuality=clamp(p.pathEfficiency??.5,0,1);
-  const shapeGate=shapeQuality>=.62?1:0;
+  const shapeGate=shapeQuality>=.62?repeatability:0;
   return clamp(1+(distanceFactor-1)*shapeGate,.97,1.03);
 }
 
@@ -92,7 +94,7 @@ export function freeFireIntelligenceReason(c:FreeFireCalibrationContext){
   return [
     `Free Fire model: hardware/input response is weighted above refresh rate; refresh is a controlled secondary signal (${refresh} Hz).`,
     `Device response: ${c.drs}/100; RAM: ${c.ramGb??"unknown"} GB; touch sampling: ${c.touchSamplingHz??"unknown"} Hz.`,
-    ...(c.dragProfile&&c.dragProfile.samples>=3?[`Measured drag trace: ${Math.round(c.dragProfile.averageDistance)} px average travel, ${Math.round(c.dragProfile.averageSpeed)} px/s, ${Math.round(c.dragProfile.averageDuration)} ms, ${Math.round(c.dragProfile.consistency*100)}% repeatability; bounded distance compensation applied only when the selected path shape is consistent.`]:["No repeatable drag trace supplied; the engine uses the device baseline without guessing finger force."]),
+    ...(c.dragProfile&&c.dragProfile.samples>=3?[`Measured drag trace: ${Math.round(c.dragProfile.averageDistance)} px average travel, ${Math.round(c.dragProfile.averageSpeed)} px/s, ${Math.round(c.dragProfile.averageDuration)} ms, ${Math.round(c.dragProfile.consistency*100)}% repeatability; bounded distance compensation applied only when path shape and speed repeatability are consistent.`]:["No repeatable drag trace supplied; the engine uses the device baseline without guessing finger force."]),
     `Selected drag method: ${c.dragMethod.replace(/_/g," ").toLowerCase()}; the selected trajectory is compared with a method-specific movement profile. No fixed sensitivity bonus is added.`,
     `${plugin}; plugin knowledge includes touch/input-latency, refresh pacing and performance concepts from the uploaded AX Manager-compatible sources.`,
   ];
