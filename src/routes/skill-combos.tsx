@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Clipboard, RotateCcw, Shield, Swords, Zap } from "lucide-react";
+import { Clipboard, RotateCcw, Shield, Swords } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/app-header";
 import { Panel, NeonButton } from "@/components/dx";
@@ -25,7 +25,7 @@ const characters:Character[]=[
 {name:"Nero",skill:"Cryo Mind",type:"ACTIVE",role:"Gloo Wall control",detail:"Throws a 1-HP plushie that lasts 12s, ignores obstacles and tracks the nearest visible enemy within 8m. It creates an 8m zone where Gloo Walls cannot be placed and enemies lose 6 HP/s. Cooldown: 45s (current official character profile)."},
 {name:"Kassie",skill:"Electro Therapy",type:"ACTIVE",role:"Sustained team healing",detail:"Forms a bond with a teammate that restores 3 HP/s to both while within 20m. Activate again for a 100 HP burst heal; it auto-releases below 50 HP for half the manual amount. Cooldown: 60s."},
 {name:"Homer",skill:"Senses Shockwave",type:"ACTIVE",role:"Drone slow and disruption",detail:"Sends a drone toward the nearest frontal enemy. It detonates in a 5m-diameter pulse that damages the target and reduces movement and firing speed."},
-{name:"Ryden",skill:"Spider Trap",type:"ACTIVE",role:"Trap and zone control",detail:"Releases an explosive spider in the target direction. It detects and traps an enemy, slowing them and causing bleed damage. Skill charges can be stored."},
+{name:"Ryden",skill:"Spider Trap",type:"ACTIVE",role:"Trap and zone control",detail:"Releases a destructible spider that pursues the first enemy detected within 5m, slows them by 80% and causes 10 HP/s bleed for 4s. Up to 2 charges; 60s cooldown."},
 {name:"Ignis",skill:"Untamed Flame",type:"ACTIVE",role:"Gloo Wall pressure",detail:"Releases a moving flaming screen. Enemies and Gloo Walls that touch it take burning damage; skill uses can be stored."},
 {name:"Orion",skill:"Crimson Crush",type:"ACTIVE",role:"Close-range damage immunity",detail:"Converts EP into Crimson Energy. Activating the skill briefly prevents incoming damage and absorbs HP from nearby enemies, but you cannot attack while protected."},
 {name:"Jota",skill:"Sustained Raids",type:"PASSIVE",role:"Fight sustain",detail:"Hitting enemies with guns restores some HP; knocking an enemy down by any means restores 20% of max HP. (OB53 adjustment.)"},
@@ -62,7 +62,7 @@ const characters:Character[]=[
 ];
 const presets=[
 {id:"br-rush",mode:"BATTLE ROYALE",role:"Aggressive rush",slots:["Alok","Jota","Moco","Kelly"],why:"Healing and movement support entry; Jota rewards weapon engagements, Moco tracks targets and Kelly helps chase or rotate."},
-{id:"ray-chain",mode:"BATTLE ROYALE",role:"Ray elimination chain",slots:["Ray","Jota","Dasha","Shani"],why:"Garena's OB53 Ray pairing: Ray resets on tagged knockdowns, Jota sustains gunfights, Dasha rewards knockdown chains and Shani adds Shield Points when Ray activates his skill."},
+{id:"ray-chain",mode:"BATTLE ROYALE",role:"Ray elimination chain",slots:["Ray","Jota","Dasha","Shani"],why:"Ray marks a target and can reset after a tagged knockdown; Jota supports follow-up gunfights, Dasha rewards knockdown chains and Shani adds Shield Points when a skill is used."},
 {id:"cs-entry",mode:"CLASH SQUAD",role:"Close-range entry",slots:["Oscar","Jota","D-Bee","Hayato"],why:"Oscar opens a Gloo Wall push; Jota supports sustain, D-Bee helps moving gunfights and Hayato adds pressure at low HP."},
 {id:"br-sustain",mode:"BATTLE ROYALE",role:"EP sustain",slots:["K","Miguel","Maxim","Moco"],why:"K and Miguel support EP economy, Maxim speeds item use and Moco helps keep opponents tracked."},
 {id:"sniper",mode:"BATTLE ROYALE",role:"Sniper / marksman",slots:["Chrono","Laura","Maro","Rafael"],why:"A defensive active skill supports scoped positioning; Laura adds scoped accuracy, Maro rewards distance and Rafael reduces shot audio."},
