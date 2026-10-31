@@ -1024,3 +1024,15 @@ body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important
     opacity: .15 !important;
   }
 }
+
+/* DRAG X hex animation intensity — keep every animated hex layer subtle. */
+.dx-global-flux-field,
+.flux-premium-nanofield {
+  opacity: .15 !important;
+}
+@media (max-width: 640px) {
+  .dx-global-flux-field,
+  .flux-premium-nanofield {
+    opacity: .15 !important;
+  }
+}
