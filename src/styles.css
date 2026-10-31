@@ -1275,3 +1275,7 @@ body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important
 .flux-appbar .flux-menu-trigger:hover { border-color:rgba(255,146,46,.5); background:rgba(255,132,23,.15); transform:translateY(-1px); }
 @media (max-width:1279px) { .flux-appbar { grid-template-columns:minmax(0,1fr) auto; } .flux-appbar > a { justify-self:start; } .flux-appbar-actions { grid-column:2; } }
 @media (max-width:640px) { .flux-appbar { top:.35rem; width:calc(100% - .75rem); margin:.35rem auto; padding:.55rem .65rem; gap:.4rem; border-radius:17px; } .flux-appbar > a img { width:2.65rem; height:2.3rem; } .flux-appbar > a > span { transform:scale(.88); transform-origin:left center; } .flux-appbar-actions { gap:.4rem; } .flux-appbar-mobile { top:4.45rem; right:.4rem; width:calc(100vw - .8rem); } .flux-appbar .flux-menu-trigger { width:40px; min-width:40px; padding:0; } }
+
+
+@keyframes flux-drag-trace { to { stroke-dashoffset:-44; } }
+.drag-guide-path { animation:flux-drag-trace 2.2s linear infinite; filter:drop-shadow(0 0 5px rgba(255,145,45,.28)); }
