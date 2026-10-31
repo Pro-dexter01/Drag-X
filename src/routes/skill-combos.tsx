@@ -35,8 +35,8 @@ const characters:Character[]=[
 {name:"Hayato",skill:"Bushido",type:"PASSIVE",role:"Armor penetration",detail:"Increases armor penetration as your HP decreases."},
 {name:"Laura",skill:"Sharp Shooter",type:"PASSIVE",role:"Scoped accuracy",detail:"Improves accuracy while scoped in."},
 {name:"Maro",skill:"Falcon Fervor",type:"PASSIVE",role:"Range damage",detail:"Increases damage with distance up to 20%; marked enemies take an additional 5% damage (OB54 balance)."},
-{name:"Dasha",skill:"Partying On",type:"PASSIVE",role:"Knockdown chain",detail:"A knockdown triggers Highlight mode for 10s, increasing rate of fire and movement speed; further knockdowns refresh the effect and add bonuses (OB53 rework)."},
-{name:"Shani",skill:"Gear Recycle",type:"PASSIVE",role:"Shield support",detail:"Using an active skill grants Shield Points to you and teammates within range; excess Shield Points can restore armor durability."},
+{name:"Dasha",skill:"Partying On",type:"PASSIVE",role:"Knockdown chain",detail:"A knockdown triggers Highlight mode for 10s: +18% rate of fire and +12% movement speed. Further knockdowns refresh the timer and add +4% rate of fire and +3% movement speed (OB53)."},
+{name:"Shani",skill:"Gear Recycle",type:"PASSIVE",role:"Shield support",detail:"Using an active skill grants 30 Shield Points to you and teammates within 10m. They decay after 10s; 10s cooldown (OB53)."},
 {name:"Kairos",skill:"Defense Breaker",type:"PASSIVE",role:"Armor and shield pressure",detail:"Regenerates 2 EP/s until full. At full EP, hitting an armored or shielded enemy activates Breaker Mode, consuming 5 EP/s and reducing Shield Points or armor durability by 120% of damage dealt."},
 {name:"Suzy",skill:"Money Mark",type:"PASSIVE",role:"Team economy",detail:"Eliminating marked enemies rewards the team with in-match currency; Suzy receives an additional bounty for her own eliminations."},
 {name:"Sonia",skill:"Nano Lifeshield",type:"PASSIVE",role:"Last-chance survival",detail:"Fatal damage triggers a brief nano shield. Knock down an enemy before the shield expires to recover; otherwise Sonia is eliminated."},
@@ -62,7 +62,7 @@ const characters:Character[]=[
 ];
 const presets=[
 {id:"br-rush",mode:"BATTLE ROYALE",role:"Aggressive rush",slots:["Alok","Jota","Moco","Kelly"],why:"Healing and movement support entry; Jota rewards weapon engagements, Moco tracks targets and Kelly helps chase or rotate."},
-{id:"ray-chain",mode:"BATTLE ROYALE",role:"Ray elimination chain",slots:["Ray","Jota","Dasha","Shani"],why:"Ray marks a target and can reset after a tagged knockdown; Jota supports follow-up gunfights, Dasha rewards knockdown chains and Shani adds Shield Points when a skill is used."},
+{id:"ray-chain",mode:"BATTLE ROYALE",role:"Ray elimination chain",slots:["Ray","Jota","Dasha","Shani"],why:"Garena’s OB53 notes specifically recommend pairing Ray with Jota, Dasha and Shani: Ray resets after a tagged knockdown, Jota restores HP on gun hits/knockdowns, Dasha rewards consecutive knockdowns and Shani grants team Shield Points when a skill is used."},
 {id:"cs-entry",mode:"CLASH SQUAD",role:"Close-range entry",slots:["Oscar","Jota","D-Bee","Hayato"],why:"Oscar opens a Gloo Wall push; Jota supports sustain, D-Bee helps moving gunfights and Hayato adds pressure at low HP."},
 {id:"br-sustain",mode:"BATTLE ROYALE",role:"EP sustain",slots:["K","Miguel","Maxim","Moco"],why:"K and Miguel support EP economy, Maxim speeds item use and Moco helps keep opponents tracked."},
 {id:"sniper",mode:"BATTLE ROYALE",role:"Sniper / marksman",slots:["Chrono","Laura","Maro","Rafael"],why:"A defensive active skill supports scoped positioning; Laura adds scoped accuracy, Maro rewards distance and Rafael reduces shot audio."},
