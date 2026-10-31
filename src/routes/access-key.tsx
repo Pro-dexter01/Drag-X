@@ -6,10 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Field, Logo, NeonButton, Panel, inputClass } from "@/components/dx";
+import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
 import { getOrCreateDeviceToken, setStoredAccessKey } from "@/lib/access-client";
 import { redeemAccessKey } from "@/lib/access.functions";
-import { LanguageMenu, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { publicConfigQuery } from "@/lib/public-config";
 import { publicText } from "@/lib/public-copy";
 
