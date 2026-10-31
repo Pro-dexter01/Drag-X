@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AppHeader } from "@/components/app-header";
 import { ArrowRight, KeyRound, ShieldCheck, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
-import { Logo, NeonButton, Panel } from "@/components/dx";
-import { LanguageMenu } from "@/lib/i18n";
+import { NeonButton, Panel } from "@/components/dx";
 import { publicConfigQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/bypass")({
@@ -68,10 +68,7 @@ function BypassPage() {
   if (checkingOwnerRoute || isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
-          <Logo />
-          <LanguageMenu />
-        </header>
+        <AppHeader/>
         <main className="mx-auto max-w-2xl px-4 py-24 text-center">
           <p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING ACCESS</p>
         </main>
@@ -83,10 +80,7 @@ function BypassPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
-        <Logo />
-        <LanguageMenu />
-      </header>
+      <AppHeader/>
 
       <main className="mx-auto flex min-h-[calc(100vh-88px)] max-w-3xl items-center px-4 pb-16 pt-6">
         <section className="w-full">
