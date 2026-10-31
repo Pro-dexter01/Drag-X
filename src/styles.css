@@ -1036,3 +1036,217 @@ body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important
     opacity: .15 !important;
   }
 }
+
+
+/* CALIBRATION — premium void-black skin, using the shared global FLUX field. */
+.dx-calibration {
+  position:relative !important;
+  isolation:isolate !important;
+  overflow:clip;
+  min-height:100vh;
+  color:#f4f1ed !important;
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(255,104,24,.13),transparent 42%),
+    radial-gradient(ellipse at 100% 54%,rgba(255,91,12,.055),transparent 36%),
+    #050505 !important;
+}
+.dx-calibration > div:first-child {
+  background:
+    radial-gradient(ellipse at 50% 4%,rgba(255,103,20,.10),transparent 42%),
+    radial-gradient(ellipse at 8% 72%,rgba(255,80,0,.035),transparent 38%) !important;
+}
+.dx-calibration-workspace.flux-calibration-v2 {
+  color:#f3eee9 !important;
+  padding-top:clamp(28px,5vw,60px) !important;
+}
+.flux-calibration-v2 .cal-v2-hero { padding-bottom:30px !important; }
+.flux-calibration-v2 .cal-v2-kicker { color:#ff8a3d !important; }
+.flux-calibration-v2 .cal-v2-title { color:#f8f5f1 !important; }
+.flux-calibration-v2 .cal-v2-title span {
+  color:#ff781f !important;
+  text-shadow:0 0 32px rgba(255,105,22,.22);
+}
+.flux-calibration-v2 .cal-v2-subtitle { color:#96918b !important; }
+.flux-calibration-v2 .cal-v2-access {
+  border:1px solid rgba(255,126,43,.24) !important;
+  background:linear-gradient(145deg,rgba(23,20,18,.96),rgba(11,11,11,.94)) !important;
+  box-shadow:0 12px 34px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.035) !important;
+}
+.flux-calibration-v2 .cal-v2-access-icon,
+.flux-calibration-v2 .cal-v2-card-icon,
+.flux-calibration-v2 .cal-v2-bridge-copy > span,
+.flux-calibration-v2 .cal-v2-profile-note > span {
+  background:rgba(255,111,25,.14) !important;
+  color:#ff812d !important;
+}
+.flux-calibration-v2 .cal-v2-access p,
+.flux-calibration-v2 .cal-v2-bridge-copy b,
+.flux-calibration-v2 .cal-v2-profile-note b { color:#f0e9e2 !important; }
+.flux-calibration-v2 .cal-v2-access small,
+.flux-calibration-v2 .cal-v2-access > div > span,
+.flux-calibration-v2 .cal-v2-bridge-copy small,
+.flux-calibration-v2 .cal-v2-profile-note small { color:#938b83 !important; }
+.flux-calibration-v2 .cal-v2-steps { color:#77716b !important; }
+.flux-calibration-v2 .cal-v2-steps b {
+  border-color:#39312b !important;
+  color:#aaa19a !important;
+  background:#101010 !important;
+}
+.flux-calibration-v2 .cal-v2-steps .is-current { color:#ff8a3d !important; }
+.flux-calibration-v2 .cal-v2-steps .is-current b {
+  color:#17100b !important;
+  border-color:#ff781f !important;
+  background:#ff781f !important;
+  box-shadow:0 0 18px rgba(255,112,25,.22);
+}
+.flux-calibration-v2 .cal-v2-steps i {
+  background:linear-gradient(90deg,rgba(255,119,31,.55),rgba(255,119,31,.08)) !important;
+}
+.flux-calibration-v2 .cal-v2-card,
+.flux-calibration-v2 .cal-v2-drag-card {
+  border:1px solid rgba(255,128,49,.18) !important;
+  border-radius:23px !important;
+  color:#f2ede8 !important;
+  background:linear-gradient(145deg,rgba(19,18,17,.98),rgba(9,9,9,.98)) !important;
+  box-shadow:0 22px 65px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.035) !important;
+  backdrop-filter:blur(18px);
+}
+.flux-calibration-v2 .cal-v2-card-head h3,
+.flux-calibration-v2 .cal-v2-drag-copy h3,
+.flux-calibration-v2 .cal-v2-method-heading h3 { color:#f5f0eb !important; }
+.flux-calibration-v2 .cal-v2-card-head p,
+.flux-calibration-v2 .cal-v2-drag-copy p,
+.flux-calibration-v2 .cal-v2-method-heading p { color:#96908a !important; }
+.flux-calibration-v2 .cal-v2-index { color:#ff8738 !important; }
+.flux-calibration-v2 .cal-v2-device-search label,
+.flux-calibration-v2 .cal-v2-field-block label,
+.flux-calibration-v2 .cal-v2-fields-grid label,
+.flux-calibration-v2 .cal-v2-fields-stack label,
+.flux-calibration-v2 .cal-v2-label { color:#a69b91 !important; }
+.flux-calibration-v2 .cal-v2-device-search input,
+.flux-calibration-v2 .cal-v2-card input {
+  border:1px solid #39312b !important;
+  border-radius:12px !important;
+  background:#101010 !important;
+  color:#f7f2ed !important;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.5) !important;
+}
+.flux-calibration-v2 .cal-v2-device-search input::placeholder,
+.flux-calibration-v2 .cal-v2-card input::placeholder { color:#68615b !important; }
+.flux-calibration-v2 .cal-v2-device-search input:focus,
+.flux-calibration-v2 .cal-v2-card input:focus {
+  border-color:#ff781f !important;
+  box-shadow:0 0 0 3px rgba(255,120,31,.16),0 0 22px rgba(255,105,20,.08) !important;
+}
+.flux-calibration-v2 .cal-v2-secondary-btn,
+.flux-calibration-v2 .cal-v2-test-btn,
+.flux-calibration-v2 .cal-v2-connect-btn {
+  border:1px solid #ff812b !important;
+  background:linear-gradient(135deg,#ff8a2d,#ed5d0b) !important;
+  color:#1a0d05 !important;
+  box-shadow:0 8px 22px rgba(235,91,10,.2),inset 0 1px rgba(255,255,255,.22) !important;
+  font-weight:950 !important;
+  transition:transform .22s,filter .22s,box-shadow .22s !important;
+}
+.flux-calibration-v2 .cal-v2-secondary-btn:hover,
+.flux-calibration-v2 .cal-v2-test-btn:hover,
+.flux-calibration-v2 .cal-v2-connect-btn:hover {
+  transform:translateY(-2px);
+  filter:brightness(1.08);
+  box-shadow:0 12px 28px rgba(235,91,10,.28) !important;
+}
+.flux-calibration-v2 .cal-v2-field-block .grid > button {
+  border:1px solid rgba(255,126,43,.28) !important;
+  border-radius:14px !important;
+  background:#11100f !important;
+  color:#d7cec5 !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.025) !important;
+}
+.flux-calibration-v2 .cal-v2-field-block .grid > button[aria-pressed=true] {
+  border-color:#ff812b !important;
+  background:linear-gradient(135deg,#ff8a2d,#ec5d0b) !important;
+  color:#1a0d05 !important;
+  box-shadow:0 9px 24px rgba(235,91,10,.22),inset 0 1px rgba(255,255,255,.2) !important;
+}
+.flux-calibration-v2 .cal-v2-field-block .grid > button[aria-pressed=true] * { color:#1a0d05 !important; }
+.flux-calibration-v2 .cal-v2-bridge {
+  border:1px solid rgba(255,126,43,.2) !important;
+  background:#11100f !important;
+}
+.flux-calibration-v2 .cal-v2-bridge-copy > span.is-connected {
+  background:#16301f !important;
+  color:#83d69a !important;
+}
+.flux-calibration-v2 .cal-v2-profile-note { border-color:#302820 !important; }
+.flux-calibration-v2 .cal-v2-ios-note {
+  border:1px dashed rgba(255,126,43,.35) !important;
+  background:#100e0c !important;
+  color:#ff8738 !important;
+}
+.flux-calibration-v2 .cal-v2-ios-note b { color:#f4eee8 !important; }
+.flux-calibration-v2 .cal-v2-ios-note p { color:#948a80 !important; }
+.flux-calibration-v2 .cal-v2-generate-row {
+  border:1px solid rgba(255,126,43,.22) !important;
+  background:linear-gradient(120deg,rgba(22,18,15,.98),rgba(10,10,10,.98)) !important;
+  box-shadow:0 14px 38px rgba(0,0,0,.35) !important;
+}
+.flux-calibration-v2 .cal-v2-generate-row b { color:#f6f0e9 !important; }
+.flux-calibration-v2 .cal-v2-generate-row span { color:#948a80 !important; }
+.flux-calibration-v2 .cal-v2-generate-btn {
+  border:1px solid #ff913d !important;
+  background:linear-gradient(120deg,#ff8b2d,#f15e0b) !important;
+  color:#1b0d04 !important;
+  box-shadow:0 10px 28px rgba(239,91,8,.3),inset 0 1px rgba(255,255,255,.24) !important;
+}
+.flux-calibration-v2 .cal-v2-method-option {
+  border:1px solid rgba(255,126,43,.22) !important;
+  background:linear-gradient(145deg,#151311,#0c0c0c) !important;
+  color:#eee6df !important;
+}
+.flux-calibration-v2 .cal-v2-method-option:hover {
+  border-color:#ff812b !important;
+  background:#1a120c !important;
+  box-shadow:0 10px 28px rgba(0,0,0,.3) !important;
+}
+.flux-calibration-v2 .cal-v2-method-option.is-selected {
+  border-color:#ff8a32 !important;
+  background:linear-gradient(130deg,#ff8a2d,#ed5e0d) !important;
+  box-shadow:0 10px 28px rgba(235,91,10,.24),inset 0 1px rgba(255,255,255,.2) !important;
+}
+.flux-calibration-v2 .cal-v2-method-glyph {
+  background:#21150d !important;
+  color:#ff9a4f !important;
+}
+.flux-calibration-v2 .cal-v2-method-option.is-selected .cal-v2-method-glyph {
+  background:rgba(34,15,4,.18) !important;
+  color:#241006 !important;
+}
+.flux-calibration-v2 .cal-v2-method-text b { color:#f2e9e1 !important; }
+.flux-calibration-v2 .cal-v2-method-text small { color:#968b81 !important; }
+.flux-calibration-v2 .cal-v2-method-option.is-selected .cal-v2-method-text b,
+.flux-calibration-v2 .cal-v2-method-option.is-selected .cal-v2-method-text small { color:#241006 !important; }
+.flux-calibration-v2 .cal-v2-method-check { border-color:#625044 !important; }
+.flux-calibration-v2 .cal-v2-method-option.is-selected .cal-v2-method-check {
+  border-color:#241006 !important;
+  background:#241006 !important;
+  color:#ff9b50 !important;
+}
+.flux-calibration-v2 .cal-v2-method-footnote { border-color:#302820 !important; }
+.flux-calibration-v2 .cal-v2-method-footnote span { color:#91867b !important; }
+.flux-calibration-v2 .cal-v2-method-footnote b { color:#ff8a39 !important; }
+.flux-calibration-v2 .cal-v2-method-footnote small { color:#91877d !important; }
+.flux-calibration-v2 .cal-v2-device-search .absolute {
+  border:1px solid rgba(255,126,43,.24) !important;
+  background:#11100f !important;
+  box-shadow:0 18px 45px rgba(0,0,0,.65) !important;
+}
+.flux-calibration-v2 .cal-v2-device-search .absolute button {
+  border-color:#30271f !important;
+  color:#e9dfd6 !important;
+}
+.flux-calibration-v2 .cal-v2-device-search .absolute p { color:#e9dfd6 !important; }
+.flux-calibration-v2 .cal-v2-feedback { color:#ff9a5a !important; }
+.flux-calibration-v2 .cal-v2-hint { color:#77716b !important; }
+@media(max-width:760px) {
+  .dx-calibration-workspace.flux-calibration-v2 { padding-inline:2px; }
+}
