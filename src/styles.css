@@ -1251,3 +1251,27 @@ body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important
 @media(max-width:760px) {
   .dx-calibration-workspace.flux-calibration-v2 { padding-inline:2px; }
 }
+
+
+/* FLUX APP NAVIGATION — deliberate brand / destination / account hierarchy. */
+.flux-appbar { position:sticky; isolation:isolate; overflow:visible; border:1px solid rgba(255,255,255,.09); background:linear-gradient(110deg,rgba(8,9,10,.97),rgba(15,15,16,.88) 52%,rgba(8,9,10,.97)); box-shadow:0 18px 55px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.035); backdrop-filter:blur(24px) saturate(150%); -webkit-backdrop-filter:blur(24px) saturate(150%); }
+.flux-appbar::before { content:""; position:absolute; z-index:-1; inset:0; border-radius:inherit; pointer-events:none; background:radial-gradient(ellipse at 48% -100%,rgba(255,130,25,.17),transparent 60%); }
+.flux-appbar-nav { justify-self:center; width:max-content; max-width:100%; }
+.flux-appbar-nav > button, .flux-appbar-nav > a { position:relative; }
+.flux-appbar-nav > button[aria-current="page"]::after { content:""; position:absolute; left:28%; right:28%; bottom:2px; height:2px; border-radius:2px; background:#ff922e; box-shadow:0 0 12px rgba(255,130,25,.75); }
+.flux-appbar-actions { min-width:0; }
+.flux-appbar-actions > div:last-child > button:not([aria-label]) { min-height:38px; }
+.flux-appbar-actions > div > span { letter-spacing:.02em; }
+.flux-appbar-mobile { position:fixed; z-index:90; top:5rem; right:max(.75rem,calc((100vw - 1440px)/2)); width:min(23rem,calc(100vw - 1.5rem)); max-height:calc(100dvh - 6rem); overflow:auto; padding:1rem; border:1px solid rgba(255,255,255,.1); border-radius:1.25rem; background:linear-gradient(155deg,rgba(18,19,20,.99),rgba(6,7,8,.99)); box-shadow:0 28px 90px rgba(0,0,0,.78),inset 0 1px rgba(255,255,255,.035); backdrop-filter:blur(28px); transition:opacity .14s ease,transform .14s ease,visibility .14s ease; }
+.flux-appbar-mobile.is-open { visibility:visible; opacity:1; transform:translateY(0) scale(1); }
+.flux-appbar-mobile.is-closed { visibility:hidden; opacity:0; pointer-events:none; transform:translateY(-8px) scale(.985); }
+.flux-appbar-mobile button[aria-current="page"] { box-shadow:inset 2px 0 #ff922e; }
+.flux-appbar .flux-account-trigger { display:flex; min-height:42px; align-items:center; gap:.55rem; border:1px solid rgba(255,255,255,.08); border-radius:13px; padding:.35rem .65rem .35rem .4rem; background:rgba(255,255,255,.025); color:rgba(255,255,255,.75); }
+.flux-appbar .flux-account-trigger b { display:block; font-size:11px; }
+.flux-appbar .flux-account-trigger small { display:block; margin-top:2px; color:#ffbd76; font-size:9px; }
+.flux-account-avatar { display:flex; width:29px; height:29px; flex:none; align-items:center; justify-content:center; border:1px solid rgba(255,146,46,.32); border-radius:10px; background:linear-gradient(145deg,rgba(255,146,46,.2),rgba(255,146,46,.035)); color:#ffbd76; font-size:11px; font-weight:800; }
+.flux-account-pop { position:absolute; top:calc(100% + 10px); right:0; z-index:100; width:220px; overflow:hidden; border:1px solid rgba(255,255,255,.1); border-radius:15px; background:rgba(10,11,12,.98); box-shadow:0 22px 65px rgba(0,0,0,.7); backdrop-filter:blur(24px); }
+.flux-appbar .flux-menu-trigger { display:inline-flex; min-height:40px; align-items:center; justify-content:center; gap:.55rem; border:1px solid rgba(255,146,46,.25); border-radius:13px; padding:0 .8rem; background:linear-gradient(135deg,rgba(255,132,23,.12),rgba(255,132,23,.035)); color:#ffbd76; font-size:9px; letter-spacing:.13em; transition:background .18s,border-color .18s,transform .18s; }
+.flux-appbar .flux-menu-trigger:hover { border-color:rgba(255,146,46,.5); background:rgba(255,132,23,.15); transform:translateY(-1px); }
+@media (max-width:1279px) { .flux-appbar { grid-template-columns:minmax(0,1fr) auto; } .flux-appbar > a { justify-self:start; } .flux-appbar-actions { grid-column:2; } }
+@media (max-width:640px) { .flux-appbar { top:.35rem; width:calc(100% - .75rem); margin:.35rem auto; padding:.55rem .65rem; gap:.4rem; border-radius:17px; } .flux-appbar > a img { width:2.65rem; height:2.3rem; } .flux-appbar > a > span { transform:scale(.88); transform-origin:left center; } .flux-appbar-actions { gap:.4rem; } .flux-appbar-mobile { top:4.45rem; right:.4rem; width:calc(100vw - .8rem); } .flux-appbar .flux-menu-trigger { width:40px; min-width:40px; padding:0; } }
