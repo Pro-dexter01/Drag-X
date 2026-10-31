@@ -20,6 +20,8 @@ const USERNAME_KEY = "dragx.username";
 const USERNAME_PATTERN = /^[A-Za-z0-9_ .-]{3,24}$/;
 
 function UsernamePage() {
+  const { lang } = useI18n();
+  const tx = (key: string) => publicText(lang, key);
   const navigate = useNavigate();
   const getOwnerStatus = useServerFn(getOwnerAccessStatus);
   const [username, setUsername] = useState("");
