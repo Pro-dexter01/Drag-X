@@ -92,7 +92,7 @@ function CalibrationForm(p:FormProps){
     <div className="cal-v2-method-heading"><div><span className="cal-v2-index">03 / PLAYSTYLE INPUT</span><h3>Drag Method</h3><p>Choose the swipe technique you use most. DRAG X uses it as a small tuning signal while your device hardware, display response and successful device matches remain the primary inputs.</p></div><span className="cal-v2-card-icon">↗</span></div>
     <div className="cal-v2-method-grid" role="group" aria-label="Choose your drag method">
      {([
-      ["HALF_MOON","Half Moon Drag","Curved lift sweeping from the lower-right toward the upper-left","↖"],
+      ["HALF_MOON","Half Moon Drag","Curved lift sweeping from the lower-right toward the upper-left","◜↖"],
       ["MOON","Moon Drag","A wider rounded arc that sweeps upward smoothly","◡"],
       ["CHEST_LEVEL","Chest Level Drag","Begin at upper-torso height, then make a shorter lift","↑"],
       ["LEG_LEVEL","Leg Level Drag","Begin lower; the finger travels farther to reach head level","↟"],
