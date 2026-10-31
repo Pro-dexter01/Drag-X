@@ -2,8 +2,9 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check, Gauge, LockKeyhole, ScanLine, Smartphone, Sparkles, Target, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Logo, NeonButton } from "@/components/dx";
-import { LanguageMenu, useI18n } from "@/lib/i18n";
+import { NeonButton } from "@/components/dx";
+import { useI18n } from "@/lib/i18n";
+import { AppHeader } from "@/components/app-header";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "DRAG X — Free Fire Sensitivity Calibration" }, { name: "description", content: "Device-aware Free Fire sensitivity calibration built for precision." }] }),
@@ -21,7 +22,7 @@ function Landing() {
   const navigate = useNavigate();
 
   return <div className="flux-public min-h-screen overflow-hidden bg-[#050505] text-white selection:bg-primary/30">
-    <header className="relative z-30 mx-auto flex max-w-7xl items-center justify-between px-5 py-6 sm:px-8 lg:py-8"><Logo/><div className="flex items-center gap-4"><div className="hidden items-center gap-2 text-[9px] font-medium tracking-[.22em] text-white/35 sm:flex"><span className="dx-pulse h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_12px_var(--color-neon)]"/>CALIBRATION ONLINE</div><LanguageMenu/></div></header>
+    <AppHeader/>
     <main className="relative"><div className="pointer-events-none absolute inset-x-0 top-0 h-[900px] bg-[radial-gradient(circle_at_50%_18%,rgba(255,112,0,.14),transparent_40%)]"/><div className="pointer-events-none absolute left-1/2 top-32 h-px w-[72%] -translate-x-1/2 bg-gradient-to-r from-transparent via-primary/25 to-transparent"/>
       <section className="relative mx-auto flex min-h-[calc(100vh-96px)] max-w-7xl items-center px-5 pb-28 pt-8 sm:px-8 lg:pb-36"><div className="grid w-full items-center gap-16 lg:grid-cols-[1.05fr_.95fr] lg:gap-20">
         <Reveal className="max-w-3xl"><div className="mb-7 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[.035] px-3.5 py-2 text-[9px] tracking-[.24em] text-white/45 backdrop-blur-xl"><span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_14px_var(--color-neon)]"/>FREE FIRE · PRECISION SYSTEM</div><h1 className="display text-[clamp(3.7rem,8vw,7.8rem)] font-semibold leading-[.82] tracking-[-.055em]">CALIBRATE<br/><span className="neon-text">YOUR AIM.</span></h1><p className="mt-8 max-w-xl text-sm leading-7 text-white/50 sm:text-base sm:leading-8">{t("hero.body")} Get a device-aware sensitivity setup tuned around your hardware, refresh rate and play style.</p><div className="mt-10"><Link preload="intent" to="/username" className="inline-flex"><NeonButton className="group min-w-64 px-8 py-4 text-[11px] tracking-[.2em]">START CALIBRATION<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1"/></NeonButton></Link></div><div className="mt-12 grid max-w-2xl grid-cols-3 border-y border-white/[.07]"><Metric icon={Gauge} value="DEVICE" label="AWARE"/><Metric icon={Sparkles} value="6" label="VALUES"/><Metric icon={Check} value="SETUP" label="RECOMMENDED"/></div></Reveal>
