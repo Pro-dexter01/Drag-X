@@ -1014,3 +1014,13 @@ body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important
 .flux-calibration-v2 .cal-v2-method-footnote small { color:#9a9086;font-size:9px; }
 @media(max-width:760px) { .flux-calibration-v2 .cal-v2-method-card { grid-column:auto; } .flux-calibration-v2 .cal-v2-method-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:480px) { .flux-calibration-v2 .cal-v2-method-grid { grid-template-columns:1fr; } .flux-calibration-v2 .cal-v2-method-option { min-height:74px; } }
+
+/* User-requested global hex animation intensity: fixed at 15% across public pages. */
+.dx-global-flux-field {
+  opacity: .15 !important;
+}
+@media (max-width: 640px) {
+  .dx-global-flux-field {
+    opacity: .15 !important;
+  }
+}
