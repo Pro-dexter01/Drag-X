@@ -32,36 +32,32 @@ function hardwareFactor(c:FreeFireCalibrationContext){
   return clamp(1 + lowResponse*.16 + lowRam*.045 + lowTouch*.055 - highTouch*.025, .96, 1.24);
 }
 
-function dragFactor(p:TouchProfile|null){
-  if(!p) return 1;
-  const consistency = clamp(p.consistency,0,1);
-  const efficiency = clamp(p.pathEfficiency ?? consistency,0,1);
-  const vertical = clamp(p.verticality ?? .5,0,1);
-  const touch = clamp(p.touchResponseScore ?? 50,0,100);
-
-  // The browser test measures the player's motor pattern, not Free Fire's sensitivity scale.
-  // A slow/low-response profile therefore raises the baseline modestly; it never maps pixels to 0-200.
-  const behavior = (1-consistency)*.035 + (1-efficiency)*.025 + (1-vertical)*.015;
-  const touchCorrection = clamp((55-touch)/1000,0,.055);
-  return clamp(1 + behavior + touchCorrection,1,1.09);
+function dragFactor(c:FreeFireCalibrationContext){
+  const p=c.dragProfile;
+  if(!p||p.samples<3||p.consistency<.55) return 1;
+  // Finger travel distance is the measurable control signal: longer strokes need
+  // slightly less camera gain; shorter strokes need slightly more. Never infer pressure.
+  const targetDistance=c.dragMethod==="HALF_MOON"?132:
+    c.dragMethod==="MOON"?148:
+    c.dragMethod==="LEG_LEVEL"?126:
+    c.dragMethod==="CHEST_LEVEL"?92:
+    c.dragMethod==="DIAGONAL"?112:96;
+  const measured=clamp(p.averageDistance,20,500);
+  const distanceFactor=clamp(1+((targetDistance-measured)/targetDistance)*.035,.97,1.03);
+  // Curved methods are evaluated against their own expected geometry by the capture
+  // surface. A weak shape match disables distance tuning rather than adding gain.
+  const shapeQuality=clamp(p.pathEfficiency??.5,0,1);
+  const shapeGate=shapeQuality>=.62?1:0;
+  return clamp(1+(distanceFactor-1)*shapeGate,.97,1.03);
 }
 
-function dragMethodBias(method:FreeFireCalibrationContext["dragMethod"]){
-  // These are conservative starting priors, not measured physics or a promise of headshots.
-  // Starting-height choices (chest/leg) are recorded but do not invent a sensitivity change:
-  // the required travel depends on HUD position, target distance and the player's thumb path.
-  switch(method){
-    case "HALF_MOON": return {general:1,redDot:1};
-    case "MOON": return {general:1,redDot:0};
-    case "DIAGONAL": return {general:0,redDot:1};
-    case "CHEST_LEVEL":
-    case "LEG_LEVEL":
-    case "STRAIGHT":
-    default: return {general:0,redDot:0};
-  }
+function dragMethodBias(_method:FreeFireCalibrationContext["dragMethod"]){
+  // Method geometry is evaluated from the measured trace; do not add arbitrary preset points.
+  return {general:0,redDot:0};
 }
+
 export function applyFreeFireIntelligence(base:Sensitivity,c:FreeFireCalibrationContext){
-  const factor = clamp(hardwareFactor(c)*refreshFactor(c.refreshHz)*dragFactor(c.dragProfile)*(c.axManagerPluginsInstalled ? 1.01 : 1),.96,1.28);
+  const factor = clamp(hardwareFactor(c)*refreshFactor(c.refreshHz)*dragFactor(c)*(c.axManagerPluginsInstalled ? 1.01 : 1),.96,1.28);
   const hardwareAdjusted:Sensitivity={
     general:slider(base.general*factor),
     red_dot:slider(base.red_dot*factor),
@@ -99,8 +95,8 @@ export function freeFireIntelligenceReason(c:FreeFireCalibrationContext){
   const plugin = c.axManagerPluginsInstalled ? "AX Manager plugin context enabled" : "AX Manager plugin context disabled";
   return [
     `Free Fire model: hardware/input response is weighted above refresh rate; refresh is a controlled secondary signal (${refresh} Hz).`,
-    `Device response: ${c.drs}/100; RAM: ${c.ramGb??"unknown"} GB; touch sampling: ${c.touchSamplingHz??"unknown"} Hz.`,
-    `Selected drag method: ${c.dragMethod.replace(/_/g," ").toLowerCase()}; the method contributes at most +1 point to General/Red Dot. Chest/leg starting-height methods are recorded without a guessed slider boost.`,
+    `Device response: ${c.drs}/100; RAM: ${c.ramGb??"unknown"} GB; touch sampling: ${c.touchSamplingHz??"unknown"} Hz.`,\n    ...(c.dragProfile&&c.dragProfile.samples>=3?[`Measured drag trace: ${Math.round(c.dragProfile.averageDistance)} px average travel, ${Math.round(c.dragProfile.averageSpeed)} px/s, ${Math.round(c.dragProfile.averageDuration)} ms, ${Math.round(c.dragProfile.consistency*100)}% repeatability; bounded distance compensation applied only when the selected path shape is consistent.`]:["No repeatable drag trace supplied; the engine uses the device baseline without guessing finger force."]),
+    `Selected drag method: ${c.dragMethod.replace(/_/g," ").toLowerCase()}; the selected trajectory is compared with a method-specific movement profile. No fixed sensitivity bonus is added.`,
     `${plugin}; plugin knowledge includes touch/input-latency, refresh pacing and performance concepts from the uploaded AX Manager-compatible sources.`,
   ];
 }
