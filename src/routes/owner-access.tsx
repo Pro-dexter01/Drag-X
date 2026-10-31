@@ -1,11 +1,11 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AppHeader } from "@/components/app-header";
 import { useServerFn } from "@tanstack/react-start";
 import { Fingerprint, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { Field, Logo, NeonButton, Panel, inputClass } from "@/components/dx";
+import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
 import { supabase } from "@/integrations/supabase/client";
 import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
 
