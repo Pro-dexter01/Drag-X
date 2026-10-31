@@ -37,11 +37,11 @@ function dragFactor(c:FreeFireCalibrationContext){
   if(!p||p.samples<3||p.consistency<.55) return 1;
   // Finger travel distance is the measurable control signal: longer strokes need
   // slightly less camera gain; shorter strokes need slightly more. Never infer pressure.
-  const targetDistance=c.dragMethod==="HALF_MOON"?132:
-    c.dragMethod==="MOON"?148:
-    c.dragMethod==="LEG_LEVEL"?126:
-    c.dragMethod==="CHEST_LEVEL"?92:
-    c.dragMethod==="DIAGONAL"?112:96;
+  const targetDistance=c.dragMethod==="HALF_MOON"?233:
+    c.dragMethod==="MOON"?225:
+    c.dragMethod==="LEG_LEVEL"?124:
+    c.dragMethod==="CHEST_LEVEL"?64:
+    c.dragMethod==="DIAGONAL"?178:122;
   const measured=clamp(p.averageDistance,20,500);
   const distanceFactor=clamp(1+((targetDistance-measured)/targetDistance)*.035,.97,1.03);
   // Curved methods are evaluated against their own expected geometry by the capture
