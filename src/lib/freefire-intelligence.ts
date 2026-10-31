@@ -94,7 +94,7 @@ export function freeFireIntelligenceReason(c:FreeFireCalibrationContext){
   return [
     `Free Fire model: hardware/input response is weighted above refresh rate; refresh is a controlled secondary signal (${refresh} Hz).`,
     `Device response: ${c.drs}/100; RAM: ${c.ramGb??"unknown"} GB; touch sampling: ${c.touchSamplingHz??"unknown"} Hz.`,
-    ...(c.dragProfile&&c.dragProfile.samples>=3?[`Measured drag trace: ${Math.round(c.dragProfile.averageDistance)} px average travel, ${Math.round(c.dragProfile.averageSpeed)} px/s, ${Math.round(c.dragProfile.averageDuration)} ms, ${Math.round(c.dragProfile.consistency*100)}% repeatability; bounded distance compensation applied only when path shape and speed repeatability are consistent.`]:["No repeatable drag trace supplied; the engine uses the device baseline without guessing finger force."]),
+    ...(c.dragProfile&&c.dragProfile.samples>=3?[`Measured drag trace: ${Math.round(c.dragProfile.averageDistance)} normalized units average travel, ${Math.round(c.dragProfile.averageSpeed)} units/s, ${Math.round(c.dragProfile.averageDuration)} ms, ${Math.round(c.dragProfile.consistency*100)}% repeatability; bounded distance compensation applied only when path shape and speed repeatability are consistent.`]:["No repeatable drag trace supplied; the engine uses the device baseline without guessing finger force."]),
     `Selected drag method: ${c.dragMethod.replace(/_/g," ").toLowerCase()}; the selected trajectory is compared with a method-specific movement profile. No fixed sensitivity bonus is added.`,
     `${plugin}; plugin knowledge includes touch/input-latency, refresh pacing and performance concepts from the uploaded AX Manager-compatible sources.`,
   ];
