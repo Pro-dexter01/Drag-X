@@ -46,48 +46,39 @@ function dragFactor(p:TouchProfile|null){
   return clamp(1 + behavior + touchCorrection,1,1.09);
 }
 
-function dragMethodFactors(method:FreeFireCalibrationContext["dragMethod"]){
-  // Drag names describe the player's chosen physical swipe pattern, not a game-side aim mode.
-  // Keep corrections deliberately small because Free Fire exposes no separate horizontal/vertical drag sliders.
+function dragMethodBias(method:FreeFireCalibrationContext["dragMethod"]){
+  // These are conservative starting priors, not measured physics or a promise of headshots.
+  // Starting-height choices (chest/leg) are recorded but do not invent a sensitivity change:
+  // the required travel depends on HUD position, target distance and the player's thumb path.
   switch(method){
-    case "HALF_MOON": return {general:1.018,redDot:1.016,scopes:1.006};
-    case "MOON": return {general:1.014,redDot:1.012,scopes:1.004};
-    case "CHEST_LEVEL": return {general:1.008,redDot:1.008,scopes:1.002};
-    case "LEG_LEVEL": return {general:1.018,redDot:1.016,scopes:1.004};
-    case "DIAGONAL": return {general:1.012,redDot:1.014,scopes:1.006};
-    case "STRAIGHT": default: return {general:1,redDot:1,scopes:1};
+    case "HALF_MOON": return {general:1,redDot:1};
+    case "MOON": return {general:1,redDot:0};
+    case "DIAGONAL": return {general:0,redDot:1};
+    case "CHEST_LEVEL":
+    case "LEG_LEVEL":
+    case "STRAIGHT":
+    default: return {general:0,redDot:0};
   }
 }
 export function applyFreeFireIntelligence(base:Sensitivity,c:FreeFireCalibrationContext){
-  const method=dragMethodFactors(c.dragMethod);
   const factor = clamp(hardwareFactor(c)*refreshFactor(c.refreshHz)*dragFactor(c.dragProfile)*(c.axManagerPluginsInstalled ? 1.01 : 1),.96,1.28);
-  const out:Sensitivity={
-    general:slider(base.general*factor*method.general),
-    red_dot:slider(base.red_dot*factor*method.redDot),
-    scope_2x:slider(base.scope_2x*factor*method.scopes),
-    scope_4x:slider(base.scope_4x*factor*method.scopes),
+  const hardwareAdjusted:Sensitivity={
+    general:slider(base.general*factor),
+    red_dot:slider(base.red_dot*factor),
+    scope_2x:slider(base.scope_2x*factor),
+    scope_4x:slider(base.scope_4x*factor),
     sniper:slider(base.sniper*clamp(factor,.98,1.16)),
     free_look:slider(base.free_look*clamp(factor,.98,1.14)),
   };
 
-  // Preserve a controlled Free Fire curve after the intelligent lift.
-  out.red_dot=Math.min(out.red_dot,out.general-2);
-  out.scope_2x=Math.min(out.scope_2x,out.red_dot-2);
-  out.scope_4x=Math.min(out.scope_4x,out.scope_2x-2);
-  if(out.scope_4x<1){
-    out.scope_4x=1;
-    out.scope_2x=Math.max(out.scope_2x,3);
-    out.red_dot=Math.max(out.red_dot,out.scope_2x+2);
-    out.general=Math.max(out.general,out.red_dot+2);
-  }
-  // Re-apply the canonical refresh band first, then layer the small method-specific
-  // correction on top. This keeps the drag selector meaningful for General as well.
-  const refreshed=applyRefreshControlCurve(out,c.refreshHz);
+  // The canonical refresh band is applied once before the method-specific nudge.
+  const refreshed=applyRefreshControlCurve(hardwareAdjusted,c.refreshHz);
+  const bias=dragMethodBias(c.dragMethod);
   const tuned:Sensitivity={
-    general:slider(refreshed.general*method.general),
-    red_dot:slider(refreshed.red_dot*method.redDot),
-    scope_2x:slider(refreshed.scope_2x*method.scopes),
-    scope_4x:slider(refreshed.scope_4x*method.scopes),
+    general:slider(refreshed.general+bias.general),
+    red_dot:slider(refreshed.red_dot+bias.redDot),
+    scope_2x:refreshed.scope_2x,
+    scope_4x:refreshed.scope_4x,
     sniper:refreshed.sniper,
     free_look:refreshed.free_look,
   };
@@ -109,7 +100,7 @@ export function freeFireIntelligenceReason(c:FreeFireCalibrationContext){
   return [
     `Free Fire model: hardware/input response is weighted above refresh rate; refresh is a controlled secondary signal (${refresh} Hz).`,
     `Device response: ${c.drs}/100; RAM: ${c.ramGb??"unknown"} GB; touch sampling: ${c.touchSamplingHz??"unknown"} Hz.`,
-    `Selected drag method: ${c.dragMethod.replace(/_/g," ").toLowerCase()}; method-aware tuning uses a conservative 0–1.8% lift on General/Red Dot and a smaller scope adjustment.`,
+    `Selected drag method: ${c.dragMethod.replace(/_/g," ").toLowerCase()}; the method contributes at most +1 point to General/Red Dot. Chest/leg starting-height methods are recorded without a guessed slider boost.`,
     `${plugin}; plugin knowledge includes touch/input-latency, refresh pacing and performance concepts from the uploaded AX Manager-compatible sources.`,
   ];
 }
