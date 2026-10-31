@@ -14,13 +14,13 @@ const characters:Character[]=[
 {name:"Tatsuya",skill:"Rebel Rush",type:"ACTIVE",role:"Rapid entry",detail:"Performs a fast forward dash to close distance or reposition."},
 {name:"Oscar",skill:"Valiant Dash",type:"ACTIVE",role:"Gloo Wall breach",detail:"Charges through a Gloo Wall and disrupts enemies in the dash path."},
 {name:"Kenta",skill:"Tempest Raid",type:"ACTIVE",role:"Breach and reposition",detail:"Sends a moving tempest through Gloo Walls; can teleport to it and gain temporary damage reduction. OB55 rework."},
-{name:"Wukong",skill:"Camouflage",type:"ACTIVE",role:"Ambush and escape",detail:"Transforms into a bush for a limited time; firing cancels the disguise."},
+{name:"Wukong",skill:"Camouflage",type:"ACTIVE",role:"Ambush and escape",detail:"Transforms into a bush for a limited time; firing cancels the disguise. OB55 reduced transformation cooldown from 90s to 75s."},
 {name:"Chrono",skill:"Time Turner",type:"ACTIVE",role:"Temporary protection",detail:"Deploys a temporary protective force field."},
 {name:"Dimitri",skill:"Healing Heartbeat",type:"ACTIVE",role:"Squad recovery",detail:"Creates a healing zone where allies recover HP and can self-recover when knocked."},
 {name:"Skyler",skill:"Riptide Rhythm",type:"ACTIVE",role:"Gloo Wall counter",detail:"Sends a sonic wave that damages Gloo Walls and gains recovery value from deploying Gloo Walls."},
 {name:"Clu",skill:"Tracing Steps",type:"ACTIVE",role:"Enemy information",detail:"Reveals nearby enemy positions when its detection conditions are met."},
-{name:"Morse",skill:"Stealth Bytes",type:"ACTIVE",role:"Flank and stealth",detail:"Enters stealth to reposition. OB55 increased aim-assist counterplay range and reduced maximum stealth duration."},
-{name:"Jota",skill:"Sustained Raids",type:"PASSIVE",role:"Fight sustain",detail:"Restores HP through successful firearm engagements and takedowns."},
+{name:"Morse",skill:"Stealth Bytes",type:"ACTIVE",role:"Flank and stealth",detail:"Enters stealth to reposition. OB55 widened the aim-assist counter range from 4m to 12m and reduced maximum stealth duration from 15s to 13s."},
+{name:"Jota",skill:"Sustained Raids",type:"PASSIVE",role:"Fight sustain",detail:"Hitting enemies with guns restores some HP; knocking an enemy down by any means restores 20% of max HP. (OB53 adjustment.)"},
 {name:"Moco",skill:"Hacker's Eye",type:"PASSIVE",role:"Enemy tracking",detail:"Marks enemies you hit so their position stays visible for a short time."},
 {name:"Kelly",skill:"Dash",type:"PASSIVE",role:"Movement",detail:"Increases sprint speed; the awakened version adds a first-shot bonus after sprinting."},
 {name:"D-Bee",skill:"Bullet Beats",type:"PASSIVE",role:"Moving accuracy",detail:"Improves movement speed and accuracy while firing on the move."},
@@ -36,7 +36,7 @@ const characters:Character[]=[
 {name:"Thiva",skill:"Vital Vibes",type:"PASSIVE",role:"Revive support",detail:"Speeds up teammate revives and provides post-revive recovery."},
 {name:"Rafael",skill:"Dead Silent",type:"PASSIVE",role:"Silent ranged pressure",detail:"Suppresses sniper and marksman rifle shots and applies an anti-heal effect after knocks."},
 {name:"Nikita",skill:"Firearms Expert",type:"PASSIVE",role:"Reload handling",detail:"Improves reload speed, with additional value for SMGs."},
-{name:"Luna",skill:"Fight or Flight",type:"PASSIVE",role:"Firing mobility",detail:"Adds rate of fire and converts part of that value into movement speed after hitting enemies; OB55 rate-of-fire bonus is 5%."}
+{name:"Luna",skill:"Fight or Flight",type:"PASSIVE",role:"Firing mobility",detail:"Adds rate of fire and converts that value into movement speed after hitting enemies; OB55 rate-of-fire bonus is 5%."}
 ];
 const presets=[
 {id:"br-rush",mode:"BATTLE ROYALE",role:"Aggressive rush",slots:["Alok","Jota","Moco","Kelly"],why:"Healing and movement support entry; Jota rewards weapon engagements, Moco tracks targets and Kelly helps chase or rotate."},
