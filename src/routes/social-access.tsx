@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AppHeader } from "@/components/app-header";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Clock3, ExternalLink, ImagePlus, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -89,7 +90,7 @@ function SocialAccessPage() {
   }
 
   if (configLoading || linksLoading) {
-    return <div className="min-h-screen bg-background"><header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo /><LanguageMenu /></header><main className="mx-auto max-w-3xl px-4 py-24 text-center"><p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING SOCIAL TASKS</p></main></div>;
+    return <div className="min-h-screen bg-background"><AppHeader/><main className="mx-auto max-w-3xl px-4 py-24 text-center"><p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING SOCIAL TASKS</p></main></div>;
   }
   if (!config?.app.bypass_premium_enabled) return null;
 
