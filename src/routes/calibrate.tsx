@@ -106,7 +106,7 @@ function CalibrationForm(p:FormProps){
     <div className="cal-v2-method-footnote"><span>SELECTED METHOD</span><b>{p.dragMethod.replace(/_/g," ")}</b><small>Swipe shape can nudge General/Red Dot slightly. Chest/leg starting height is recorded without guessing a slider boost.</small></div>
    </section>
   </div>
-  <div className="cal-v2-generate-row"><div><b>Ready to tune?</b><span>Your current device and display inputs will be used.</span></div><NeonButton className="dx-glow-pulse cal-v2-generate-btn" onClick={()=>p.run(dragProfile)}><Zap className="mr-2 h-4 w-4"/> GENERATE SENSITIVITY</NeonButton></div>
+  <div className="cal-v2-generate-row"><div><b>Ready to tune?</b><span>Your current device and display inputs will be used.</span></div><NeonButton className="dx-glow-pulse cal-v2-generate-btn" onClick={()=>p.run(dragProfile&&dragProfile.samples>=3?dragProfile:null)}><Zap className="mr-2 h-4 w-4"/> GENERATE SENSITIVITY</NeonButton></div>
  </div>;
 }
 function DeviceSearchField({p}:{p:FormProps}){
