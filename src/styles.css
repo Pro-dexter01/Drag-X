@@ -1003,7 +1003,7 @@ body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important
 .flux-calibration-v2 .cal-v2-method-option.is-selected { border-color:#e78343;background:linear-gradient(125deg,#fff0e4,#fffaf5);box-shadow:0 8px 24px rgba(201,104,44,.11),inset 0 0 0 1px rgba(231,131,67,.17); }
 .flux-calibration-v2 .cal-v2-method-glyph { display:grid;place-items:center;width:39px;height:39px;flex:0 0 auto;border-radius:12px;background:#f4eee7;color:#bd622b;font-size:23px;font-weight:700; }
 .flux-calibration-v2 .cal-v2-method-option.is-selected .cal-v2-method-glyph { background:#f9ddc9;color:#b9541b; }
-.flux-calibration-v2 .cal-v2-method-glyph.is-half-moon { width:46px;font-size:18px;letter-spacing:-.22em;padding-right:4px; }
+.flux-calibration-v2 .cal-v2-method-glyph.is-half-moon { width:46px;height:46px;padding:0; }
 .flux-calibration-v2 .cal-v2-method-text { display:block;min-width:0; }
 .flux-calibration-v2 .cal-v2-method-text b { display:block;color:#403830;font-size:11px;font-weight:850; }
 .flux-calibration-v2 .cal-v2-method-text small { display:block;margin-top:5px;color:#91867b;font-size:9px;line-height:1.45; }
