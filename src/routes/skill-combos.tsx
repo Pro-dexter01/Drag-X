@@ -34,7 +34,7 @@ const characters:Character[]=[
 {name:"D-Bee",skill:"Bullet Beats",type:"PASSIVE",role:"Moving accuracy",detail:"Improves movement speed and accuracy while firing on the move."},
 {name:"Hayato",skill:"Bushido",type:"PASSIVE",role:"Armor penetration",detail:"Increases armor penetration as your HP decreases."},
 {name:"Laura",skill:"Sharp Shooter",type:"PASSIVE",role:"Scoped accuracy",detail:"Improves accuracy while scoped in."},
-{name:"Maro",skill:"Falcon Fervor",type:"PASSIVE",role:"Range damage",detail:"Increases damage with distance up to 20%, plus 5% damage against marked enemies (OB54)."},
+{name:"Maro",skill:"Falcon Fervor",type:"PASSIVE",role:"Range damage",detail:"Increases damage with distance up to 20%; marked enemies take an additional 5% damage (OB54 balance)."},
 {name:"Dasha",skill:"Partying On",type:"PASSIVE",role:"Knockdown chain",detail:"A knockdown triggers Highlight mode for 10s, increasing rate of fire and movement speed; further knockdowns refresh the effect and add bonuses (OB53 rework)."},
 {name:"Shani",skill:"Gear Recycle",type:"PASSIVE",role:"Shield support",detail:"Using an active skill grants Shield Points to you and teammates within range; excess Shield Points can restore armor durability."},
 {name:"Kairos",skill:"Defense Breaker",type:"PASSIVE",role:"Armor and shield pressure",detail:"Regenerates 2 EP/s until full. At full EP, hitting an armored or shielded enemy activates Breaker Mode, consuming 5 EP/s and reducing Shield Points or armor durability by 120% of damage dealt."},
@@ -53,7 +53,7 @@ const characters:Character[]=[
 {name:"Kapella",skill:"Healing Song",type:"PASSIVE",role:"Healing support",detail:"Improves healing effects and helps limit HP loss during downs."},
 {name:"Thiva",skill:"Vital Vibes",type:"PASSIVE",role:"Revive support",detail:"Speeds up teammate revives and provides post-revive recovery."},
 {name:"Rafael",skill:"Dead Silent",type:"PASSIVE",role:"Silent ranged pressure",detail:"Suppresses sniper and marksman rifle shots and applies an anti-heal effect after knocks."},
-{name:"Nikita",skill:"Firearms Expert",type:"PASSIVE",role:"Reload handling",detail:"Increases reload speed by 20%. Hitting an enemy also reduces their healing by 50% for 6s (OB54)."},
+{name:"Nikita",skill:"Firearms Expert",type:"PASSIVE",role:"Reload and anti-heal",detail:"Increases reload speed by 20%. Hitting an enemy applies a 50% healing reduction for 6s (OB54 balance)."},
 {name:"Luna",skill:"Fight or Flight",type:"PASSIVE",role:"Firing mobility",detail:"Adds rate of fire and converts that value into movement speed after hitting enemies; OB55 rate-of-fire bonus is 5%."},
 
 
