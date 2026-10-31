@@ -894,11 +894,6 @@ body:has(.theme-admin) .dx-global-flux-field { display:none !important; }
 /* Keep the shared overlay above the app root stacking context on public routes. */
 body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important; z-index:42 !important; }
 
-/* Keep NEXUS V LAB's existing animation strength unchanged while softening the other public pages. */
-body:has(.nx-shell-glow) > .dx-global-flux-field { opacity:.72; }
-@media(max-width:640px) {
-  body:has(.nx-shell-glow) > .dx-global-flux-field { opacity:.58; }
-}
 
 
 /* FLUX CALIBRATION V2 — warm graphite, soft porcelain and orange energy. */
