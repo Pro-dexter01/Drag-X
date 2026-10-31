@@ -116,7 +116,8 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
    dataSource:bridge&&isAndroid?"BRIDGE":resolved.source,
    engineVersion:(app?.engine_version as string)||undefined,
    gfxProfile,
-   touchProfile:input.dragProfile
+   touchProfile:input.dragProfile,
+   dragMethod:input.dragMethod
  });
  const ffContext={refreshHz:effectiveRefresh,ramGb:effectiveRam,touchSamplingHz:(bp?.touch_sampling_hz??resolved.profile.touch_sampling_hz??null),drs:result.drs,axManagerPluginsInstalled:input.axManagerPluginsInstalled,dragProfile:input.dragProfile,dragMethod:input.dragMethod};
  result.sensitivity=applyFreeFireIntelligence(result.sensitivity,ffContext);
