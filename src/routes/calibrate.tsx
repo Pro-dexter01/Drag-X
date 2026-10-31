@@ -98,7 +98,7 @@ function CalibrationForm(p:FormProps){
       ["LEG_LEVEL","Leg Level Drag","Begin lower; the finger travels farther to reach head level","↟"],
       ["DIAGONAL","Diagonal Drag","Move upward and sideways to track a lateral target","↗"],
       ["STRAIGHT","Straight Drag","A direct upward swipe with minimal sideways movement","↑"]
-     ] as const).map(([value,label,description,glyph])=><button key={value} type="button" aria-pressed={p.dragMethod===value} onClick={()=>p.setDragMethod(value)} className={`cal-v2-method-option ${p.dragMethod===value?"is-selected":""}`}><span className="cal-v2-method-glyph">{glyph}</span><span className="cal-v2-method-text"><b>{label}</b><small>{description}</small></span><span className="cal-v2-method-check">{p.dragMethod===value?"✓":""}</span></button>)}
+     ] as const).map(([value,label,description,glyph])=><button key={value} type="button" aria-pressed={p.dragMethod===value} onClick={()=>p.setDragMethod(value)} className={`cal-v2-method-option ${p.dragMethod===value?"is-selected":""}`}><span className={`cal-v2-method-glyph ${value==="HALF_MOON"?"is-half-moon":""}`}>{glyph}</span><span className="cal-v2-method-text"><b>{label}</b><small>{description}</small></span><span className="cal-v2-method-check">{p.dragMethod===value?"✓":""}</span></button>)}
     </div>
     <div className="cal-v2-method-footnote"><span>SELECTED METHOD</span><b>{p.dragMethod.replace(/_/g," ")}</b><small>Swipe shape can nudge General/Red Dot slightly. Chest/leg starting height is recorded without guessing a slider boost.</small></div>
    </section>
