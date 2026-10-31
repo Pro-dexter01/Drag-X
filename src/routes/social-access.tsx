@@ -5,9 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Clock3, ExternalLink, ImagePlus, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Logo } from "@/components/dx";
 import { PlatformLogo } from "@/components/PlatformLogo";
-import { LanguageMenu } from "@/lib/i18n";
 import { getSocialTaskStatus, submitSocialTaskEvidence } from "@/lib/social-task.functions";
 import { publicConfigQuery, socialLinksQuery } from "@/lib/public-config";
 
