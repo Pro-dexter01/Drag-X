@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AppHeader } from "@/components/app-header";
 import { useServerFn } from "@tanstack/react-start";
 import { Fingerprint, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -164,10 +165,7 @@ function OwnerAccess() {
 
   return (
     <div className="min-h-screen bg-[#050505] text-white">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
-        <Logo />
-        <Link to="/" className="text-xs text-white/50 transition hover:text-primary">Back to DRAG X</Link>
-      </header>
+      <AppHeader/>
       <main className="flex min-h-[75vh] items-center justify-center px-4 pb-16">
         <Panel className="w-full max-w-lg border-primary/15 bg-card/90 shadow-[0_24px_80px_-35px_var(--color-neon)]">
           <div className="mb-7 flex items-start gap-3">
