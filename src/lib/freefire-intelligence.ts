@@ -51,13 +51,8 @@ function dragFactor(c:FreeFireCalibrationContext){
   return clamp(1+(distanceFactor-1)*shapeGate,.97,1.03);
 }
 
-function dragMethodBias(_method:FreeFireCalibrationContext["dragMethod"]){
-  // Method geometry is evaluated from the measured trace; do not add arbitrary preset points.
-  return {general:0,redDot:0};
-}
-
 export function applyFreeFireIntelligence(base:Sensitivity,c:FreeFireCalibrationContext){
-  const factor = clamp(hardwareFactor(c)*refreshFactor(c.refreshHz)*dragFactor(c)*(c.axManagerPluginsInstalled ? 1.01 : 1),.96,1.28);
+  const factor = clamp(hardwareFactor(c)*refreshFactor(c.refreshHz)*(c.axManagerPluginsInstalled ? 1.01 : 1),.96,1.28);
   const hardwareAdjusted:Sensitivity={
     general:slider(base.general*factor),
     red_dot:slider(base.red_dot*factor),
@@ -67,12 +62,13 @@ export function applyFreeFireIntelligence(base:Sensitivity,c:FreeFireCalibration
     free_look:slider(base.free_look*clamp(factor,.98,1.14)),
   };
 
-  // The canonical refresh band is applied once before the method-specific nudge.
+  // Lock the hardware/refresh baseline first, then apply a small measured-motion
+  // correction to the two controls most relevant to hip-fire and Red Dot drags.
   const refreshed=applyRefreshControlCurve(hardwareAdjusted,c.refreshHz);
-  const bias=dragMethodBias(c.dragMethod);
+  const dragCorrection=Math.round((dragFactor(c)-1)*100);
   const tuned:Sensitivity={
-    general:slider(refreshed.general+bias.general),
-    red_dot:slider(refreshed.red_dot+bias.redDot),
+    general:slider(refreshed.general+dragCorrection),
+    red_dot:slider(refreshed.red_dot+dragCorrection),
     scope_2x:refreshed.scope_2x,
     scope_4x:refreshed.scope_4x,
     sniper:refreshed.sniper,
