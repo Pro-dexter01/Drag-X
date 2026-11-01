@@ -65,7 +65,7 @@ function AccountPage() {
         if (data.session?.user) {
           localStorage.setItem("dragx.last-active", String(Date.now()));
           toast.success("Your DRAG X account and unique ID are ready.");
-          await navigate({ to: "/premium" });
+          await navigate({ to: "/profile" });
         } else {
           toast.success("Check your email to verify your account, then sign in.");
         }
