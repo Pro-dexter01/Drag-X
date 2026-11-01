@@ -1,0 +1,25 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { AppHeader } from "@/components/app-header";
+import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
+import { UserRound, LockKeyhole, Mail } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route=createFileRoute("/account")({ssr:false,head:()=>({meta:[{title:"DRAG X — Sign in"}]}),component:AccountPage});
+function AccountPage(){
+ const navigate=useNavigate();const[mode,setMode]=useState<"signin"|"signup">("signup");const[username,setUsername]=useState("");const[email,setEmail]=useState("");const[password,setPassword]=useState("");const[busy,setBusy]=useState(false);
+ async function submit(e:React.FormEvent){e.preventDefault();if(!/^[A-Za-z0-9_]{3,20}$/.test(username.trim()))return toast.error("Username must be 3–20 letters, numbers or underscores.");if(password.length<8)return toast.error("Use a password with at least 8 characters.");setBusy(true);try{
+  if(mode==="signup"){
+   const {data,error}=await supabase.auth.signUp({email:email.trim().toLowerCase(),password,options:{data:{username:username.trim()}}});
+   if(error)throw error;
+   if(data.session?.user){const {error:profileError}=await (supabase.from("profiles") as any).upsert({id:data.session.user.id,email:email.trim().toLowerCase(),username:username.trim(),display_name:username.trim(),status:"ACTIVE"},{onConflict:"id"});if(profileError)throw profileError;localStorage.setItem("dragx.username",username.trim());localStorage.setItem("dragx.last-active",String(Date.now()));toast.success("Your DRAG X account is ready.");void navigate({to:"/profile"});}
+   else toast.success("Check your email to confirm your account, then sign in.");
+  }else{
+   const {data,error}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password});if(error)throw error;
+   const profile=await (supabase.from("profiles") as any).select("username,display_name").eq("id",data.user.id).maybeSingle();
+   const name=profile.data?.username||profile.data?.display_name||username.trim();localStorage.setItem("dragx.username",name);localStorage.setItem("dragx.last-active",String(Date.now()));toast.success("Welcome back.");void navigate({to:"/profile"});
+  }
+ }catch(err){toast.error(err instanceof Error?err.message:"Could not complete account sign in.");}finally{setBusy(false)}}
+ return <div className="min-h-screen bg-[#050505] text-white"><AppHeader/><main className="mx-auto flex min-h-[80dvh] max-w-lg items-center px-4 py-10"><Panel className="w-full rounded-3xl border-white/10 bg-white/[.025] p-6 shadow-2xl sm:p-8"><div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/25 bg-primary/[.08] text-primary"><UserRound className="h-6 w-6"/></div><p className="text-[9px] font-black tracking-[.3em] text-primary">DRAG X IDENTITY</p><h1 className="display mt-2 text-3xl">{mode==="signup"?"CREATE ACCOUNT.":"WELCOME BACK."}</h1><p className="mt-2 text-xs leading-5 text-white/40">Your username is how other players recognise you in the DRAG X community.</p><div className="mt-6 grid grid-cols-2 rounded-xl border border-white/10 bg-black/30 p-1"><button type="button" onClick={()=>setMode("signup")} className={`rounded-lg py-2 text-[10px] font-black tracking-wider ${mode==="signup"?"bg-primary text-black":"text-white/45"}`}>SIGN UP</button><button type="button" onClick={()=>setMode("signin")} className={`rounded-lg py-2 text-[10px] font-black tracking-wider ${mode==="signin"?"bg-primary text-black":"text-white/45"}`}>SIGN IN</button></div><form onSubmit={submit} className="mt-5 space-y-4"><Field label="Username"><div className="relative"><UserRound className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-white/30"/><input className={inputClass+" pl-10"} value={username} onChange={e=>setUsername(e.target.value)} required maxLength={20} autoComplete="username" placeholder="Your unique username"/></div></Field><Field label="Email address"><div className="relative"><Mail className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-white/30"/><input type="email" className={inputClass+" pl-10"} value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" placeholder="For account recovery"/></div></Field><Field label="Password"><div className="relative"><LockKeyhole className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-white/30"/><input type="password" className={inputClass+" pl-10"} value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode==="signup"?"new-password":"current-password"} placeholder="At least 8 characters"/></div></Field><NeonButton type="submit" className="w-full" disabled={busy}>{busy?"PLEASE WAIT…":mode==="signup"?"CREATE DRAG X ACCOUNT":"SIGN IN"}</NeonButton></form><p className="mt-4 text-center text-[10px] text-white/30">Use your email and password to sign in. Your public identity is your username.</p></Panel></main></div>
+}
