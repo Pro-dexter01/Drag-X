@@ -1,49 +1,96 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { BadgeCheck, BookOpen, Crown, Gauge, LockKeyhole, Menu, Target, Video, X, Image as ImageIcon, ChevronDown, LogOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
 import { Logo } from "@/components/dx";
-import { LanguageMenu, useI18n } from "@/lib/i18n";
-import { publicText } from "@/lib/public-copy";
+import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
 import { checkAccessKey } from "@/lib/access.functions";
 import { clearStoredAccessKey, getStoredAccessKey, getStoredAccessSession } from "@/lib/access-client";
-const NEXUS_URL = "https://nexus-prestonmarvel00-1945.vercel.app";
-const items = [
- {to:"/username",label:"nav.calibration",icon:Gauge,premium:false},
- {to:"/training",label:"nav.training",icon:Target,premium:true},
- {to:"/tools",label:"nav.tools",icon:BookOpen,premium:true},
- {to:"/huds",label:"nav.huds",icon:ImageIcon,premium:true},
- {to:"/premium",label:"nav.premium",icon:Crown,premium:false},
-] as const;
-const protectedPaths=new Set(["/calibrate","/training","/tools","/weapon-stats","/skill-combos","/name-generator","/guides","/huds"]);
-export function AppHeader(){
- const{lang}=useI18n();const tx=(key:string)=>publicText(lang,key);const location=useLocation();const navigate=useNavigate();
- const[open,setOpen]=useState(false);const[accountOpen,setAccountOpen]=useState(false);const menuRef=useRef<HTMLElement>(null);const triggerRef=useRef<HTMLButtonElement>(null);const accountRef=useRef<HTMLDivElement>(null);
- const[username,setUsername]=useState("");const[usernameLoaded,setUsernameLoaded]=useState(false);const getOwnerStatus=useServerFn(getOwnerAccessStatus);const[ownerVerified,setOwnerVerified]=useState(false);const[ownerCheckedFor,setOwnerCheckedFor]=useState<string|null>(null);
- useEffect(()=>{try{setUsername(window.localStorage.getItem("dragx.username")??"")}catch{}setUsernameLoaded(true)},[location.pathname]);
- function exitSession(){try{window.localStorage.removeItem("dragx.username");window.sessionStorage.removeItem("dragx.username");window.sessionStorage.removeItem("dragx.calibrationForm")}catch{}void navigate({to:"/"})}
- const[credentials,setCredentials]=useState(()=>({key:getStoredAccessKey(),session:getStoredAccessSession()}));
- const check=useQuery({queryKey:["access-status",credentials.key,credentials.session],enabled:Boolean(credentials.key&&credentials.session),queryFn:async()=>checkAccessKey({data:{key:credentials.key!,sessionToken:credentials.session!}}),staleTime:15_000,refetchOnWindowFocus:true,refetchInterval:60_000});
- const unlocked=check.data?.active===true||ownerVerified;
- useEffect(()=>{let active=true;if(username.trim().toLowerCase()!=="emrys10"){setOwnerVerified(false);setOwnerCheckedFor(username);return()=>{active=false}}void getOwnerStatus({}).then(s=>{if(active){setOwnerVerified(s.isOwner===true);setOwnerCheckedFor(username)}}).catch(()=>{if(active){setOwnerVerified(false);setOwnerCheckedFor(username)}});return()=>{active=false}},[username,getOwnerStatus]);
- useEffect(()=>{if(check.data&&!check.data.active){clearStoredAccessKey();setCredentials({key:null,session:null})}},[check.data]);
- useEffect(()=>{if(!protectedPaths.has(location.pathname))return;if(!usernameLoaded)return;if(username.trim().toLowerCase()==="emrys10"&&ownerCheckedFor!==username)return;if(!unlocked&&(!credentials.key||!credentials.session)){void navigate({to:"/premium",replace:true});return}if(!unlocked&&!check.isPending&&check.data&&!check.data.active)void navigate({to:"/premium",replace:true})},[location.pathname,username,usernameLoaded,ownerCheckedFor,unlocked,credentials.key,credentials.session,check.isPending,check.data,navigate]);
- useEffect(()=>{if(!open&&!accountOpen)return;const down=(e:PointerEvent)=>{const t=e.target as Node|null;if(!t)return;if(open&&!menuRef.current?.contains(t)&&!triggerRef.current?.contains(t))setOpen(false);if(accountOpen&&!accountRef.current?.contains(t))setAccountOpen(false)};const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){setOpen(false);setAccountOpen(false);triggerRef.current?.focus()}};document.addEventListener("pointerdown",down,true);document.addEventListener("keydown",key);return()=>{document.removeEventListener("pointerdown",down,true);document.removeEventListener("keydown",key)}},[open,accountOpen]);
- useEffect(()=>{setOpen(false);setAccountOpen(false)},[location.pathname]);
- function openItem(to:string,premium:boolean){setOpen(false);if(premium&&!unlocked){void navigate({to:"/premium"});return}void navigate({to:to as any})}
- const activePath=location.pathname;
- const renderItem=({to,label,icon:Icon,premium}:(typeof items)[number],mobile=false)=>{const active=activePath===to||(to==="/username"&&["/username","/calibrate"].includes(activePath))||(to==="/tools"&&["/tools","/weapon-stats","/skill-combos","/name-generator","/guides"].includes(activePath))||(to==="/premium"&&activePath==="/premium");const allowed=!premium||unlocked;const cls=mobile?`flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] transition-colors duration-100 ${allowed?"text-white/65 hover:bg-primary/[.08] hover:text-primary":"text-white/30"} ${active?"bg-primary/[.08] text-primary":""}`:`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] transition-colors duration-100 ${allowed?(active?"bg-primary/10 text-primary":"text-white/45 hover:bg-white/[.05] hover:text-white"):"text-white/30"}`;return <button key={to} type="button" onClick={()=>openItem(to,premium)} className={cls} aria-current={active?"page":undefined}><Icon className={mobile?"h-4 w-4":"h-3.5 w-3.5"}/>{tx(label)}{premium&&!unlocked&&<LockKeyhole className="ml-auto h-3 w-3"/>}</button>};
- return <div className="hidden" aria-hidden="true"><><header className="flux-appbar sticky top-2 z-50 mx-auto max-w-[1440px] rounded-2xl border border-white/10 bg-[#08090a]/90 px-4 py-3 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:px-5">
-  <div className="flex items-center justify-start"><Logo/></div>
-  <div className="mt-3 flex min-h-11 items-center justify-end gap-2 border-t border-white/[.07] pt-3">
-   <nav className="flux-appbar-nav hidden items-center justify-end gap-1 rounded-2xl border border-white/[.07] bg-white/[.025] p-1 xl:flex" aria-label="DRAG X navigation">{items.map(i=>renderItem(i))}<a href={NEXUS_URL} aria-label="Open NEXUS Creative Studio" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-[9px] font-bold tracking-[.14em] text-orange-200/65 transition hover:bg-orange-500/[.09] hover:text-orange-200"><Video className="h-3.5 w-3.5"/>NEXUS</a></nav>
-   <div className="flux-appbar-actions flex items-center justify-end gap-2">
-    <div className="xl:hidden"><button ref={triggerRef} type="button" aria-label={open?"Close navigation":"Open navigation"} aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="inline-flex h-10 items-center gap-2 rounded-xl border border-orange-400/20 bg-orange-500/[.07] px-3 text-[9px] font-bold tracking-[.14em] text-orange-200 hover:border-orange-400/40 hover:bg-orange-500/[.12]">{open?<X className="h-4 w-4"/>:<Menu className="h-4 w-4"/>} MENU</button></div>
-    {username&&<div ref={accountRef} className="relative hidden md:block"><button type="button" onClick={()=>setAccountOpen(v=>!v)} aria-expanded={accountOpen} className="flux-account-trigger"><span className="flux-account-avatar">{username.slice(0,1).toUpperCase()}</span><span className="max-w-[110px] truncate text-left"><b>{username}</b>{unlocked&&<small><BadgeCheck className="mr-1 inline h-3 w-3"/>{tx("nav.verified")}</small>}</span><ChevronDown className="h-3.5 w-3.5 text-white/35"/></button>{accountOpen&&<div className="flux-account-pop"><div className="border-b border-white/[.07] px-4 py-3"><p className="text-[9px] tracking-[.18em] text-white/35">ACCOUNT</p><b className="mt-1 block truncate text-sm text-white">{username}</b><small className="mt-1 block text-[10px] text-white/40">{unlocked?"Premium access active":"Signed in"}</small></div><button type="button" onClick={exitSession} className="flex w-full items-center gap-2 px-4 py-3 text-left text-xs font-semibold text-white/55 hover:bg-white/[.05] hover:text-orange-300"><LogOut className="h-4 w-4"/>{tx("nav.exit")}</button></div>}</div>}
-    <div className="hidden sm:block"><LanguageMenu/></div>
-   </div>
-  </div>
- </header><button type="button" aria-label="Close navigation" aria-hidden={!open} tabIndex={open?0:-1} onPointerDown={()=>setOpen(false)} className={`fixed inset-0 z-[80] bg-black/65 backdrop-blur-sm transition-opacity duration-150 xl:hidden ${open?"visible opacity-100":"invisible pointer-events-none opacity-0"}`}/><nav ref={menuRef} aria-label="Mobile DRAG X navigation" aria-hidden={!open} inert={!open} className={`flux-appbar-mobile fixed right-3 top-[7.4rem] z-[90] max-h-[calc(100dvh-8.4rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#090909]/[.98] p-2 shadow-[0_24px_80px_rgba(0,0,0,.75)] backdrop-blur-2xl transition-[opacity,transform,visibility] duration-150 ease-out xl:hidden ${open?"visible translate-y-0 scale-100 opacity-100":"invisible pointer-events-none -translate-y-2 scale-[.98] opacity-0"}`}>{items.map(i=>renderItem(i,true))}<div className="flex items-center justify-between rounded-xl border border-white/[.07] bg-white/[.02] px-3 py-2 sm:hidden"><span className="text-[9px] font-bold tracking-widest text-white/40">LANGUAGE</span><LanguageMenu/></div><a href={NEXUS_URL} onClick={()=>setOpen(false)} tabIndex={open?0:-1} className="flex items-center gap-3 rounded-xl px-3 py-3 text-[9px] font-bold tracking-[.14em] text-white/65 hover:bg-orange-500/[.09] hover:text-orange-200"><Video className="h-4 w-4"/>NEXUS</a>{username&&<div className="mt-2 border-t border-white/[.07] pt-3 md:hidden"><div className="flex items-center gap-3 px-3 pb-2"><span className="flux-account-avatar">{username.slice(0,1).toUpperCase()}</span><div className="min-w-0"><b className="block truncate text-xs text-white">{username}</b><small className="text-[9px] text-white/35">{unlocked?"Premium access active":"Account session"}</small></div></div><button type="button" onClick={exitSession} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-xs font-semibold text-white/50 hover:bg-white/[.04] hover:text-orange-300"><LogOut className="h-4 w-4"/>{tx("nav.exit")}</button></div>}</nav></></div>;
+
+// This component intentionally renders only the brand in normal document flow.
+// Main navigation is handled exclusively by the fixed bottom navigation.
+const protectedPaths = new Set([
+  "/calibrate", "/training", "/tools", "/weapon-stats", "/skill-combos",
+  "/name-generator", "/guides", "/huds",
+]);
+
+export function AppHeader() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [username, setUsername] = useState("");
+  const [usernameLoaded, setUsernameLoaded] = useState(false);
+  const getOwnerStatus = useServerFn(getOwnerAccessStatus);
+  const [ownerVerified, setOwnerVerified] = useState(false);
+  const [ownerCheckedFor, setOwnerCheckedFor] = useState<string | null>(null);
+
+  useEffect(() => {
+    try { setUsername(window.localStorage.getItem("dragx.username") ?? ""); }
+    catch { setUsername(""); }
+    setUsernameLoaded(true);
+  }, [location.pathname]);
+
+  const [credentials, setCredentials] = useState(() => ({
+    key: getStoredAccessKey(),
+    session: getStoredAccessSession(),
+  }));
+  const check = useQuery({
+    queryKey: ["access-status", credentials.key, credentials.session],
+    enabled: Boolean(credentials.key && credentials.session),
+    queryFn: async () => checkAccessKey({
+      data: { key: credentials.key!, sessionToken: credentials.session! },
+    }),
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
+  });
+  const unlocked = check.data?.active === true || ownerVerified;
+
+  useEffect(() => {
+    let active = true;
+    if (username.trim().toLowerCase() !== "emrys10") {
+      setOwnerVerified(false);
+      setOwnerCheckedFor(username);
+      return () => { active = false; };
+    }
+    void getOwnerStatus({}).then(status => {
+      if (active) {
+        setOwnerVerified(status.isOwner === true);
+        setOwnerCheckedFor(username);
+      }
+    }).catch(() => {
+      if (active) {
+        setOwnerVerified(false);
+        setOwnerCheckedFor(username);
+      }
+    });
+    return () => { active = false; };
+  }, [username, getOwnerStatus]);
+
+  useEffect(() => {
+    if (check.data && !check.data.active) {
+      clearStoredAccessKey();
+      setCredentials({ key: null, session: null });
+    }
+  }, [check.data]);
+
+  useEffect(() => {
+    if (!protectedPaths.has(location.pathname) || !usernameLoaded) return;
+    if (username.trim().toLowerCase() === "emrys10" && ownerCheckedFor !== username) return;
+    if (!unlocked && (!credentials.key || !credentials.session)) {
+      void navigate({ to: "/premium", replace: true });
+      return;
+    }
+    if (!unlocked && !check.isPending && check.data && !check.data.active) {
+      void navigate({ to: "/premium", replace: true });
+    }
+  }, [
+    location.pathname, username, usernameLoaded, ownerCheckedFor, unlocked,
+    credentials.key, credentials.session, check.isPending, check.data, navigate,
+  ]);
+
+  return (
+    <div className="mx-auto max-w-[1440px] px-5 pt-5 sm:px-8">
+      <Logo />
+    </div>
+  );
 }
