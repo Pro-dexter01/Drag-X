@@ -3,7 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const getCommunityConfig = createServerFn({ method: "GET" }).handler(async () => {
   const { getAdminClient } = await import("./dragx.server");
-  const db = await getAdminClient();
+  const db: any = await getAdminClient();
   const { data } = await db.from("app_settings").select("community_chat_enabled,community_hud_uploads_enabled,community_hud_library_enabled,community_registration_enabled").eq("id", true).maybeSingle();
   return {
     community_chat_enabled: data?.community_chat_enabled !== false,
@@ -15,7 +15,7 @@ export const getCommunityConfig = createServerFn({ method: "GET" }).handler(asyn
 
 export const listCommunityMessages = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { getAdminClient } = await import("./dragx.server");
-  const db = await getAdminClient();
+  const db: any = await getAdminClient();
   const { data: settings } = await db.from("app_settings").select("community_chat_enabled").eq("id", true).single();
   if (!settings?.community_chat_enabled) throw new Error("Community chat is currently disabled.");
   const { data, error } = await db.from("community_messages").select("id,user_id,body,created_at").is("deleted_at", null).order("created_at", { ascending: true }).limit(150);
@@ -35,7 +35,7 @@ export const postCommunityMessage = createServerFn({ method: "POST" }).middlewar
   .handler(async ({ data, context }) => {
     const { getAdminClient, rateLimit } = await import("./dragx.server");
     await rateLimit("community-chat", context.userId, 8, 30);
-    const db = await getAdminClient();
+    const db: any = await getAdminClient();
     const [{ data: settings }, { data: profile }] = await Promise.all([
       db.from("app_settings").select("community_chat_enabled").eq("id", true).single(),
       db.from("profiles").select("status").eq("id", context.userId).maybeSingle(),
