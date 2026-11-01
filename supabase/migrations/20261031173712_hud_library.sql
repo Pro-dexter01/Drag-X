@@ -7,7 +7,6 @@ create table if not exists public.huds (
  image_path text not null,
  is_published boolean not null default false,
  sort_order integer not null default 0,
- hud_code text not null default '',
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now()
 );
