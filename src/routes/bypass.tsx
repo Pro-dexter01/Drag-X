@@ -2,10 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AppHeader } from "@/components/app-header";
 import { ArrowRight, KeyRound, ShieldCheck, Users } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
-import { getOwnerAccessStatus } from "@/lib/owner-access.functions";
+import { useEffect } from "react";
 import { NeonButton, Panel } from "@/components/dx";
 import { publicConfigQuery } from "@/lib/public-config";
 
@@ -14,7 +11,7 @@ export const Route = createFileRoute("/bypass")({
   head: () => ({
     meta: [
       { title: "Bypass Premium — DRAG X" },
-      { name: "description", content: "Choose how you want to continue with DRAG X bypass access." },
+      { name: "description", content: "Choose how you want to continue with DRAG X social access." },
     ],
   }),
   component: BypassPage,
@@ -23,52 +20,17 @@ export const Route = createFileRoute("/bypass")({
 function BypassPage() {
   const navigate = useNavigate();
   const { data: config, isLoading } = useQuery(publicConfigQuery);
-  const getOwnerStatus = useServerFn(getOwnerAccessStatus);
-  const [checkingOwnerRoute, setCheckingOwnerRoute] = useState(true);
-
-  // Emrys10's bypass is available only to the authenticated account with a
-  // server-verified permanent owner entitlement. A saved username alone never
-  // grants access.
-  useEffect(() => {
-    let active = true;
-    async function routeOwner() {
-      let username = "";
-      try {
-        username = (window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? "").trim();
-      } catch {}
-      if (username.toLowerCase() !== "emrys10") {
-        if (active) setCheckingOwnerRoute(false);
-        return;
-      }
-
-      try {
-        const { data } = await supabase.auth.getUser();
-        if (!data.user) {
-          await navigate({ to: "/owner-access", replace: true });
-          return;
-        }
-        const status = await getOwnerStatus({});
-        await navigate({ to: status.isOwner ? "/calibrate" : "/owner-access", replace: true });
-      } catch {
-        await navigate({ to: "/owner-access", replace: true });
-      } finally {
-        if (active) setCheckingOwnerRoute(false);
-      }
-    }
-    void routeOwner();
-    return () => { active = false; };
-  }, [getOwnerStatus, navigate]);
 
   useEffect(() => {
-    if (!checkingOwnerRoute && !isLoading && config && !config.app.bypass_premium_enabled) {
-      navigate({ to: "/premium", replace: true });
+    if (!isLoading && config && !config.app.bypass_premium_enabled) {
+      void navigate({ to: "/premium", replace: true });
     }
-  }, [checkingOwnerRoute, config, isLoading, navigate]);
+  }, [config, isLoading, navigate]);
 
-  if (checkingOwnerRoute || isLoading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <AppHeader/>
+        <AppHeader />
         <main className="mx-auto max-w-2xl px-4 py-24 text-center">
           <p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING ACCESS</p>
         </main>
@@ -80,15 +42,14 @@ function BypassPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppHeader/>
-
+      <AppHeader />
       <main className="mx-auto flex min-h-[calc(100vh-88px)] max-w-3xl items-center px-4 pb-16 pt-6">
         <section className="w-full">
           <div className="mx-auto max-w-2xl text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.06] shadow-[0_0_55px_rgba(255,115,0,.13)]">
               <ShieldCheck className="h-7 w-7 text-primary" />
             </div>
-            <p className="mt-7 text-[10px] font-bold tracking-[.38em] text-primary">DRAG X · BYPASS PREMIUM</p>
+            <p className="mt-7 text-[10px] font-bold tracking-[.38em] text-primary">DRAG X · SOCIAL ACCESS</p>
             <h1 className="display mt-3 text-3xl tracking-[.12em] text-white sm:text-5xl">HOW DO YOU WANT TO CONTINUE?</h1>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
               Complete the social-access tasks first, or enter an existing DRAG X access code if you already have one.
