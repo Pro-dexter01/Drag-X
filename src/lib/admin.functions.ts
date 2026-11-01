@@ -268,6 +268,69 @@ export const adminPremiumRecords = createServerFn({ method: "GET" })
     };
   });
 
+export const adminFindMember = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const query = String((input as { query?: unknown })?.query ?? "").trim().slice(0, 80);
+    if (query.length < 3) throw new Error("Enter at least 3 characters.");
+    return { query };
+  })
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const q = data.query.replace(/[,%()]/g, "");
+    const { data: rows, error } = await db.from("profiles")
+      .select("id,member_id,username,display_name,email,status,created_at")
+      .or(`member_id.eq.${q},username.ilike.${q},email.ilike.${q}`)
+      .limit(20);
+    if (error) throw new Error("Could not search members.");
+    const ids = (rows ?? []).map((p) => p.id as string);
+    const { data: entitlements } = ids.length
+      ? await db.from("entitlements").select("id,user_id,plan,status,expires_at").in("user_id", ids).order("expires_at", { ascending: false })
+      : { data: [] };
+    return (rows ?? []).map((p) => ({
+      ...p,
+      entitlements: (entitlements ?? []).filter((e) => e.user_id === p.id),
+    }));
+  });
+
+export const adminGrantMemberPremium = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const v = input as { memberId?: unknown; plan?: unknown };
+    const memberId = String(v?.memberId ?? "").trim();
+    const plan = String(v?.plan ?? "");
+    if (!/^DX-[A-F0-9]{10}$/i.test(memberId)) throw new Error("Enter a valid DRAG X Member ID.");
+    if (!["DAILY", "WEEKLY", "MONTHLY"].includes(plan)) throw new Error("Choose a valid premium plan.");
+    return { memberId, plan: plan as "DAILY" | "WEEKLY" | "MONTHLY" };
+  })
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit, PLAN_DURATION_MS } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db = await getAdminClient();
+    const { data: member, error: memberError } = await db.from("profiles")
+      .select("id,member_id,username,email,status").eq("member_id", data.memberId.toUpperCase()).maybeSingle();
+    if (memberError || !member) throw new Error("No member found with that Member ID.");
+    if (member.status !== "ACTIVE") throw new Error("This account is not active.");
+    const now = new Date();
+    const { data: active } = await db.from("entitlements").select("expires_at")
+      .eq("user_id", member.id).eq("status", "ACTIVE").gt("expires_at", now.toISOString())
+      .order("expires_at", { ascending: false }).limit(1).maybeSingle();
+    const from = active ? new Date(active.expires_at as string) : now;
+    const expires = new Date(from.getTime() + PLAN_DURATION_MS[data.plan]);
+    const { error } = await db.from("entitlements").insert({
+      user_id: member.id, purchase_id: null, plan: data.plan,
+      activated_at: now.toISOString(), expires_at: expires.toISOString(),
+      activated_by: context.userId, status: "ACTIVE",
+    });
+    if (error) throw new Error("Could not grant premium to this member.");
+    await logAudit(context.userId, "PREMIUM_MANUALLY_GRANTED", member.id as string, {
+      memberId: member.member_id, username: member.username, plan: data.plan, expiresAt: expires.toISOString(),
+    });
+    return { ok: true, memberId: member.member_id, username: member.username, plan: data.plan, expiresAt: expires.toISOString() };
+  });
+
 export const adminActivatePremium = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => {
