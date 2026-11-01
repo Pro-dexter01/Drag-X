@@ -17,7 +17,7 @@ export function CommunityBottomNav() {
   const getConfig = useServerFn(getCommunityConfig);
   const { data } = useQuery({ queryKey: ["community-config"], queryFn: () => getConfig({}), staleTime: 30_000 });
   const pathname = location.pathname;
-  if (pathname.startsWith("/admin") || pathname === "/account" || pathname === "/owner-access" || pathname === "/premium") return null;
+  if (pathname === "/" || pathname.startsWith("/admin") || pathname === "/premium" || pathname === "/nexus-v-lab") return null;
   return <nav aria-label="DRAG X main navigation" className="fixed inset-x-0 bottom-0 z-[90] border-t border-white/10 bg-[#08090b]/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-12px_40px_rgba(0,0,0,.45)] backdrop-blur-2xl">
     <div className="mx-auto grid max-w-xl grid-cols-5 items-end gap-1">
       {items.map(({to,label,Icon,center}) => {
