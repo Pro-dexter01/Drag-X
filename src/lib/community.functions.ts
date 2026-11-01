@@ -46,3 +46,27 @@ export const postCommunityMessage = createServerFn({ method: "POST" }).middlewar
     if (error) throw new Error("Could not send your message.");
     return { ok: true };
   });
+
+export const getMyCommunityProfile = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { getAdminClient } = await import("./dragx.server");
+  const db: any = await getAdminClient();
+  const { data, error } = await db.from("profiles").select("id,member_id,username,display_name,status,created_at,last_login").eq("id", context.userId).maybeSingle();
+  if (error || !data) throw new Error("Your DRAG X profile could not be loaded.");
+  return data;
+});
+
+export const updateCommunityUsername = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => {
+    const username = String((v as { username?: unknown })?.username ?? "").trim();
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) throw new Error("Username must be 3–20 letters, numbers or underscores.");
+    return { username };
+  })
+  .handler(async ({ data, context }) => {
+    const { getAdminClient } = await import("./dragx.server");
+    const db: any = await getAdminClient();
+    const { data: existing } = await db.from("profiles").select("id").ilike("username", data.username).neq("id", context.userId).maybeSingle();
+    if (existing) throw new Error("That username is already taken.");
+    const { error } = await db.from("profiles").update({ username: data.username, display_name: data.username, updated_at: new Date().toISOString() }).eq("id", context.userId);
+    if (error) throw new Error("Could not update your username.");
+    return { ok: true, username: data.username };
+  });
