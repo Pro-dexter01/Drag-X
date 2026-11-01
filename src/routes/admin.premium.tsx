@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { AdminShell } from "@/components/AdminShell";
 import { Badge, Countdown, NeonButton, Panel } from "@/components/dx";
-import { adminActivatePremium, adminPremiumRecords, adminUpdateEntitlement } from "@/lib/admin.functions";
+import { adminActivatePremium, adminPremiumRecords, adminUpdateEntitlement, adminFindMember, adminGrantMemberPremium } from "@/lib/admin.functions";
 import { adminReviewSocialTaskSubmission, adminSocialTaskSubmissions } from "@/lib/social-task.functions";
 
 export const Route = createFileRoute("/admin/premium")({
@@ -21,6 +21,12 @@ function PremiumAdminPage() {
   const update = useServerFn(adminUpdateEntitlement);
   const socialRecords = useServerFn(adminSocialTaskSubmissions);
   const reviewSocial = useServerFn(adminReviewSocialTaskSubmission);
+  const findMember = useServerFn(adminFindMember);
+  const grantMember = useServerFn(adminGrantMemberPremium);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [memberResults, setMemberResults] = useState<any[]>([]);
+  const [grantPlan, setGrantPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("MONTHLY");
+  const [searchingMembers, setSearchingMembers] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -57,11 +63,55 @@ function PremiumAdminPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not review submission"),
   });
 
+  const searchMembers = async () => {
+    if (memberQuery.trim().length < 3) { toast.error("Enter a Member ID, username or email."); return; }
+    setSearchingMembers(true);
+    try { setMemberResults(await findMember({ data: { query: memberQuery.trim() } })); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Member search failed."); }
+    finally { setSearchingMembers(false); }
+  };
+  const grantM = useMutation({
+    mutationFn: (memberId: string) => grantMember({ data: { memberId, plan: grantPlan } }),
+    onSuccess: (result) => { toast.success(`${result.plan} premium granted to @${result.username}.`); void qc.invalidateQueries({ queryKey: ["admin-premium"] }); void searchMembers(); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Premium grant failed."),
+  });
+
   const pending = (q.data?.purchases ?? []).filter((p) => p.status === "PENDING");
   const confirmed = (q.data?.purchases ?? []).filter((p) => p.status !== "PENDING");
 
   return (
     <AdminShell title="PREMIUM MANAGEMENT">
+      <Panel>
+        <h2 className="display text-sm tracking-widest">FIND A MEMBER · MANUAL PREMIUM</h2>
+        <p className="mt-1 text-xs text-muted-foreground">Search by permanent DRAG X Member ID, username or email. Grant premium directly to that account without requiring a purchase request.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <input value={memberQuery} onChange={(e) => setMemberQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void searchMembers(); }} placeholder="DX-XXXXXXXXXX / username / email" className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary" />
+          <NeonButton onClick={() => void searchMembers()} disabled={searchingMembers}>{searchingMembers ? "SEARCHING…" : "SEARCH MEMBERS"}</NeonButton>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">Grant plan:</span>
+          <select value={grantPlan} onChange={(e) => setGrantPlan(e.target.value as "DAILY" | "WEEKLY" | "MONTHLY")} className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground">
+            <option value="DAILY">Daily · 24 hours</option><option value="WEEKLY">Weekly · 7 days</option><option value="MONTHLY">Monthly · 30 days</option>
+          </select>
+        </div>
+        <div className="mt-4 space-y-3">
+          {memberResults.map((member) => {
+            const active = (member.entitlements ?? []).find((e: any) => e.status === "ACTIVE" && new Date(e.expires_at).getTime() > Date.now());
+            return <div key={member.id} className="rounded-xl border border-border p-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">@{member.username || member.display_name || "player"}</p>
+                  <p className="mt-1 break-all text-xs text-muted-foreground">{member.email || "No email"} · {member.status || "UNKNOWN"}</p>
+                  <button type="button" onClick={() => { void navigator.clipboard.writeText(member.member_id); toast.success("Member ID copied."); }} className="mt-2 rounded border border-primary/30 px-2 py-1 font-mono text-[11px] text-primary">{member.member_id} · COPY ID</button>
+                  <p className="mt-2 text-[10px] text-muted-foreground">{active ? `ACTIVE ${active.plan} · expires ${new Date(active.expires_at).toLocaleString()}` : "NO ACTIVE PREMIUM"}</p>
+                </div>
+                <NeonButton disabled={grantM.isPending || member.status !== "ACTIVE"} onClick={() => grantM.mutate(member.member_id)}>GRANT {grantPlan}</NeonButton>
+              </div>
+            </div>;
+          })}
+          {memberResults.length === 0 ? <p className="text-xs text-muted-foreground">Search for a member to grant or manage their premium.</p> : null}
+        </div>
+      </Panel>
       <Panel>
         <h2 className="display text-sm tracking-widest">PENDING PURCHASE REQUESTS</h2>
         <p className="mt-1 text-xs text-muted-foreground">
