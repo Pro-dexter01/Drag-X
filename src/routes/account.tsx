@@ -85,7 +85,7 @@ function AccountPage() {
         if (displayName) localStorage.setItem("dragx.username", displayName);
         localStorage.setItem("dragx.last-active", String(Date.now()));
         toast.success("Welcome back.");
-        await navigate({ to: "/premium" });
+        await navigate({ to: "/profile" });
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not complete your account request.");
