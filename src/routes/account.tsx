@@ -76,8 +76,7 @@ function AccountPage() {
         });
         if (error) throw error;
 
-        const { data: profile } = await supabase
-          .from("profiles")
+        const { data: profile } = await (supabase.from("profiles") as any)
           .select("username,display_name")
           .eq("id", data.user.id)
           .maybeSingle();
