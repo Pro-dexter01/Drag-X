@@ -254,7 +254,7 @@ export const adminPremiumRecords = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { assertAdmin, getAdminClient } = await import("./dragx.server");
     await assertAdmin(context.supabase, context.userId);
-    const db = await getAdminClient();
+    const db: any = await getAdminClient();
     const [{ data: purchases }, { data: entitlements }, { data: profiles }] = await Promise.all([
       db.from("purchases").select("*").order("created_at", { ascending: false }).limit(200),
       db.from("entitlements").select("*").order("expires_at", { ascending: false }).limit(200),
