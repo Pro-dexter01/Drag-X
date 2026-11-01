@@ -279,12 +279,14 @@ export const adminFindMember = createServerFn({ method: "POST" })
     const { assertAdmin, getAdminClient } = await import("./dragx.server");
     await assertAdmin(context.supabase, context.userId);
     const db: any = await getAdminClient();
-    const q = data.query.replace(/[,%()]/g, "");
-    const { data: rows, error } = await db.from("profiles")
-      .select("id,member_id,username,display_name,email,status,created_at")
-      .or(`member_id.eq.${q},username.ilike.${q},email.ilike.${q}`)
-      .limit(20);
-    if (error) throw new Error("Could not search members.");
+    const q = data.query.trim();
+    const [byMember, byUsername, byEmail] = await Promise.all([
+      db.from("profiles").select("id,member_id,username,display_name,email,status,created_at").eq("member_id", q.toUpperCase()).limit(10),
+      db.from("profiles").select("id,member_id,username,display_name,email,status,created_at").ilike("username", q).limit(10),
+      db.from("profiles").select("id,member_id,username,display_name,email,status,created_at").ilike("email", q).limit(10),
+    ]);
+    if (byMember.error || byUsername.error || byEmail.error) throw new Error("Could not search members.");
+    const rows = Array.from(new Map([...byMember.data ?? [], ...byUsername.data ?? [], ...byEmail.data ?? []].map((p) => [p.id, p])).values()).slice(0, 20);
     const ids = (rows ?? []).map((p) => p.id as string);
     const { data: entitlements } = ids.length
       ? await db.from("entitlements").select("id,user_id,plan,status,expires_at").in("user_id", ids).order("expires_at", { ascending: false })
