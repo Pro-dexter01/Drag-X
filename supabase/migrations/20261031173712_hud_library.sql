@@ -1,4 +1,4 @@
-create table if not exists public.huds (
+alter table public.huds add column if not exists hud_code text not null default '';\ncreate table if not exists public.huds (
  id uuid primary key default gen_random_uuid(),
  title text not null,
  description text not null default '',
