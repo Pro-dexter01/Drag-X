@@ -258,7 +258,7 @@ export const adminPremiumRecords = createServerFn({ method: "GET" })
     const [{ data: purchases }, { data: entitlements }, { data: profiles }] = await Promise.all([
       db.from("purchases").select("*").order("created_at", { ascending: false }).limit(200),
       db.from("entitlements").select("*").order("expires_at", { ascending: false }).limit(200),
-      db.from("profiles").select("id, email, display_name"),
+      db.from("profiles").select("id, member_id, username, email, display_name"),
     ]);
     const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
     return {
@@ -278,7 +278,7 @@ export const adminFindMember = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertAdmin, getAdminClient } = await import("./dragx.server");
     await assertAdmin(context.supabase, context.userId);
-    const db = await getAdminClient();
+    const db: any = await getAdminClient();
     const q = data.query.replace(/[,%()]/g, "");
     const { data: rows, error } = await db.from("profiles")
       .select("id,member_id,username,display_name,email,status,created_at")
@@ -308,7 +308,7 @@ export const adminGrantMemberPremium = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertAdmin, getAdminClient, logAudit, PLAN_DURATION_MS } = await import("./dragx.server");
     await assertAdmin(context.supabase, context.userId);
-    const db = await getAdminClient();
+    const db: any = await getAdminClient();
     const { data: member, error: memberError } = await db.from("profiles")
       .select("id,member_id,username,email,status").eq("member_id", data.memberId.toUpperCase()).maybeSingle();
     if (memberError || !member) throw new Error("No member found with that Member ID.");
