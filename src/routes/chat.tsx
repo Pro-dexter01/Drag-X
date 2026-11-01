@@ -1,0 +1,24 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useRef, useState } from "react";
+import { Send, MessageCircle, Radio } from "lucide-react";
+import { toast } from "sonner";
+import { AppHeader } from "@/components/app-header";
+import { Panel } from "@/components/dx";
+import { supabase } from "@/integrations/supabase/client";
+import { listCommunityMessages, postCommunityMessage, getCommunityConfig } from "@/lib/community.functions";
+
+export const Route = createFileRoute("/chat")({ ssr:false, head:()=>({meta:[{title:"DRAG X — Global Chat"}]}), component: CommunityChat });
+function CommunityChat(){
+ const qc=useQueryClient(), list=useServerFn(listCommunityMessages), post=useServerFn(postCommunityMessage), configFn=useServerFn(getCommunityConfig);
+ const [body,setBody]=useState(""); const end=useRef<HTMLDivElement>(null);
+ const cfg=useQuery({queryKey:["community-config"],queryFn:()=>configFn({}),staleTime:30000});
+ const q=useQuery({queryKey:["community-messages"],queryFn:()=>list({}),enabled:cfg.data?.community_chat_enabled===true,refetchInterval:15000});
+ const send=useMutation({mutationFn:(body:string)=>post({data:{body}}),onSuccess:()=>{setBody("");void qc.invalidateQueries({queryKey:["community-messages"]});},onError:e=>toast.error(e instanceof Error?e.message:"Message could not be sent.")});
+ useEffect(()=>{const channel=supabase.channel("dragx-global-community").on("postgres_changes",{event:"INSERT",schema:"public",table:"community_messages"},()=>void qc.invalidateQueries({queryKey:["community-messages"]})).subscribe();return()=>{void supabase.removeChannel(channel)}},[qc]);
+ useEffect(()=>{end.current?.scrollIntoView({behavior:"smooth"})},[q.data?.length]);
+ return <div className="min-h-screen bg-[#050505] pb-24 text-white"><AppHeader/><main className="mx-auto flex min-h-[calc(100dvh-150px)] max-w-3xl flex-col px-3 pb-4 pt-5 sm:px-6"><div className="mb-4 flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.3em] text-primary">DRAG X / COMMUNITY</p><h1 className="display mt-1 text-3xl">GLOBAL <span className="neon-text">CHAT.</span></h1><p className="mt-1 text-xs text-white/40">One room. Everyone together.</p></div><div className="flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[.06] px-3 py-2 text-[9px] font-bold tracking-wider text-primary"><Radio className="h-3.5 w-3.5"/> LIVE ROOM</div></div>
+ {!cfg.data?.community_chat_enabled?<Panel className="mt-8 p-6 text-center"><MessageCircle className="mx-auto h-7 w-7 text-primary"/><h2 className="display mt-3 text-xl">CHAT IS OFFLINE</h2><p className="mt-2 text-xs text-white/40">The community chat is temporarily unavailable.</p></Panel>:<section className="flex min-h-[58dvh] flex-1 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b0c0e] shadow-2xl"><div className="flex items-center justify-between border-b border-white/[.07] px-4 py-3"><div><p className="text-xs font-bold">DRAG X Players</p><p className="mt-0.5 text-[9px] text-white/35">Keep it respectful. No spam.</p></div><span className="h-2 w-2 rounded-full bg-emerald-400"/></div><div className="flex-1 space-y-4 overflow-y-auto p-3 sm:p-5">{q.isLoading?<p className="py-10 text-center text-xs text-white/35">Loading conversation…</p>:q.data?.map((m:any)=><article key={m.id} className="flex items-start gap-2.5"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/[.09] text-xs font-black text-primary">{String(m.username||"P").slice(0,1).toUpperCase()}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-baseline gap-2"><b className="text-xs text-white">{m.username}</b><time className="text-[9px] text-white/25">{new Date(m.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</time></div><p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-5 text-white/75">{m.body}</p></div></article>)}<div ref={end}/></div><form onSubmit={e=>{e.preventDefault();if(body.trim())send.mutate(body.trim())}} className="flex items-end gap-2 border-t border-white/[.07] p-3"><textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={1200} rows={1} placeholder="Say something to everyone…" className="max-h-28 min-h-11 flex-1 resize-y rounded-xl border border-white/10 bg-black/40 px-3 py-3 text-xs text-white outline-none placeholder:text-white/25 focus:border-primary/50"/><button disabled={!body.trim()||send.isPending} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-black disabled:opacity-40" aria-label="Send message"><Send className="h-4 w-4"/></button></form></section>}
+ </main></div>;
+}
