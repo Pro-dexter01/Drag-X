@@ -3,7 +3,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppHeader } from "@/components/app-header";
 import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
-import { LockKeyhole, Mail, UserRound, KeyRound } from "lucide-react";
+import { LockKeyhole, Mail, UserRound, KeyRound, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/account")({
@@ -18,6 +18,8 @@ function AccountPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [recovery, setRecovery] = useState(() =>
     typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "reset"
@@ -43,6 +45,8 @@ function AccountPage() {
         setMode("signin");
         setPassword("");
         setConfirmPassword("");
+        setShowPassword(false);
+        setShowConfirmPassword(false);
         window.history.replaceState({}, "", "/account");
         toast.success("Password updated. Sign in with your new password.");
         return;
@@ -150,14 +154,34 @@ function AccountPage() {
             <Field label={recovery ? "New password" : "Password"}>
               <div className="relative">
                 <LockKeyhole className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-white/30" />
-                <input type="password" className={inputClass + " pl-10"} value={password} onChange={event => setPassword(event.target.value)} required minLength={8} autoComplete={recovery || mode === "signup" ? "new-password" : "current-password"} placeholder="At least 8 characters" />
+                <input type={showPassword ? "text" : "password"} className={inputClass + " pl-10 pr-11"} value={password} onChange={event => setPassword(event.target.value)} required minLength={8} autoComplete={recovery || mode === "signup" ? "new-password" : "current-password"} placeholder="At least 8 characters" />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(value => !value)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  title={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </Field>
             {(mode === "signup" || recovery) && (
               <Field label="Confirm password">
                 <div className="relative">
                   <LockKeyhole className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-white/30" />
-                  <input type="password" className={inputClass + " pl-10"} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required minLength={8} autoComplete="new-password" placeholder="Enter your password again" />
+                  <input type={showConfirmPassword ? "text" : "password"} className={inputClass + " pl-10 pr-11"} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} required minLength={8} autoComplete="new-password" placeholder="Enter your password again" />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(value => !value)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    aria-pressed={showConfirmPassword}
+                    title={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </Field>
             )}
