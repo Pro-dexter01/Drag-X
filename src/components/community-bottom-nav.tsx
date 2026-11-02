@@ -24,10 +24,10 @@ export function CommunityBottomNav() {
 
   // Keep the primary navigation attached to the viewport, outside page-level
   // transforms/overflow containers, just like a native app tab bar.
-  if (!mounted || pathname === "/" || pathname.startsWith("/admin") || pathname === "/premium" || pathname === "/nexus-v-lab") return null;
+  if (!mounted || pathname === "/" || pathname.startsWith("/admin") || pathname === "/premium") return null;
 
   return createPortal(
-    <nav aria-label="DRAG X main navigation" className="pointer-events-none fixed inset-x-0 bottom-0 z-[999] pb-[max(env(safe-area-inset-bottom),10px)] pt-2">
+    <nav aria-label="DRAG X main navigation" className="pointer-events-none fixed inset-x-0 bottom-0 z-[999] border-t border-white/10 bg-black/90 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] shadow-[0_-12px_36px_rgba(0,0,0,.42)] backdrop-blur-2xl supports-[backdrop-filter]:bg-black/75">
       <div className="pointer-events-auto mx-auto grid max-w-xl grid-cols-5 items-end gap-1 px-3">
         {items.map(({to,label,Icon,center}) => {
           if (to === "/chat" && !data?.community_chat_enabled) return <span key={to} />;
