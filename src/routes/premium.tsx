@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Check, ExternalLink, Gauge, KeyRound, LockKeyhole, ShieldCheck, Sparkles, Smartphone, X } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, Gauge, KeyRound, LockKeyhole, ShieldCheck, Sparkles, Smartphone, X, MessageCircle, Instagram, Youtube, Facebook, Send, Music2, Globe, AtSign, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/dx";
 import { AppHeader } from "@/components/app-header";
-import { PLANS, formatPrice, publicConfigQuery } from "@/lib/public-config";
+import { PLANS, formatPrice, publicConfigQuery, socialLinksQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/premium")({
   head: () => ({ meta: [{ title: "Premium — DRAG X" }, { name: "description", content: "Unlock advanced DRAG X Free Fire sensitivity calibration." }] }),
@@ -50,7 +50,7 @@ function buildPlanCheckoutUrl(value: string, planId: "WEEKLY" | "MONTHLY", planL
   }
 }
 function PremiumPage() {
-  const { data, isLoading } = useQuery(publicConfigQuery);
+  const { data, isLoading } = useQuery(publicConfigQuery);\n  const { data: socialLinks = [] } = useQuery(socialLinksQuery);\n  const [showTrialNotice, setShowTrialNotice] = useState(false);
   const [username, setUsername] = useState("");
   useEffect(() => { try { const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""; setUsername(value); window.sessionStorage.setItem("dragx.premiumIntent","1"); } catch {} }, []);
   useEffect(() => {
@@ -58,7 +58,7 @@ function PremiumPage() {
     if (!data.app.bypass_premium_enabled) { setShowBypassNotice(false); return; }
     try { if (!window.sessionStorage.getItem("dragx.bypassNoticeSeen")) setShowBypassNotice(true); } catch {}
   }, [data?.app?.bypass_premium_enabled]);
-  const [showBypassNotice, setShowBypassNotice] = useState(false);
+  const [showBypassNotice, setShowBypassNotice] = useState(false);\n  useEffect(() => { if (!data?.app?.free_trial_enabled) { setShowTrialNotice(false); return; } try { if (!window.sessionStorage.getItem("dragx.freeTrialNoticeSeen")) setShowTrialNotice(true); } catch {} }, [data?.app?.free_trial_enabled]);
   return (
     <div className="flux-premium relative min-h-screen overflow-hidden bg-[#050505] text-white">
       <div className="flux-premium-nanofield pointer-events-none fixed inset-0" aria-hidden="true"><div className="flux-premium-silk-sheet" /><div className="flux-premium-aurora flux-premium-aurora-one" /><div className="flux-premium-aurora flux-premium-aurora-two" /><div className="flux-premium-scan" /></div>
