@@ -49,6 +49,7 @@ function AccountPage() {
 
       localStorage.setItem("dragx.username", cleanUsername);
       localStorage.setItem("dragx.last-active", String(Date.now()));
+      try { sessionStorage.removeItem("dragx.freeTrialNoticeSeen"); } catch {}
       toast.success(mode === "signup" ? "Your DRAG X account is ready." : "Welcome back.");
       await navigate({ to: "/calibrate" });
     } catch (error) {
