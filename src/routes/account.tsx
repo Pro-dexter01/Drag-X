@@ -50,7 +50,7 @@ function AccountPage() {
       localStorage.setItem("dragx.username", cleanUsername);
       localStorage.setItem("dragx.last-active", String(Date.now()));
       toast.success(mode === "signup" ? "Your DRAG X account is ready." : "Welcome back.");
-      await navigate({ to: "/profile" });
+      await navigate({ to: "/calibrate" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not complete your account request.");
     } finally {
