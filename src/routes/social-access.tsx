@@ -90,7 +90,7 @@ function SocialAccessPage() {
   if (configLoading || linksLoading) {
     return <div className="min-h-screen bg-background"><AppHeader/><main className="mx-auto max-w-3xl px-4 py-24 text-center"><p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING SOCIAL TASKS</p></main></div>;
   }
-  if (!config?.app.bypass_premium_enabled) return null;
+  if (!(config?.app.bypass_premium_enabled || config?.app.free_trial_enabled)) return null;
 
   return (
     <div className="min-h-screen bg-background">
