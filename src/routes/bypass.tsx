@@ -10,7 +10,7 @@ export const Route = createFileRoute("/bypass")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Bypass Premium — DRAG X" },
+      { title: "Get a New Free Trial — DRAG X" },
       { name: "description", content: "Choose how you want to continue with DRAG X social access." },
     ],
   }),
@@ -22,7 +22,7 @@ function BypassPage() {
   const { data: config, isLoading } = useQuery(publicConfigQuery);
 
   useEffect(() => {
-    if (!isLoading && config && !config.app.bypass_premium_enabled) {
+    if (!isLoading && config && !(config.app.bypass_premium_enabled || config.app.free_trial_enabled)) {
       void navigate({ to: "/premium", replace: true });
     }
   }, [config, isLoading, navigate]);
@@ -49,10 +49,10 @@ function BypassPage() {
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.06] shadow-[0_0_55px_rgba(255,115,0,.13)]">
               <ShieldCheck className="h-7 w-7 text-primary" />
             </div>
-            <p className="mt-7 text-[10px] font-bold tracking-[.38em] text-primary">DRAG X · SOCIAL ACCESS</p>
-            <h1 className="display mt-3 text-3xl tracking-[.12em] text-white sm:text-5xl">HOW DO YOU WANT TO CONTINUE?</h1>
+            <p className="mt-7 text-[10px] font-bold tracking-[.38em] text-primary">DRAG X · FREE TRIAL ACCESS</p>
+            <h1 className="display mt-3 text-3xl tracking-[.12em] text-white sm:text-5xl">GET A NEW FREE TRIAL</h1>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-              Complete the social-access tasks first, or enter an existing DRAG X access code if you already have one.
+              Choose the existing DRAG X social-access route, or enter an access code if you already have one.
             </p>
           </div>
 
