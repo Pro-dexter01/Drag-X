@@ -50,7 +50,9 @@ function buildPlanCheckoutUrl(value: string, planId: "WEEKLY" | "MONTHLY", planL
   }
 }
 function PremiumPage() {
-  const { data, isLoading } = useQuery(publicConfigQuery);\n  const { data: socialLinks = [] } = useQuery(socialLinksQuery);\n  const [showTrialNotice, setShowTrialNotice] = useState(false);
+  const { data, isLoading } = useQuery(publicConfigQuery);
+  const { data: socialLinks = [] } = useQuery(socialLinksQuery);
+  const [showTrialNotice, setShowTrialNotice] = useState(false);
   const [username, setUsername] = useState("");
   useEffect(() => { try { const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""; setUsername(value); window.sessionStorage.setItem("dragx.premiumIntent","1"); } catch {} }, []);
   useEffect(() => {
@@ -58,7 +60,8 @@ function PremiumPage() {
     if (!data.app.bypass_premium_enabled) { setShowBypassNotice(false); return; }
     try { if (!window.sessionStorage.getItem("dragx.bypassNoticeSeen")) setShowBypassNotice(true); } catch {}
   }, [data?.app?.bypass_premium_enabled]);
-  const [showBypassNotice, setShowBypassNotice] = useState(false);\n  useEffect(() => { if (!data?.app?.free_trial_enabled) { setShowTrialNotice(false); return; } try { if (!window.sessionStorage.getItem("dragx.freeTrialNoticeSeen")) setShowTrialNotice(true); } catch {} }, [data?.app?.free_trial_enabled]);
+  const [showBypassNotice, setShowBypassNotice] = useState(false);
+  useEffect(() => { if (!data?.app?.free_trial_enabled) { setShowTrialNotice(false); return; } try { if (!window.sessionStorage.getItem("dragx.freeTrialNoticeSeen")) setShowTrialNotice(true); } catch {} }, [data?.app?.free_trial_enabled]);
   return (
     <div className="flux-premium relative min-h-screen overflow-hidden bg-[#050505] text-white">
       <div className="flux-premium-nanofield pointer-events-none fixed inset-0" aria-hidden="true"><div className="flux-premium-silk-sheet" /><div className="flux-premium-aurora flux-premium-aurora-one" /><div className="flux-premium-aurora flux-premium-aurora-two" /><div className="flux-premium-scan" /></div>
@@ -121,7 +124,8 @@ function PremiumPage() {
           </div>
         </div>
       )}
-\n      {data?.app.bypass_premium_enabled && showBypassNotice && (
+
+      {data?.app.bypass_premium_enabled && showBypassNotice && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-5 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="bypass-notice-title">
           <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-primary/25 bg-[#0a0a0a] p-6 shadow-[0_0_70px_rgba(255,115,0,.12)] sm:p-8">
             <button type="button" aria-label="Close notification" onClick={() => { setShowBypassNotice(false); try { window.sessionStorage.setItem("dragx.bypassNoticeSeen", "1"); } catch {} }} className="absolute right-4 top-4 rounded-lg p-2 text-white/35 transition hover:bg-white/[.06] hover:text-white"><X className="h-4 w-4" /></button>
