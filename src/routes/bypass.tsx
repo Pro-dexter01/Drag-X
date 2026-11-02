@@ -38,7 +38,7 @@ function BypassPage() {
     );
   }
 
-  if (!config?.app.bypass_premium_enabled) return null;
+  if (!(config?.app.bypass_premium_enabled || config?.app.free_trial_enabled)) return null;
 
   return (
     <div className="min-h-screen bg-background">
