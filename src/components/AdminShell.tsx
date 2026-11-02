@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   Activity, ArrowUpRight, AudioLines, Blocks, ChevronRight, Command, Database, Image,
   FileSliders, Gauge, KeyRound, LayoutDashboard, LogOut, Menu, Settings2,
-  ShieldCheck, Smartphone, Users, WalletCards, X, Zap,
+  ShieldCheck, Smartphone, Users, WalletCards, X, Zap, Share2,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/dx";
@@ -41,7 +41,7 @@ const NAV_GROUPS = [
       { to: "/admin/music", label: "Audio Environment", icon: AudioLines },
       { to: "/admin/files", label: "Asset Vault", icon: Database },
       { to: "/admin/gaming-videos", label: "Gaming Video Lab", icon: Blocks },
-      { to: "/admin/huds", label: "HUD Library", icon: Image },
+      { to: "/admin/huds", label: "HUD Library", icon: Image },\n      { to: "/admin/social", label: "Social Channels", icon: Share2 },
       { to: "/admin/settings", label: "System Settings", icon: Settings2 },
       { to: "/admin/account", label: "Admin Identity", icon: Users },
     ],
