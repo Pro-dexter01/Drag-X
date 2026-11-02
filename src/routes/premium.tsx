@@ -100,7 +100,28 @@ function PremiumPage() {
         </section>
         )}
 
-      {data?.app.bypass_premium_enabled && showBypassNotice && (
+
+      {showTrialNotice && data?.app.free_trial_enabled && (
+        <div className="fixed inset-0 z-[125] flex items-center justify-center bg-black/85 p-5 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="free-trial-notice-title">
+          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-primary/25 bg-[#090909] p-6 shadow-[0_0_70px_rgba(255,115,0,.14)] sm:p-8">
+            <button type="button" aria-label="Close notification" onClick={() => { setShowTrialNotice(false); try { window.sessionStorage.setItem("dragx.freeTrialNoticeSeen","1"); } catch {} }} className="absolute right-4 top-4 rounded-lg p-2 text-white/35 transition hover:bg-white/[.06] hover:text-white"><X className="h-4 w-4"/></button>
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10"><Sparkles className="h-5 w-5 text-primary"/></div>
+            <p className="mt-5 text-[9px] font-black tracking-[.25em] text-primary">YOUR SENSITIVITY TRIAL</p>
+            <h2 id="free-trial-notice-title" className="mt-2 text-2xl font-black tracking-tight">Try DRAG X free.</h2>
+            <p className="mt-3 text-sm leading-6 text-white/55">Your account may be eligible for free sensitivity calibrations. Start calibration to check your remaining trial allowance.</p>
+            <Link to="/calibrate" onClick={() => { setShowTrialNotice(false); try { window.sessionStorage.setItem("dragx.freeTrialNoticeSeen","1"); } catch {} }} className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-black tracking-widest text-black transition hover:brightness-110">USE FREE TRIAL <ArrowRight className="h-4 w-4"/></Link>
+            <div className="mt-7 border-t border-white/10 pt-5">
+              <p className="text-[10px] font-black tracking-[.2em] text-white/75">SUPPORT US!</p>
+              <p className="mt-2 text-xs text-white/40">Join official channels for more updates.</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {socialLinks.map((item) => { const platform=item.platform.toUpperCase(); const Icon=platform==="WHATSAPP"?MessageCircle:platform==="TELEGRAM"?Send:platform==="YOUTUBE"?Youtube:platform==="TIKTOK"?Music2:platform==="INSTAGRAM"?Instagram:platform==="FACEBOOK"?Facebook:platform==="X"?AtSign:platform==="DISCORD"?MessageSquare:Globe; return <a key={item.id} href={item.url} target="_blank" rel="noreferrer" aria-label={item.label||platform} title={item.label||platform} className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[.035] text-white/65 transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary"><Icon className="h-5 w-5"/></a>; })}
+                {!socialLinks.length && <p className="text-[10px] text-white/25">Official channel links will appear here when configured by Admin.</p>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+\n      {data?.app.bypass_premium_enabled && showBypassNotice && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-5 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="bypass-notice-title">
           <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-primary/25 bg-[#0a0a0a] p-6 shadow-[0_0_70px_rgba(255,115,0,.12)] sm:p-8">
             <button type="button" aria-label="Close notification" onClick={() => { setShowBypassNotice(false); try { window.sessionStorage.setItem("dragx.bypassNoticeSeen", "1"); } catch {} }} className="absolute right-4 top-4 rounded-lg p-2 text-white/35 transition hover:bg-white/[.06] hover:text-white"><X className="h-4 w-4" /></button>
