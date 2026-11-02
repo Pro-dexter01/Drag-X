@@ -66,19 +66,6 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  const {data:accessSession}=accessRow?await db.from("access_key_sessions").select("id").eq("access_key_id",accessRow.id).eq("session_token",input.sessionToken).maybeSingle():{data:null};
  const hasValidKey = Boolean(accessRow && accessSession && accessRow.status==="ACTIVE" && Number(accessRow.uses)<=Number(accessRow.max_uses) && (!accessRow.expires_at || new Date(accessRow.expires_at).getTime()>Date.now()));
  let usedFreeTrial = false;
- if (!hasPremium && !hasValidKey) {
-   if (!input.ownerUserId) throw new Error("Sign in to use a free sensitivity trial.");
-   const {data:trial,error:trialError}=await db.rpc("consume_sensitivity_free_trial",{p_user_id:input.ownerUserId});
-   if(trialError) throw new Error("Could not verify your free trial. Please try again.");
-   if(!trial?.allowed) {
-     if(trial?.reason==="DISABLED") throw new Error("Free sensitivity trials are currently disabled.");
-     if(trial?.reason==="LIMIT_REACHED") throw new Error("You have used all your free sensitivity trials. Choose a Premium package to continue.");
-     throw new Error("Your free trial is not available for this account.");
-   }
-   usedFreeTrial = true;
- } else if (!hasPremium && !hasValidKey) {
-   throw new Error("This access key session is no longer valid.");
- }
 
  let bridge:NormalizedDeviceBridge|null=null;
  if(input.bridgeToken && accessRow){try{bridge=await consumeBridge(db,input.bridgeToken,accessRow.id,input.sessionToken);}catch{bridge=null;}}
@@ -147,6 +134,17 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  }
  result.reasons.push(input.dragProfile&&input.dragProfile.samples>=3?`Selected drag method: ${input.dragMethod.replace(/_/g," ").toLowerCase()}; three-repeat finger-path signature measured and used for bounded General/Red Dot travel compensation.`:`Selected drag method: ${input.dragMethod.replace(/_/g," ").toLowerCase()}; no repeatable movement trace was supplied, so the engine kept the device-based baseline without guessing finger force.`);
  if(resolved.apiError&&!bridge)result.reasons.push(resolved.apiError);
+ if (!hasPremium && !hasValidKey) {
+   if (!input.ownerUserId) throw new Error("Sign in to use a free sensitivity trial.");
+   const {data:trial,error:trialError}=await db.rpc("consume_sensitivity_free_trial",{p_user_id:input.ownerUserId});
+   if(trialError) throw new Error("Could not verify your free trial. Please try again.");
+   if(!trial?.allowed) {
+     if(trial?.reason==="DISABLED") throw new Error("Free sensitivity trials are currently disabled.");
+     if(trial?.reason==="LIMIT_REACHED") throw new Error("You have used all your free sensitivity trials. Choose a Premium package to continue.");
+     throw new Error("Your free trial is not available for this account.");
+   }
+   usedFreeTrial = true;
+ }
  const{data:row,error}=await db.from("calibrations").insert({user_id:input.ownerUserId ?? null,username:input.username.trim() || null,access_key_id:accessRow?.id ?? null,device_query:input.device,normalized_key:resolved.key,device_id:effectiveDeviceId,play_style:"BALANCED",profile:"RANK",performance_class:result.performance_class,confidence:result.confidence,confidence_score:result.confidence_score,data_source:result.data_source,engine_version:result.engine_version,drs:result.drs,result:result as any}).select("id").single();if(error)throw new Error("Could not save calibration result.");
  if(effectiveDeviceId){const{data:d}=await db.from("devices").select("calibration_count").eq("id",effectiveDeviceId).maybeSingle();await db.from("devices").update({calibration_count:Number(d?.calibration_count??0)+1}).eq("id",effectiveDeviceId);}
  return{calibrationId:(row?.id as string)??null,result,expiresAt:hasPremium ? premiumEntitlement?.expires_at ?? null : hasValidKey ? accessRow?.expires_at ?? null : null,ownerPremium:hasPremium,usedFreeTrial};
