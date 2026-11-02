@@ -12,14 +12,14 @@ export type PublicPricing = {
   payment_links: string;
 };
 
-export type PublicApp = { site_name: string; tagline: string; maintenance_mode: boolean; bypass_premium_enabled: boolean };
+export type PublicApp = { site_name: string; tagline: string; maintenance_mode: boolean; bypass_premium_enabled: boolean; free_trial_enabled: boolean; free_trial_limit: number };
 
 export const publicConfigQuery = queryOptions({
   queryKey: ["public-config"],
   queryFn: async (): Promise<{ pricing: PublicPricing; app: PublicApp }> => {
     const [{ data: pay }, { data: app }] = await Promise.all([
       supabase.from("payment_settings").select("currency, currency_symbol, weekly_price, monthly_price, payment_instructions, bank_details, payment_links").eq("id", true).single(),
-      (supabase.from("app_settings") as any).select("site_name, tagline, maintenance_mode, bypass_premium_enabled").eq("id", true).single(),
+      (supabase.from("app_settings") as any).select("site_name, tagline, maintenance_mode, bypass_premium_enabled, free_trial_enabled, free_trial_limit").eq("id", true).single(),
     ]);
     return {
       pricing: {
@@ -36,6 +36,8 @@ export const publicConfigQuery = queryOptions({
         tagline: app?.tagline ?? "PRECISION SENSITIVITY CALIBRATION",
         maintenance_mode: app?.maintenance_mode ?? false,
         bypass_premium_enabled: Boolean(app?.bypass_premium_enabled),
+        free_trial_enabled: Boolean(app?.free_trial_enabled),
+        free_trial_limit: Math.max(0, Number(app?.free_trial_limit ?? 1)),
       },
     };
   },
