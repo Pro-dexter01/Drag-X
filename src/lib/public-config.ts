@@ -5,8 +5,14 @@ import { supabase } from "@/integrations/supabase/client";
 export type PublicPricing = {
   currency: string;
   currency_symbol: string;
-  daily_price: number;\n  weekly_price: number;
-  monthly_price: number;\n  sensitivity_enabled: boolean;\n  file_support_enabled: boolean;\n  file_support_daily_price: number;\n  file_support_weekly_price: number;\n  file_support_monthly_price: number;
+  daily_price: number;
+  weekly_price: number;
+  monthly_price: number;
+  sensitivity_enabled: boolean;
+  file_support_enabled: boolean;
+  file_support_daily_price: number;
+  file_support_weekly_price: number;
+  file_support_monthly_price: number;
   payment_instructions: string;
   bank_details: string;
   payment_links: string;
@@ -25,8 +31,14 @@ export const publicConfigQuery = queryOptions({
       pricing: {
         currency: pay?.currency ?? "NGN",
         currency_symbol: pay?.currency_symbol ?? "₦",
-        daily_price: Number(pay?.daily_price ?? 500),\n        weekly_price: Number(pay?.weekly_price ?? 2000),
-        monthly_price: Number(pay?.monthly_price ?? 5000),\n        sensitivity_enabled: pay?.sensitivity_enabled ?? true,\n        file_support_enabled: pay?.file_support_enabled ?? true,\n        file_support_daily_price: Number(pay?.file_support_daily_price ?? 0),\n        file_support_weekly_price: Number(pay?.file_support_weekly_price ?? 0),\n        file_support_monthly_price: Number(pay?.file_support_monthly_price ?? 0),
+        daily_price: Number(pay?.daily_price ?? 500),
+        weekly_price: Number(pay?.weekly_price ?? 2000),
+        monthly_price: Number(pay?.monthly_price ?? 5000),
+        sensitivity_enabled: pay?.sensitivity_enabled ?? true,
+        file_support_enabled: pay?.file_support_enabled ?? true,
+        file_support_daily_price: Number(pay?.file_support_daily_price ?? 0),
+        file_support_weekly_price: Number(pay?.file_support_weekly_price ?? 0),
+        file_support_monthly_price: Number(pay?.file_support_monthly_price ?? 0),
         payment_instructions: pay?.payment_instructions ?? "",
         bank_details: pay?.bank_details ?? "",
         payment_links: pay?.payment_links ?? "",
@@ -45,8 +57,9 @@ export const publicConfigQuery = queryOptions({
 });
 
 export const PLANS = [
-  { id: "WEEKLY" as const, label: "WEEKLY", duration: "7 DAYS", field: "weekly_price" as const },
-  { id: "MONTHLY" as const, label: "MONTHLY", duration: "30 DAYS", field: "monthly_price" as const },
+  { id: "DAILY" as const, label: "DAILY", duration: "24 HOURS", field: "daily_price" as const, fileField: "file_support_daily_price" as const },
+  { id: "WEEKLY" as const, label: "WEEKLY", duration: "7 DAYS", field: "weekly_price" as const, fileField: "file_support_weekly_price" as const },
+  { id: "MONTHLY" as const, label: "MONTHLY", duration: "30 DAYS", field: "monthly_price" as const, fileField: "file_support_monthly_price" as const },
 ];
 
 export function formatPrice(p: PublicPricing, field: "daily_price" | "weekly_price" | "monthly_price" | "file_support_daily_price" | "file_support_weekly_price" | "file_support_monthly_price") { return `${p.currency_symbol}${Number(p[field]).toLocaleString()}`; }
