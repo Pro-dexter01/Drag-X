@@ -94,6 +94,8 @@ function PremiumAdminPage() {
           <select value={grantPlan} onChange={(e) => setGrantPlan(e.target.value as "DAILY" | "WEEKLY" | "MONTHLY")} className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground">
             <option value="DAILY">Daily · 24 hours</option><option value="WEEKLY">Weekly · 7 days</option><option value="MONTHLY">Monthly · 30 days</option>
           </select>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={grantFeatures.sensitivity} onChange={e => setGrantFeatures(v => ({ ...v, sensitivity: e.target.checked }))}/> Sensitivity</label>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={grantFeatures.file_support} onChange={e => setGrantFeatures(v => ({ ...v, file_support: e.target.checked }))}/> File Support</label>
         </div>
         <div className="mt-4 space-y-3">
           {memberResults.map((member) => {
