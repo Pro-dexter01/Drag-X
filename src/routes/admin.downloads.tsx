@@ -69,7 +69,7 @@ function DownloadManagerPage() {
         <div className="md:col-span-2"><Field label="MediaFire share link" hint="Use the HTTPS link copied from MediaFire."><input className={inputClass} type="url" value={draft.mediafire_url} onChange={field("mediafire_url")} placeholder="https://www.mediafire.com/file/..."/></Field></div>
         <div className="md:col-span-2"><Field label="Description"><textarea className={inputClass} rows={3} value={draft.description} onChange={field("description")} placeholder="What this file contains and supported devices."/></Field></div>
       </div>
-      <div className="mt-5 flex flex-wrap gap-2"><NeonButton disabled={save.isPending}>{save.isPending ? "SAVING…" : editing ? "SAVE CHANGES" : "PUBLISH DOWNLOAD"}</NeonButton><button type="button" onClick={()=>{setDraft(EMPTY);setEditing(null);}} className="rounded-lg border border-border px-4 py-2 text-xs text-muted-foreground">CLEAR</button></div>
+      <div className="mt-5 flex flex-wrap gap-2"><NeonButton onClick={() => save.mutate()} disabled={save.isPending}>{save.isPending ? "SAVING…" : editing ? "SAVE CHANGES" : "PUBLISH DOWNLOAD"}</NeonButton><button type="button" onClick={()=>{setDraft(EMPTY);setEditing(null);}} className="rounded-lg border border-border px-4 py-2 text-xs text-muted-foreground">CLEAR</button></div>
     </Panel>
     <Panel className="mt-5">
       <h2 className="display text-sm tracking-widest">PUBLISHED FILE CATALOGUE</h2>
