@@ -305,7 +305,10 @@ export const adminGrantMemberPremium = createServerFn({ method: "POST" })
     const plan = String(v?.plan ?? "");
     if (!/^DX-[A-F0-9]{10}$/i.test(memberId)) throw new Error("Enter a valid DRAG X Member ID.");
     if (!["DAILY", "WEEKLY", "MONTHLY"].includes(plan)) throw new Error("Choose a valid premium plan.");
-    const features = v.features && typeof v.features === "object" ? v.features as { sensitivity?: unknown; file_support?: unknown } : { sensitivity: true, file_support: false };\n    const selected = { sensitivity: features.sensitivity === true, file_support: features.file_support === true };\n    if (!selected.sensitivity && !selected.file_support) throw new Error("Select at least one service.");\n    return { memberId, plan: plan as "DAILY" | "WEEKLY" | "MONTHLY", features: selected };
+    const features = v.features && typeof v.features === "object" ? v.features as { sensitivity?: unknown; file_support?: unknown } : { sensitivity: true, file_support: false };
+    const selected = { sensitivity: features.sensitivity === true, file_support: features.file_support === true };
+    if (!selected.sensitivity && !selected.file_support) throw new Error("Select at least one service.");
+    return { memberId, plan: plan as "DAILY" | "WEEKLY" | "MONTHLY", features: selected };
   })
   .handler(async ({ data, context }) => {
     const { assertAdmin, getAdminClient, logAudit, PLAN_DURATION_MS } = await import("./dragx.server");
