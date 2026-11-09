@@ -300,12 +300,12 @@ export const adminFindMember = createServerFn({ method: "POST" })
 export const adminGrantMemberPremium = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => {
-    const v = input as { memberId?: unknown; plan?: unknown };
+    const v = input as { memberId?: unknown; plan?: unknown; features?: unknown };
     const memberId = String(v?.memberId ?? "").trim();
     const plan = String(v?.plan ?? "");
     if (!/^DX-[A-F0-9]{10}$/i.test(memberId)) throw new Error("Enter a valid DRAG X Member ID.");
     if (!["DAILY", "WEEKLY", "MONTHLY"].includes(plan)) throw new Error("Choose a valid premium plan.");
-    return { memberId, plan: plan as "DAILY" | "WEEKLY" | "MONTHLY" };
+    const features = v.features && typeof v.features === "object" ? v.features as { sensitivity?: unknown; file_support?: unknown } : { sensitivity: true, file_support: false };\n    const selected = { sensitivity: features.sensitivity === true, file_support: features.file_support === true };\n    if (!selected.sensitivity && !selected.file_support) throw new Error("Select at least one service.");\n    return { memberId, plan: plan as "DAILY" | "WEEKLY" | "MONTHLY", features: selected };
   })
   .handler(async ({ data, context }) => {
     const { assertAdmin, getAdminClient, logAudit, PLAN_DURATION_MS } = await import("./dragx.server");
@@ -324,13 +324,13 @@ export const adminGrantMemberPremium = createServerFn({ method: "POST" })
     const { error } = await db.from("entitlements").insert({
       user_id: member.id, purchase_id: null, plan: data.plan,
       activated_at: now.toISOString(), expires_at: expires.toISOString(),
-      activated_by: context.userId, status: "ACTIVE",
+      activated_by: context.userId, status: "ACTIVE", features: data.features,
     });
     if (error) throw new Error("Could not grant premium to this member.");
     await logAudit(context.userId, "PREMIUM_MANUALLY_GRANTED", member.id as string, {
-      memberId: member.member_id, username: member.username, plan: data.plan, expiresAt: expires.toISOString(),
+      memberId: member.member_id, username: member.username, plan: data.plan, features: data.features, expiresAt: expires.toISOString(),
     });
-    return { ok: true, memberId: member.member_id, username: member.username, plan: data.plan, expiresAt: expires.toISOString() };
+    return { ok: true, memberId: member.member_id, username: member.username, plan: data.plan, features: data.features, expiresAt: expires.toISOString() };
   });
 
 export const adminActivatePremium = createServerFn({ method: "POST" })
@@ -386,9 +386,9 @@ export const adminActivatePremium = createServerFn({ method: "POST" })
 export const adminUpdateEntitlement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => {
-    const i = input as { entitlementId: string; action: "REVOKE" | "EXTEND"; plan?: string };
+    const i = input as { entitlementId: string; action: "REVOKE" | "REVOKE_FILES" | "REVOKE_SENSITIVITY" | "EXTEND"; plan?: string };
     if (typeof i?.entitlementId !== "string") throw new Error("entitlementId is required");
-    if (i.action !== "REVOKE" && i.action !== "EXTEND") throw new Error("Invalid action");
+    if (!["REVOKE", "REVOKE_FILES", "REVOKE_SENSITIVITY", "EXTEND"].includes(i.action)) throw new Error("Invalid action");
     return { entitlementId: i.entitlementId, action: i.action, plan: i.plan ? planSchema.parse(i.plan) : "DAILY" };
   })
   .handler(async ({ data, context }) => {
