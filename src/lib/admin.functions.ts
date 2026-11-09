@@ -373,6 +373,7 @@ export const adminActivatePremium = createServerFn({ method: "POST" })
       expires_at: expires.toISOString(),
       activated_by: context.userId,
       status: "ACTIVE",
+      features: purchase.features ?? { sensitivity: true, file_support: false },
     });
     if (error) throw new Error("Could not activate premium.");
     await logAudit(context.userId, "PREMIUM_ACTIVATED", purchase.user_id as string, {
@@ -402,6 +403,15 @@ export const adminUpdateEntitlement = createServerFn({ method: "POST" })
       await db.from("entitlements").update({ status: "REVOKED" }).eq("id", ent.id);
       await logAudit(context.userId, "PREMIUM_REVOKED", ent.user_id as string, { entitlementId: ent.id });
       return { ok: true };
+    }
+    if (data.action === "REVOKE_FILES" || data.action === "REVOKE_SENSITIVITY") {
+      const features = { ...(ent.features ?? { sensitivity: true, file_support: false }) } as Record<string, boolean>;
+      features[data.action === "REVOKE_FILES" ? "file_support" : "sensitivity"] = false;
+      const allDisabled = !features.sensitivity && !features.file_support;
+      const { error } = await db.from("entitlements").update({ features, ...(allDisabled ? { status: "REVOKED" } : {}) }).eq("id", ent.id);
+      if (error) throw new Error("Could not revoke the selected service.");
+      await logAudit(context.userId, data.action, ent.user_id as string, { entitlementId: ent.id, features });
+      return { ok: true, features };
     }
     const base = new Date(ent.expires_at as string);
     const from = base.getTime() > Date.now() ? base : new Date();
