@@ -13,7 +13,7 @@ export const Route = createFileRoute("/premium")({
 
 const FEATURES = ["Device-aware calibration", "Hardware-specific sensitivity", "Personalized recommendations", "Advanced calibration feedback", "Automatic premium expiry"];
 
-function getPlanPaymentLink(value: string, planId: "WEEKLY" | "MONTHLY") {
+function getPlanPaymentLink(value: string, planId: "DAILY" | "WEEKLY" | "MONTHLY") {
   const lines = value.split("\n").map((line) => line.trim()).filter(Boolean);
   const keyed = lines.find((line) => line.toUpperCase().startsWith(planId + "=") || line.toUpperCase().startsWith(planId + ":"));
   if (keyed) return keyed.slice(keyed.search(/[:=]/) + 1).trim();
@@ -22,7 +22,7 @@ function getPlanPaymentLink(value: string, planId: "WEEKLY" | "MONTHLY") {
   return urls[planId === "MONTHLY" ? 1 : 0] ?? urls[0] ?? "";
 }
 
-function buildPlanCheckoutUrl(value: string, planId: "WEEKLY" | "MONTHLY", planLabel: string, duration: string, price: string) {
+function buildPlanCheckoutUrl(value: string, planId: "DAILY" | "WEEKLY" | "MONTHLY", planLabel: string, duration: string, price: string, services: string[]) {
   const checkoutUrl = getPlanPaymentLink(value, planId);
   if (!checkoutUrl) return "";
   try {
@@ -50,7 +50,7 @@ function buildPlanCheckoutUrl(value: string, planId: "WEEKLY" | "MONTHLY", planL
 }
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState("");\n  const [selectedPlan, setSelectedPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("DAILY");\n  const [includeSensitivity, setIncludeSensitivity] = useState(true);\n  const [includeFiles, setIncludeFiles] = useState(false);
   useEffect(() => { try { const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""; setUsername(value); window.sessionStorage.setItem("dragx.premiumIntent","1"); } catch {} }, []);
   useEffect(() => {
     if (!data?.app) return;
@@ -79,15 +79,32 @@ function PremiumPage() {
           </div>
         </section>
         <section id="premium-plans" className="flux-premium-pricing mt-16 scroll-mt-8 sm:mt-24">
-          <div className="flux-pricing-heading mb-7 flex items-end justify-between gap-4"><div><p className="text-[10px] font-bold tracking-[.25em] text-primary">SELECT YOUR ACCESS LAYER</p><h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Choose your level.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-white/40">One premium engine. Pick the access duration that fits you.</p></div><div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[.025] px-4 py-3 text-xs text-white/45 sm:flex"><LockKeyhole className="h-3.5 w-3.5 text-primary" /> Secure activation</div></div>
-          <div className="grid gap-5 md:grid-cols-2">
-            {PLANS.map((plan) => { const price = data ? formatPrice(data.pricing, plan.field) : isLoading ? "…" : "—"; const popular = plan.id === "MONTHLY"; const description = plan.id === "WEEKLY" ? "Full sensitivity calibration engine for 7 days. Includes device-aware values, personalized recommendations and calibration feedback." : "Full sensitivity calibration engine for 30 days. Includes device-aware values, personalized recommendations and calibration feedback."; return <article key={plan.id} className={`flux-premium-plan group relative flex min-h-[430px] flex-col overflow-hidden rounded-[1.8rem] border p-6 shadow-2xl backdrop-blur-xl transition duration-500 sm:p-8 ${popular ? "flux-premium-plan-featured border-primary/40 ring-1 ring-primary/15" : "border-white/10"}` }>
-              {popular && <div className="flux-plan-badge-row"><span style={{ position: "static", display: "inline-flex", width: "fit-content", flex: "0 0 auto" }} className="flux-plan-ribbon">RECOMMENDED</span></div>}
-              <div className="flux-plan-heading"><div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary"><Sparkles className="h-4 w-4" /></div><div className="flux-plan-heading-copy"><p className="text-xs font-bold tracking-[.22em] text-white/45">PREMIUM ACCESS</p><h3 className="mt-1 whitespace-nowrap text-lg font-black tracking-widest">{plan.label}</h3></div></div>
-              <div className="flux-plan-price mt-8 flex items-end gap-2"><span className="font-sans text-[clamp(2.5rem,5.5vw,3.5rem)] font-black leading-none tracking-[-.055em]">{price}</span><span className="mb-2 text-xs text-white/40">/ {plan.duration.toLowerCase()}</span></div><p className="mt-4 text-xs leading-6 text-white/45">{description}</p><div className="my-5 h-px bg-white/10" />
-              <ul className="flex-1 space-y-4">{FEATURES.map((feature) => <li key={feature} className="flex items-center gap-3 text-sm text-white/65"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Check className="h-3 w-3" /></span>{feature}</li>)}</ul>
-              <button onClick={() => { if (!data) { toast.error("Pricing is still loading. Please try again."); return; } const selectedPrice = formatPrice(data.pricing, plan.field); const checkoutUrl = buildPlanCheckoutUrl(data.pricing.payment_links, plan.id, plan.label, plan.duration, selectedPrice); if (!checkoutUrl) { toast.error("Add a checkout or WhatsApp contact URL in Admin → Payments → Checkout Destination."); return; } window.open(checkoutUrl, "_blank", "noopener,noreferrer"); }} className={`flux-plan-cta mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${popular ? "flux-plan-cta-hot" : "flux-plan-cta-calm"}`}><ExternalLink className="h-4 w-4" /> BUY {plan.label} PREMIUM <ArrowRight className="h-4 w-4" /></button>
-            </article>; })}
+          <div className="flux-pricing-heading mb-7"><p className="text-[10px] font-bold tracking-[.25em] text-primary">BUILD YOUR ACCESS</p><h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Choose what you need.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-white/40">Choose a duration, then select Sensitivity, File Support, or both. The total is shown before you continue.</p></div>
+          <div className="grid gap-5 lg:grid-cols-[.9fr_1.1fr]">
+            <div className="space-y-3">
+              {PLANS.map((plan) => <button key={plan.id} type="button" onClick={() => setSelectedPlan(plan.id)} className={`w-full rounded-2xl border p-5 text-left transition ${selectedPlan===plan.id?"border-primary/60 bg-primary/[.09] shadow-[0_0_28px_rgba(255,112,0,.10)]":"border-white/10 bg-white/[.025] hover:border-white/25"}`}>
+                <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.22em] text-white/40">{plan.duration}</p><h3 className="mt-1 text-lg font-black tracking-widest">{plan.label}</h3>{plan.id==="MONTHLY"&&<p className="mt-1 text-[10px] font-bold tracking-wider text-primary">NOT REALLY RECOMMENDED</p>}</div><div className="text-right"><p className="text-2xl font-black">{data?formatPrice(data.pricing,plan.field):"…"}</p><p className="text-[10px] text-white/35">Sensitivity price</p></div></div>
+                <div className={`mt-3 h-1 rounded-full ${selectedPlan===plan.id?"bg-primary":"bg-white/10"}`}/>
+              </button>)}
+            </div>
+            <div className="rounded-[1.8rem] border border-white/10 bg-[#0b0b0b]/90 p-6 sm:p-8">
+              <p className="text-[10px] font-bold tracking-[.24em] text-primary">SELECT SERVICES</p>
+              <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[.025] p-4">
+                <input type="checkbox" checked={includeSensitivity} disabled={!data?.pricing.sensitivity_enabled} onChange={e=>setIncludeSensitivity(e.target.checked)} className="mt-1 accent-orange-500"/>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-bold">Sensitivity</span><span className="mt-1 block text-xs text-white/40">Premium calibration access for the selected duration.</span></span>
+                <strong className="text-sm">{data?formatPrice(data.pricing,PLANS.find(p=>p.id===selectedPlan)!.field):"…"}</strong>
+              </label>
+              <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[.025] p-4">
+                <input type="checkbox" checked={includeFiles} disabled={!data?.pricing.file_support_enabled || !data?.pricing[PLANS.find(p=>p.id===selectedPlan)!.fileField]} onChange={e=>setIncludeFiles(e.target.checked)} className="mt-1 accent-orange-500"/>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-bold">File Support</span><span className="mt-1 block text-xs text-white/40">Access to the files published in the DRAG X Download Center.</span>{data?.pricing.file_support_enabled && !data?.pricing[PLANS.find(p=>p.id===selectedPlan)!.fileField] ? <span className="mt-1 block text-[10px] text-primary">File support price has not been configured yet.</span>:null}</span>
+                <strong className="text-sm">{data?formatPrice(data.pricing,PLANS.find(p=>p.id===selectedPlan)!.fileField):"…"}</strong>
+              </label>
+              <button type="button" onClick={()=>{const all=!(includeSensitivity&&includeFiles);setIncludeSensitivity(all&&Boolean(data?.pricing.sensitivity_enabled));setIncludeFiles(all&&Boolean(data?.pricing.file_support_enabled&&data?.pricing[PLANS.find(p=>p.id===selectedPlan)!.fileField]));}} className="mt-4 text-[10px] font-black tracking-[.18em] text-primary hover:text-white">SELECT ALL / CLEAR ALL</button>
+              <div className="my-6 h-px bg-white/10"/>
+              <div className="space-y-2 text-sm"><div className="flex justify-between text-white/50"><span>Sensitivity</span><span>{data&&includeSensitivity?formatPrice(data.pricing,PLANS.find(p=>p.id===selectedPlan)!.field):"—"}</span></div><div className="flex justify-between text-white/50"><span>File Support</span><span>{data&&includeFiles?formatPrice(data.pricing,PLANS.find(p=>p.id===selectedPlan)!.fileField):"—"}</span></div><div className="flex justify-between border-t border-white/10 pt-4 text-base font-black"><span>TOTAL</span><span className="text-primary">{data?formatPrice(data.pricing,PLANS.find(p=>p.id===selectedPlan)!.field).replace(/[^₦0-9,.]/g,"")&&data.pricing.currency_symbol+( (includeSensitivity?Number(data.pricing[PLANS.find(p=>p.id===selectedPlan)!.field]):0)+(includeFiles?Number(data.pricing[PLANS.find(p=>p.id===selectedPlan)!.fileField]):0)).toLocaleString():"…"}</span></div></div>
+              <button onClick={()=>{if(!data){toast.error("Pricing is still loading. Please try again.");return;}if(!includeSensitivity&&!includeFiles){toast.error("Select at least one service.");return;}const plan=PLANS.find(p=>p.id===selectedPlan)!;const total=(includeSensitivity?Number(data.pricing[plan.field]):0)+(includeFiles?Number(data.pricing[plan.fileField]):0);const services=[...(includeSensitivity?["Sensitivity "+formatPrice(data.pricing,plan.field)]:[]),...(includeFiles?["File Support "+formatPrice(data.pricing,plan.fileField)]:[])];const checkoutUrl=buildPlanCheckoutUrl(data.pricing.payment_links,plan.id,plan.label,plan.duration,data.pricing.currency_symbol+total.toLocaleString(),services);if(!checkoutUrl){toast.error("Add a checkout or WhatsApp contact URL in Admin → Payments → Checkout Destination.");return;}window.open(checkoutUrl,"_blank","noopener,noreferrer");}} className="flux-plan-cta flux-plan-cta-hot mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"><ExternalLink className="h-4 w-4"/> CONTINUE TO PAYMENT <ArrowRight className="h-4 w-4"/></button>
+              <p className="mt-3 text-center text-[10px] leading-5 text-white/30">Your selected services and total will be included in the payment message. Access is activated after payment verification.</p>
+            </div>
           </div>
         </section>
         <section className="flux-premium-trust mt-7 grid gap-4 sm:grid-cols-3">{[[ShieldCheck, "DEVICE-AWARE", "Calibration uses your device profile."], [LockKeyhole, "CONTROLLED ACCESS", "Premium activates only after confirmation."], [Check, "CLEAR EXPIRY", "Your access automatically expires when due."]].map(([Icon, title, copy]) => { const I = Icon as typeof ShieldCheck; return <div key={String(title)} className="rounded-2xl border border-white/8 bg-white/[.02] p-5"><I className="h-5 w-5 text-primary" /><p className="mt-4 text-[10px] font-black tracking-[.18em] text-white/55">{title as string}</p><p className="mt-2 text-xs leading-5 text-white/35">{copy as string}</p></div>; })}</section>
