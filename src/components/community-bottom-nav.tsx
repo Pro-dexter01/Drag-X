@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { House, MessageCircle, Plus, LayoutGrid, UserRound } from "lucide-react";
+import { House, MessageCircle, Plus, LayoutGrid, UserRound, Download } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -9,7 +9,7 @@ import { getCommunityConfig } from "@/lib/community.functions";
 const items = [
   { to: "/calibrate", label: "HOME", Icon: House },
   { to: "/chat", label: "CHAT", Icon: MessageCircle },
-  { to: "/huds", label: "HUDs", Icon: Plus, center: true },
+  { to: "/huds", label: "HUDs", Icon: Plus, center: true },\n  { to: "/downloads", label: "FILES", Icon: Download },
   { to: "/tools", label: "MENU", Icon: LayoutGrid },
   { to: "/profile", label: "PROFILE", Icon: UserRound },
 ] as const;
@@ -28,7 +28,7 @@ export function CommunityBottomNav() {
 
   return createPortal(
     <nav aria-label="DRAG X main navigation" className="pointer-events-none fixed inset-x-0 bottom-0 z-[999] border-t border-white/10 bg-black/90 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] shadow-[0_-12px_36px_rgba(0,0,0,.42)] backdrop-blur-2xl supports-[backdrop-filter]:bg-black/75">
-      <div className="pointer-events-auto mx-auto grid max-w-xl grid-cols-5 items-end gap-1 px-3">
+      <div className="pointer-events-auto mx-auto grid max-w-xl grid-cols-6 items-end gap-1 px-3">
         {items.map(({to,label,Icon,center}) => {
           if (to === "/chat" && !data?.community_chat_enabled) return <span key={to} />;
           if (to === "/huds" && !data?.community_hud_library_enabled) return <span key={to} />;
