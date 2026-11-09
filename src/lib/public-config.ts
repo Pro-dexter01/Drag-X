@@ -18,7 +18,7 @@ export const publicConfigQuery = queryOptions({
   queryKey: ["public-config"],
   queryFn: async (): Promise<{ pricing: PublicPricing; app: PublicApp }> => {
     const [{ data: pay }, { data: app }] = await Promise.all([
-      supabase.from("payment_settings").select("currency, currency_symbol, weekly_price, monthly_price, payment_instructions, bank_details, payment_links").eq("id", true).single(),
+      supabase.from("payment_settings").select("currency, currency_symbol, daily_price, weekly_price, monthly_price, sensitivity_enabled, file_support_enabled, file_support_daily_price, file_support_weekly_price, file_support_monthly_price, payment_instructions, bank_details, payment_links").eq("id", true).single(),
       (supabase.from("app_settings") as any).select("site_name, tagline, maintenance_mode, bypass_premium_enabled, free_trial_enabled, free_trial_limit").eq("id", true).single(),
     ]);
     return {
