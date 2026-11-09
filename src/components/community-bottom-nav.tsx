@@ -9,7 +9,8 @@ import { getCommunityConfig } from "@/lib/community.functions";
 const items = [
   { to: "/calibrate", label: "HOME", Icon: House },
   { to: "/chat", label: "CHAT", Icon: MessageCircle },
-  { to: "/huds", label: "HUDs", Icon: Plus, center: true },\n  { to: "/downloads", label: "FILES", Icon: Download },
+  { to: "/huds", label: "HUDs", Icon: Plus, center: true },
+  { to: "/downloads", label: "FILES", Icon: Download },
   { to: "/tools", label: "MENU", Icon: LayoutGrid },
   { to: "/profile", label: "PROFILE", Icon: UserRound },
 ] as const;
