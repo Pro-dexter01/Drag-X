@@ -25,7 +25,7 @@ function PremiumAdminPage() {
   const grantMember = useServerFn(adminGrantMemberPremium);
   const [memberQuery, setMemberQuery] = useState("");
   const [memberResults, setMemberResults] = useState<any[]>([]);
-  const [grantPlan, setGrantPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("MONTHLY");
+  const [grantPlan, setGrantPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("MONTHLY");\n  const [grantFeatures, setGrantFeatures] = useState({ sensitivity: true, file_support: false });
   const [searchingMembers, setSearchingMembers] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
@@ -48,7 +48,7 @@ function PremiumAdminPage() {
   });
 
   const updateM = useMutation({
-    mutationFn: (v: { entitlementId: string; action: "REVOKE" | "EXTEND"; plan?: "DAILY" | "WEEKLY" | "MONTHLY" }) =>
+    mutationFn: (v: { entitlementId: string; action: "REVOKE" | "REVOKE_FILES" | "REVOKE_SENSITIVITY" | "EXTEND"; plan?: "DAILY" | "WEEKLY" | "MONTHLY" }) =>
       update({ data: v }),
     onSuccess: () => {
       toast.success("Entitlement updated.");
@@ -71,7 +71,7 @@ function PremiumAdminPage() {
     finally { setSearchingMembers(false); }
   };
   const grantM = useMutation({
-    mutationFn: (memberId: string) => grantMember({ data: { memberId, plan: grantPlan } }),
+    mutationFn: (memberId: string) => grantMember({ data: { memberId, plan: grantPlan, features: grantFeatures } }),
     onSuccess: (result) => { toast.success(`${result.plan} premium granted to @${result.username}.`); void qc.invalidateQueries({ queryKey: ["admin-premium"] }); void searchMembers(); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Premium grant failed."),
   });
@@ -105,7 +105,7 @@ function PremiumAdminPage() {
                   <button type="button" onClick={() => { void navigator.clipboard.writeText(member.member_id); toast.success("Member ID copied."); }} className="mt-2 rounded border border-primary/30 px-2 py-1 font-mono text-[11px] text-primary">{member.member_id} · COPY ID</button>
                   <p className="mt-2 text-[10px] text-muted-foreground">{active ? `ACTIVE ${active.plan} · expires ${new Date(active.expires_at).toLocaleString()}` : "NO ACTIVE PREMIUM"}</p>
                 </div>
-                <NeonButton disabled={grantM.isPending || member.status !== "ACTIVE"} onClick={() => grantM.mutate(member.member_id)}>GRANT {grantPlan}</NeonButton>
+                <NeonButton disabled={grantM.isPending || member.status !== "ACTIVE"} onClick={() => grantM.mutate(member.member_id)} disabled={!grantFeatures.sensitivity&&!grantFeatures.file_support}>GRANT {grantPlan}</NeonButton>
               </div>
             </div>;
           })}
@@ -148,7 +148,7 @@ function PremiumAdminPage() {
                 <div>
                   <p className="text-sm text-foreground">{e.user?.email ?? "unknown user"}</p>
                   <p className="text-xs text-muted-foreground">
-                    {String(e.plan)} · expires {new Date(String(e.expires_at)).toLocaleString()}
+                    {String(e.plan)} · {Object.entries((e.features ?? {sensitivity:true,file_support:false}) as Record<string,boolean>).filter(([,v])=>v).map(([k])=>k==="file_support"?"File Support":"Sensitivity").join(" + ") || "No services"} · expires {new Date(String(e.expires_at)).toLocaleString()}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
