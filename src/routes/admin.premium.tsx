@@ -171,11 +171,9 @@ function PremiumAdminPage() {
                   >
                     +1 Week
                   </NeonButton>
-                  {active ? (
-                    <NeonButton variant="outline" onClick={() => updateM.mutate({ entitlementId: e.id as string, action: "REVOKE" })}>
-                      Revoke
-                    </NeonButton>
-                  ) : null}
+                  {active && (e.features?.file_support ?? false) ? <NeonButton variant="outline" onClick={() => updateM.mutate({ entitlementId: e.id as string, action: "REVOKE_FILES" })}>Revoke Files</NeonButton> : null}
+                  {active && (e.features?.sensitivity ?? true) ? <NeonButton variant="outline" onClick={() => updateM.mutate({ entitlementId: e.id as string, action: "REVOKE_SENSITIVITY" })}>Revoke Sensitivity</NeonButton> : null}
+                  {active ? <NeonButton variant="outline" onClick={() => updateM.mutate({ entitlementId: e.id as string, action: "REVOKE" })}>Revoke All</NeonButton> : null}
                 </div>
               </div>
             );
