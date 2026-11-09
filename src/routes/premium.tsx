@@ -3,7 +3,8 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check, ExternalLink, Gauge, KeyRound, LockKeyhole, ShieldCheck, Sparkles, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/dx";
-import { AppHeader } from "@/components/app-header";\nimport { supabase } from "@/integrations/supabase/client";
+import { AppHeader } from "@/components/app-header";
+import { supabase } from "@/integrations/supabase/client";
 import { PLANS, formatPrice, publicConfigQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/premium")({
