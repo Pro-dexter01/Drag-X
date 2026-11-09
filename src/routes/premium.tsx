@@ -50,7 +50,10 @@ function buildPlanCheckoutUrl(value: string, planId: "DAILY" | "WEEKLY" | "MONTH
 }
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
-  const [username, setUsername] = useState("");\n  const [selectedPlan, setSelectedPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("DAILY");\n  const [includeSensitivity, setIncludeSensitivity] = useState(true);\n  const [includeFiles, setIncludeFiles] = useState(false);
+  const [username, setUsername] = useState("");
+  const [selectedPlan, setSelectedPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("DAILY");
+  const [includeSensitivity, setIncludeSensitivity] = useState(true);
+  const [includeFiles, setIncludeFiles] = useState(false);
   useEffect(() => { try { const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""; setUsername(value); window.sessionStorage.setItem("dragx.premiumIntent","1"); } catch {} }, []);
   useEffect(() => {
     if (!data?.app) return;
