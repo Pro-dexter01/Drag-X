@@ -127,8 +127,8 @@ function PremiumAdminPage() {
               <div>
                 <p className="text-sm text-foreground">{p.user?.email ?? "unknown user"}</p>
                 <p className="text-xs text-muted-foreground">
-                  {String(p.plan)} · {String(p.currency_symbol ?? "")}
-                  {String(p.price ?? "")} · requested {new Date(String(p.created_at)).toLocaleString()}
+                  {String(p.plan)} · {String(p.currency_symbol ?? (p.currency === "NGN" ? "₦" : p.currency ?? ""))}
+                  {String(p.amount ?? p.price ?? "")} · {Object.entries((p.features ?? { sensitivity: true, file_support: false }) as Record<string, boolean>).filter(([, enabled]) => enabled).map(([key]) => key === "file_support" ? "File Support" : "Sensitivity").join(" + ")} · requested {new Date(String(p.created_at)).toLocaleString()}
                 </p>
               </div>
               <NeonButton onClick={() => activateM.mutate(p.id as string)} disabled={activateM.isPending}>
