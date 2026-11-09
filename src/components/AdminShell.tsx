@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Activity, ArrowUpRight, AudioLines, Blocks, ChevronRight, Command, Database, Image,
-  FileSliders, Gauge, KeyRound, LayoutDashboard, LogOut, Menu, Settings2,
+  FileSliders, Gauge, KeyRound, LayoutDashboard, LogOut, Menu, Settings2, Download,
   ShieldCheck, Smartphone, Users, WalletCards, X, Zap, Share2,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -39,7 +39,7 @@ const NAV_GROUPS = [
     label: "CONTENT & SYSTEM",
     items: [
       { to: "/admin/music", label: "Audio Environment", icon: AudioLines },
-      { to: "/admin/files", label: "Asset Vault", icon: Database },
+      { to: "/admin/files", label: "Asset Vault", icon: Database },\n      { to: "/admin/downloads", label: "Download Manager", icon: Download },
       { to: "/admin/gaming-videos", label: "Gaming Video Lab", icon: Blocks },
       { to: "/admin/huds", label: "HUD Library", icon: Image },
       { to: "/admin/social", label: "Social Channels", icon: Share2 },
