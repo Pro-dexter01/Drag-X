@@ -25,7 +25,8 @@ function PremiumAdminPage() {
   const grantMember = useServerFn(adminGrantMemberPremium);
   const [memberQuery, setMemberQuery] = useState("");
   const [memberResults, setMemberResults] = useState<any[]>([]);
-  const [grantPlan, setGrantPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("MONTHLY");\n  const [grantFeatures, setGrantFeatures] = useState({ sensitivity: true, file_support: false });
+  const [grantPlan, setGrantPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("MONTHLY");
+  const [grantFeatures, setGrantFeatures] = useState({ sensitivity: true, file_support: false });
   const [searchingMembers, setSearchingMembers] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
@@ -105,7 +106,7 @@ function PremiumAdminPage() {
                   <button type="button" onClick={() => { void navigator.clipboard.writeText(member.member_id); toast.success("Member ID copied."); }} className="mt-2 rounded border border-primary/30 px-2 py-1 font-mono text-[11px] text-primary">{member.member_id} · COPY ID</button>
                   <p className="mt-2 text-[10px] text-muted-foreground">{active ? `ACTIVE ${active.plan} · expires ${new Date(active.expires_at).toLocaleString()}` : "NO ACTIVE PREMIUM"}</p>
                 </div>
-                <NeonButton disabled={grantM.isPending || member.status !== "ACTIVE"} onClick={() => grantM.mutate(member.member_id)} disabled={!grantFeatures.sensitivity&&!grantFeatures.file_support}>GRANT {grantPlan}</NeonButton>
+                <NeonButton disabled={grantM.isPending || member.status !== "ACTIVE" || (!grantFeatures.sensitivity && !grantFeatures.file_support)} onClick={() => grantM.mutate(member.member_id)}>GRANT {grantPlan}</NeonButton>
               </div>
             </div>;
           })}
