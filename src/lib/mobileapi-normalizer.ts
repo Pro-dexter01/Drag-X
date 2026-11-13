@@ -66,7 +66,7 @@ export function normalizeMobileApiPayload(payload: unknown, query: string): Devi
   const memory = r.memory && typeof r.memory === "object" ? r.memory as Record<string, unknown> : {};
   const display = r.display && typeof r.display === "object" ? r.display as Record<string, unknown> : {};
   let ram = num(first(r, ["physical_ram_gb", "ram_gb", "ram", "total_ram_gb", "installed_ram"]))
-    ?? num(first(memory, ["physical_ram_gb", "ram_gb", "total_ram_gb", "installed_ram", "total"]))
+    ?? num(first(memory, ["physical_ram_gb", "ram_gb", "total_ram_gb", "installed_ram"]))
     ?? hw.ram;
   if (ram !== null && ram > 64) ram = Math.round(ram / 1024);
   const resolution = first(r, ["current_resolution", "screen_resolution", "display_resolution", "resolution"])
