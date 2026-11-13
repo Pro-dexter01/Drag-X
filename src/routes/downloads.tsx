@@ -15,11 +15,12 @@ function DownloadsPage() {
     const { data: auth } = await supabase.auth.getUser();
     const user = auth.user;
     if (!user) return { user: null, allowed: false, files: [] as any[] };
-    const { data: entitlements, error: entitlementError } = await db.from("entitlements").select("features,status,expires_at").eq("user_id", user.id).eq("status", "ACTIVE").gt("expires_at", new Date().toISOString()).order("expires_at", { ascending: false });
+    const { data: entitlements, error: entitlementError } = await db.from("entitlements").select("features,status,expires_at,plan").eq("user_id", user.id).eq("status", "ACTIVE").gt("expires_at", new Date().toISOString()).order("expires_at", { ascending: false });
     if (entitlementError) throw entitlementError;
-    const allowed = (entitlements ?? []).some((e: any) => e.features?.file_support === true);
+    const activePlans = [...new Set((entitlements ?? []).filter((e: any) => e.features?.file_support === true).map((e: any) => String(e.plan ?? "").toUpperCase()).filter((plan: string) => ["DAILY", "WEEKLY", "MONTHLY"].includes(plan)))];
+    const allowed = activePlans.length > 0;
     if (!allowed) return { user, allowed: false, files: [] as any[] };
-    const { data: files, error: filesError } = await db.from("download_catalog").select("id,title,description,category,version,size_label,mediafire_url,download_count").eq("enabled", true).order("created_at", { ascending: false });
+    const { data: files, error: filesError } = await db.from("download_catalog").select("id,title,description,category,version,size_label,mediafire_url,download_count,allowed_plans").eq("enabled", true).overlaps("allowed_plans", activePlans).order("created_at", { ascending: false });
     if (filesError) throw filesError;
     return { user, allowed, files: files ?? [] };
   }, retry: false, staleTime: 20_000 });
