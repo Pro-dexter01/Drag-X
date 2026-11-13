@@ -105,7 +105,7 @@ function CalibrationForm(p:FormProps){
       ["LEG_LEVEL","Leg Level Drag","Begin lower; the finger travels farther to reach head level","↟"],
       ["DIAGONAL","Diagonal Drag","Move upward-right to follow a target crossing your aim","↗"],
       ["STRAIGHT","Straight Drag","A direct upward swipe with minimal sideways movement","↑"]
-     ] as const).map(([value,label,description,glyph])=><button key={value} type="button" aria-pressed={p.dragMethod===value} onClick={()=>p.setDragMethod(value)} className={`cal-v2-method-option ${p.dragMethod===value?"is-selected":""}`}><span className={`cal-v2-method-glyph ${value==="HALF_MOON"?"is-half-moon":""}`}>{value==="HALF_MOON"?<svg viewBox="0 0 40 40" aria-label="Crescent-shaped Half Moon Drag path" role="img" className="h-8 w-8 overflow-visible"><path d="M26.8 4.8C13.9 5.1 5.8 14.1 7.2 24.2C8.7 34.7 21.1 39.1 31.8 30.4C22.4 34.1 13.7 27.9 13.4 19.6C13.1 12.5 18.3 7.1 26.8 4.8Z" fill="currentColor" opacity=".22"/><path d="M27 5C14 5 6 14 7 24C8 31 14 35 21 34" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/><path d="M21 34L16.5 30.5M21 34L16 36" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>:glyph}</span><span className="cal-v2-method-text"><b>{label}</b><small>{description}</small></span><span className="cal-v2-method-check">{p.dragMethod===value?"✓":""}</span></button>)}
+     ] as const).map(([value,label,description,glyph])=><button key={value} type="button" aria-pressed={p.dragMethod===value} onClick={()=>p.setDragMethod(value)} className={`cal-v2-method-option ${p.dragMethod===value?"is-selected":""}`}><span className={`cal-v2-method-glyph ${value==="HALF_MOON"?"is-half-moon":""}`} aria-hidden="true">{glyph}</span><span className="cal-v2-method-text"><b>{label}</b><small>{description}</small></span><span className="cal-v2-method-check">{p.dragMethod===value?"✓":""}</span></button>)}
     </div>
     <DragMotionCapture method={p.dragMethod} onProfileChange={setDragProfile}/>
     <div className="cal-v2-method-footnote"><span>SELECTED METHOD</span><b>{p.dragMethod.replace(/_/g," ")}</b><small>The trace checks direction, curvature, travel, speed and repeatability. Only consistent samples make a small General/Red Dot correction.</small></div>
@@ -135,7 +135,6 @@ function DeviceSearchField({p}:{p:FormProps}){
   return()=>{window.clearTimeout(timer);if(request===requestId.current)requestId.current++;};
  },[p.device,confirmed,p.searchDevices]);
  const choose=(item:any)=>{
-  const name=formatDeviceIdentity({brand:item.brand,model:item.model,modelCode:item.modelCode,marketingName:item.marketingName},p.device);
   if(item.physicalRamGb!=null)p.setRam(String(item.physicalRamGb));else if(item.ramGb!=null)p.setRam(String(item.ramGb));
   if(item.refreshHz!=null)p.setRefresh(String(item.refreshHz));
   if(item.mainResolution)p.setNativeResolution(formatDisplayResolution(item.mainResolution,item.displaySizeInches));
