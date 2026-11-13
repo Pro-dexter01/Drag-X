@@ -19,13 +19,13 @@ type Form = {
   daily_price: string; weekly_price: string; monthly_price: string;
   sensitivity_enabled: boolean; file_support_enabled: boolean;
   file_support_daily_price: string; file_support_weekly_price: string; file_support_monthly_price: string;
-  payment_instructions: string; bank_details: string; payment_links: string;
+  payment_instructions: string; bank_details: string; payment_links: string; whatsapp_number: string; whatsapp_message_template: string;
 };
 const EMPTY: Form = {
   currency: "NGN", currency_symbol: "₦", daily_price: "500", weekly_price: "2000", monthly_price: "5000",
   sensitivity_enabled: true, file_support_enabled: true,
   file_support_daily_price: "0", file_support_weekly_price: "0", file_support_monthly_price: "0",
-  payment_instructions: "", bank_details: "", payment_links: "",
+  payment_instructions: "", bank_details: "", payment_links: "", whatsapp_number: "", whatsapp_message_template: "Hello DRAG X Admin 👋\\n\\nI would like to purchase DRAG X Premium.\\n\\nPlan: {plan} ({duration})\\nService(s): {services}\\nTotal: {price}\\nUsername: {username}\\n\\nPlease send me the payment details.\\n\\nThank you.",
 };
 
 function PaymentsPage() {
@@ -43,7 +43,7 @@ function PaymentsPage() {
       daily_price: String(d.daily_price ?? 500), weekly_price: String(d.weekly_price ?? 2000), monthly_price: String(d.monthly_price ?? 5000),
       sensitivity_enabled: d.sensitivity_enabled !== false, file_support_enabled: d.file_support_enabled !== false,
       file_support_daily_price: String(d.file_support_daily_price ?? 0), file_support_weekly_price: String(d.file_support_weekly_price ?? 0), file_support_monthly_price: String(d.file_support_monthly_price ?? 0),
-      payment_instructions: String(d.payment_instructions ?? ""), bank_details: String(d.bank_details ?? ""), payment_links: String(d.payment_links ?? ""),
+      payment_instructions: String(d.payment_instructions ?? ""), bank_details: String(d.bank_details ?? ""), payment_links: String(d.payment_links ?? ""), whatsapp_number: String(d.whatsapp_number ?? ""), whatsapp_message_template: String(d.whatsapp_message_template ?? EMPTY.whatsapp_message_template),
     });
   }, [q.data]);
 
@@ -104,9 +104,13 @@ function PaymentsPage() {
         </div>
       </Panel>
       <Panel>
-        <h2 className="display text-sm tracking-widest">CHECKOUT DESTINATION</h2>
-        <p className="mt-2 text-xs text-muted-foreground">WhatsApp links open a pre-filled payment request containing the chosen duration, selected services and total. Provider checkout URLs open directly.</p>
-        <div className="mt-4"><Field label="Checkout / WhatsApp links" hint="One URL for all plans, or label separate URLs DAILY=https://…, WEEKLY=https://…, MONTHLY=https://…."><textarea className={inputClass} rows={5} value={form.payment_links} onChange={set("payment_links")} placeholder="https://wa.me/234…"/></Field></div>
+        <h2 className="display text-sm tracking-widest">WHATSAPP CHECKOUT</h2>
+        <p className="mt-2 text-xs text-muted-foreground">Customers are sent to this WhatsApp number after selecting a plan. The message is filled with their selected plan, services and calculated total.</p>
+        <div className="mt-4 space-y-4">
+          <Field label="WhatsApp payment number" hint="Use international format, e.g. +2348012345678. Do not include a WhatsApp URL."><input className={inputClass} type="tel" value={form.whatsapp_number} onChange={set("whatsapp_number")} placeholder="+2348012345678"/></Field>
+          <Field label="Editable pre-written WhatsApp message" hint="Placeholders: {plan}, {duration}, {services}, {price}, {username}, {currency}."><textarea className={inputClass} rows={8} value={form.whatsapp_message_template} onChange={set("whatsapp_message_template")} placeholder="Hello Admin…"/></Field>
+          <Field label="Optional payment / checkout URL" hint="Optional fallback for a payment provider or checkout page. WhatsApp number takes priority when configured."><textarea className={inputClass} rows={3} value={form.payment_links} onChange={set("payment_links")} placeholder="https://…"/></Field>
+        </div>
       </Panel>
       <Panel>
         <h2 className="display text-sm tracking-widest">PAYMENT DETAILS</h2>
