@@ -122,6 +122,27 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  });
  const ffContext={refreshHz:effectiveRefresh,ramGb:effectiveRam,touchSamplingHz:(bp?.touch_sampling_hz??resolved.profile.touch_sampling_hz??null),drs:result.drs,axManagerPluginsInstalled:input.axManagerPluginsInstalled,dragProfile:input.dragProfile,dragMethod:input.dragMethod};
  result.sensitivity=applyFreeFireIntelligence(result.sensitivity,ffContext);
+ // Learn only from prior feedback on this exact device model; never infer from unrelated phones.
+ const {data:recentDeviceCalibrations}=await db.from("calibrations").select("id").eq("normalized_key",resolved.key).order("created_at",{ascending:false}).limit(40);
+ const feedbackIds=(recentDeviceCalibrations??[]).map((x:any)=>x.id).filter(Boolean);
+ let feedbackSamples=0;
+ if(feedbackIds.length){
+   const {data:deviceFeedback}=await db.from("feedback").select("aim_feel,headshot").in("calibration_id",feedbackIds).limit(100);
+   const votes=(deviceFeedback??[]).filter((x:any)=>x.aim_feel||x.headshot);
+   feedbackSamples=votes.length;
+   if(feedbackSamples>=3){
+     const aimVotes=votes.filter((x:any)=>x.aim_feel);
+     const headshotVotes=votes.filter((x:any)=>x.headshot);
+     const direction=aimVotes.length?votes.filter((x:any)=>x.aim_feel==="TOO LOW").length/aimVotes.length-votes.filter((x:any)=>x.aim_feel==="TOO HIGH").length/aimVotes.length:0;
+     const outcome=headshotVotes.length?votes.filter((x:any)=>x.headshot==="BETTER").length/headshotVotes.length-votes.filter((x:any)=>x.headshot==="WORSE").length/headshotVotes.length:0;
+     const delta=Math.round(Math.max(-4,Math.min(4,direction*4+outcome*1.5)));
+     if(delta!==0){
+       const clampValue=(n:number)=>Math.max(1,Math.min(200,n));
+       result.sensitivity={...result.sensitivity,general:clampValue(result.sensitivity.general+delta),red_dot:clampValue(result.sensitivity.red_dot+delta),scope_2x:clampValue(result.sensitivity.scope_2x+Math.round(delta*.4))};
+       result.reasons.push(`Historical feedback from ${feedbackSamples} calibrations on this exact device applied a bounded ${delta>0?"+":""}${delta}-point General/Red Dot refinement.`);
+     }else result.reasons.push(`Historical feedback checked: ${feedbackSamples} reports on this exact device; no consistent directional correction was justified.`);
+   }
+ }
  result.reasons.push(...freeFireIntelligenceReason(ffContext));
  if(bridge){
    result.reasons.push(`Live Android bridge data received: ${bridge.verifiedFieldCount} verified device/display fields.`);
