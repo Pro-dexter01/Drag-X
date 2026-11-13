@@ -122,42 +122,25 @@ function WalletPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
     const provider = getMiniPayProvider();
-    if (provider) {
-      setMiniPay(true);
-      const handleAccounts = (...args: unknown[]) => setConnected(Array.isArray(args[0]) && args[0].length > 0);
-      const handleChain = () => { setConnected(false); void connectMiniPay(); };
-      provider.on?.("accountsChanged", handleAccounts);
-      provider.on?.("chainChanged", handleChain);
-      if (!connectionAttempted.current) {
-        connectionAttempted.current = true;
-        void connectMiniPay();
-      }
-      return () => {
-        active = false;
-        provider.removeListener?.("accountsChanged", handleAccounts);
-        provider.removeListener?.("chainChanged", handleChain);
-      };
+    if (!provider) {
+      setMiniPay(false);
+      return;
     }
-    setMiniPay(false);
-    void (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!active) return;
-      if (!data.session) {
-        await navigate({ to: "/account", replace: true });
-        return;
-      }
-      try {
-        await refreshBalance();
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Could not load wallet.");
-      } finally {
-        if (active) setReady(true);
-      }
-    })();
-    return () => { active = false; };
-  }, [connectMiniPay, navigate, refreshBalance]);
+    setMiniPay(true);
+    const handleAccounts = (...args: unknown[]) => setConnected(Array.isArray(args[0]) && args[0].length > 0);
+    const handleChain = () => { setConnected(false); void connectMiniPay(); };
+    provider.on?.("accountsChanged", handleAccounts);
+    provider.on?.("chainChanged", handleChain);
+    if (!connectionAttempted.current) {
+      connectionAttempted.current = true;
+      void connectMiniPay();
+    }
+    return () => {
+      provider.removeListener?.("accountsChanged", handleAccounts);
+      provider.removeListener?.("chainChanged", handleChain);
+    };
+  }, [connectMiniPay]);
 
   useEffect(() => {
     let active = true;
