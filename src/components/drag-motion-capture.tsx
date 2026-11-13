@@ -13,11 +13,11 @@ function analyze(points:Point[]):Stroke{
  const first=points[0],last=points[points.length-1],duration=Math.max(1,last.t-first.t),straight=Math.hypot(last.x-first.x,last.y-first.y);
  return{points,distance,duration,speed:distance/duration*1000,verticality:distance?Math.abs(last.y-first.y)/distance:0,horizontal:distance?(last.x-first.x)/distance:0,upward:last.y<first.y,efficiency:distance?straight/distance:0,turns,acceleration:velocities.length>1?acceleration/(velocities.length-1):0};
 }
-const target=(method:Method)=>method==="HALF_MOON"?{verticality:.53,horizontal:.61,efficiency:.81,turns:0}:method==="MOON"?{verticality:.48,horizontal:.78,efficiency:.91,turns:0}:method==="DIAGONAL"?{verticality:.62,horizontal:.79,efficiency:1,turns:0}:{verticality:1,horizontal:0,efficiency:1,turns:0};
+const target=(method:Method)=>method==="HALF_MOON"?{verticality:.68,horizontal:.48,efficiency:.78,turns:0}:method==="MOON"?{verticality:.48,horizontal:.78,efficiency:.91,turns:0}:method==="DIAGONAL"?{verticality:.62,horizontal:.79,efficiency:1,turns:0}:{verticality:1,horizontal:0,efficiency:1,turns:0};
 export function DragMotionCapture({method,onProfileChange}:{method:Method;onProfileChange:(profile:TouchProfile|null)=>void}){
  const surface=useRef<HTMLDivElement>(null);const active=useRef<Point[]>([]);const[strokes,setStrokes]=useState<Stroke[]>([]);const[drawing,setDrawing]=useState(false);
  const goal=target(method);const best=useMemo(()=>strokes.length?strokes[strokes.length-1]:null,[strokes]);
- const guide=method==="HALF_MOON"?"M76 145 C190 160 260 85 210 28":method==="MOON"?"M75 145 C115 45 205 22 250 38":method==="CHEST_LEVEL"?"M160 112 C158 91 162 70 160 48":method==="LEG_LEVEL"?"M160 154 C158 120 162 80 160 30":method==="DIAGONAL"?"M90 145 L230 35":"M160 150 L160 28";
+ const guide=method==="HALF_MOON"?"M78 146 C70 104 91 54 139 31 C177 12 220 25 241 54":method==="MOON"?"M75 145 C115 45 205 22 250 38":method==="CHEST_LEVEL"?"M160 112 C158 91 162 70 160 48":method==="LEG_LEVEL"?"M160 154 C158 120 162 80 160 30":method==="DIAGONAL"?"M90 145 L230 35":"M160 150 L160 28";
  function emit(next:Stroke[]){setStrokes(next);if(!next.length){onProfileChange(null);return;}
   const mean=(key:keyof Stroke)=>next.reduce((n,s)=>n+Number(s[key]??0),0)/next.length;
   const dist=mean("distance"),duration=mean("duration"),speed=mean("speed"),verticality=mean("verticality"),horizontal=mean("horizontal"),efficiency=mean("efficiency"),turns=mean("turns"),accel=mean("acceleration");
