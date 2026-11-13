@@ -24,31 +24,22 @@ function getPlanPaymentLink(value: string, planId: "DAILY" | "WEEKLY" | "MONTHLY
   return urls[planId === "MONTHLY" ? 1 : 0] ?? urls[0] ?? "";
 }
 
-function buildPlanCheckoutUrl(value: string, planId: "DAILY" | "WEEKLY" | "MONTHLY", planLabel: string, duration: string, price: string, services: string[]) {
-  const checkoutUrl = getPlanPaymentLink(value, planId);
+function buildPlanCheckoutUrl(whatsappNumber: string, messageTemplate: string, fallbackLinks: string, planId: "DAILY" | "WEEKLY" | "MONTHLY", planLabel: string, duration: string, price: string, services: string[], username: string, currency: string) {
+  const template = messageTemplate.trim() || "Hello DRAG X Admin 👋\\n\\nI would like to purchase DRAG X Premium.\\n\\nPlan: {plan} ({duration})\\nService(s): {services}\\nTotal: {price}\\nUsername: {username}\\n\\nPlease send me the payment details.\\n\\nThank you.";
+  const values: Record<string, string> = { plan: planLabel, duration, services: services.join(", "), price, username, currency };
+  const message = template.replace(/\\{(plan|duration|services|price|username|currency)\\}/gi, (_match, key: string) => values[key.toLowerCase()] ?? "");
+  const digits = whatsappNumber.replace(/\\D/g, "");
+  if (digits) return "https://wa.me/" + digits + "?text=" + encodeURIComponent(message);
+  const checkoutUrl = getPlanPaymentLink(fallbackLinks, planId);
   if (!checkoutUrl) return "";
   try {
     const url = new URL(checkoutUrl);
     const host = url.hostname.toLowerCase();
     const isWhatsApp = host === "wa.me" || host.endsWith(".wa.me") || host === "whatsapp.com" || host.endsWith(".whatsapp.com");
     if (!isWhatsApp) return checkoutUrl;
-    const message = [
-      "Hello Admin 👋",
-      "",
-      "I'd like to purchase DRAG X Premium.",
-      "",
-      "Plan: " + planLabel + " (" + duration.toLowerCase() + ")",
-      "Price: " + price,
-      "",
-      "Please send me the payment details.",
-      "",
-      "Thank you."
-    ].join("\n");
     url.searchParams.set("text", message);
     return url.toString();
-  } catch {
-    return checkoutUrl;
-  }
+  } catch { return checkoutUrl; }
 }
 function PremiumPage() {
   const { data, isLoading } = useQuery(publicConfigQuery);
@@ -111,7 +102,7 @@ function PremiumPage() {
               <button type="button" onClick={()=>{const all=!(includeSensitivity&&includeFiles);setIncludeSensitivity(all&&Boolean(data?.pricing.sensitivity_enabled));setIncludeFiles(all&&Boolean(data?.pricing.file_support_enabled&&data?.pricing[PLANS.find(p=>p.id===selectedPlan)!.fileField]));}} className="mt-4 text-[10px] font-black tracking-[.18em] text-primary hover:text-white">SELECT ALL / CLEAR ALL</button>
               <div className="my-6 h-px bg-white/10"/>
               <div className="space-y-2 text-sm"><div className="flex justify-between text-white/50"><span>Sensitivity</span><span>{data&&sensitivitySelected?formatPrice(data.pricing,activePlan.field):"—"}</span></div><div className="flex justify-between text-white/50"><span>File Support</span><span>{data&&filesSelected?formatPrice(data.pricing,activePlan.fileField):"—"}</span></div><div className="flex justify-between border-t border-white/10 pt-4 text-base font-black"><span>TOTAL</span><span className="text-primary">{data?data.pricing.currency_symbol+totalPrice.toLocaleString():"…"}</span></div></div>
-              <button onClick={async()=>{if(!data){toast.error("Pricing is still loading. Please try again.");return;}if(!sensitivitySelected&&!filesSelected){toast.error("Select at least one available service.");return;}const plan=activePlan;const total=(sensitivitySelected?Number(data.pricing[plan.field]):0)+(filesSelected?Number(data.pricing[plan.fileField]):0);const services=[...(sensitivitySelected?["Sensitivity "+formatPrice(data.pricing,plan.field)]:[]),...(filesSelected?["File Support "+formatPrice(data.pricing,plan.fileField)]:[])];const checkoutUrl=buildPlanCheckoutUrl(data.pricing.payment_links,plan.id,plan.label,plan.duration,data.pricing.currency_symbol+total.toLocaleString(),services);if(!checkoutUrl){toast.error("Add a checkout or WhatsApp contact URL in Admin → Payments → Checkout Destination.");return;}const popup=window.open("about:blank","_blank");if(!popup){toast.error("Allow pop-ups to continue to payment.");return;}try{const {data:auth}=await supabase.auth.getUser();if(!auth.user){popup.close();toast.error("Sign in to your DRAG X account before making a purchase.");return;}const {error}=await supabase.from("purchases").insert({user_id:auth.user.id,plan:plan.id,amount:total,currency:data.pricing.currency,features:{sensitivity:sensitivitySelected,file_support:filesSelected},status:"PENDING"} as any);if(error)throw error;popup.location.href=checkoutUrl;toast.success("Payment request saved. Complete payment and wait for admin verification.");}catch(e){popup.close();toast.error(e instanceof Error?e.message:"Could not create your payment request. Please try again.");}}} className="flux-plan-cta flux-plan-cta-hot mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"><ExternalLink className="h-4 w-4"/> CONTINUE TO PAYMENT <ArrowRight className="h-4 w-4"/></button>
+              <button onClick={async()=>{if(!data){toast.error("Pricing is still loading. Please try again.");return;}if(!sensitivitySelected&&!filesSelected){toast.error("Select at least one available service.");return;}const plan=activePlan;const total=(sensitivitySelected?Number(data.pricing[plan.field]):0)+(filesSelected?Number(data.pricing[plan.fileField]):0);const services=[...(sensitivitySelected?["Sensitivity"]:[]),...(filesSelected?["File Support"]:[])];const checkoutUrl=buildPlanCheckoutUrl(data.pricing.whatsapp_number,data.pricing.whatsapp_message_template,data.pricing.payment_links,plan.id,plan.label,plan.duration,data.pricing.currency_symbol+total.toLocaleString(),services,username||"Not provided",data.pricing.currency);if(!checkoutUrl){toast.error("Add a WhatsApp payment number or optional checkout URL in Admin → Payments.");return;}const popup=window.open("about:blank","_blank");if(!popup){toast.error("Allow pop-ups to continue to payment.");return;}try{const {data:auth}=await supabase.auth.getUser();if(!auth.user){popup.close();toast.error("Sign in to your DRAG X account before making a purchase.");return;}const {error}=await supabase.from("purchases").insert({user_id:auth.user.id,plan:plan.id,amount:total,currency:data.pricing.currency,features:{sensitivity:sensitivitySelected,file_support:filesSelected},status:"PENDING"} as any);if(error)throw error;popup.location.href=checkoutUrl;toast.success("Payment request saved. Complete payment and wait for admin verification.");}catch(e){popup.close();toast.error(e instanceof Error?e.message:"Could not create your payment request. Please try again.");}}} className="flux-plan-cta flux-plan-cta-hot mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"><ExternalLink className="h-4 w-4"/> CONTINUE TO PAYMENT <ArrowRight className="h-4 w-4"/></button>
               <p className="mt-3 text-center text-[10px] leading-5 text-white/30">Your selected services and total will be included in the payment message. Access is activated after payment verification.</p>
             </div>
           </div>
