@@ -164,7 +164,7 @@ async function main(req: Request): Promise<Response> {
 
       const token = tokens[deposit.asset as "USDC" | "USDT"];
       if (token.address !== String(deposit.token_address).toLowerCase()) throw new Error("Deposit token configuration mismatch.");
-      const expectedAmountText = String(deposit.expected_amount).replace(/(\\.\\d*?)0+$/, "$1").replace(/\\.$/, "");
+      const expectedAmountText = String(deposit.expected_amount).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
       const expectedUnits = toUnits(expectedAmountText, token.decimals);
       const receiverTopic = "0x" + deposit.receiver_address.slice(2).toLowerCase().padStart(64, "0");
       const matches = (receipt.logs ?? []).filter((log: any) =>
