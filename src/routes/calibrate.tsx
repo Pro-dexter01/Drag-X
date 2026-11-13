@@ -35,7 +35,6 @@ type FormProps={dragMethod:DragMethod;setDragMethod:(v:DragMethod)=>void;bridgeS
 
 function CalibratePage(){
  const check=useServerFn(checkAccessKey),trialStatus=useServerFn(getFreeTrialStatus),calibrate=useServerFn(runCalibrationV3),feedback=useServerFn(submitCalibrationFeedback),recommended=useServerFn(publicRecommendedSettings),download=useServerFn(downloadExternalSettings),searchDevicesFn=useServerFn(searchDeviceProfiles);
- const { data: trialSocialLinks = [] } = useQuery(socialLinksQuery);
  const { data: publicConfig } = useQuery(publicConfigQuery);
  const [showTrialNotice,setShowTrialNotice]=useState(false);
  const searchDevices=useCallback(async(query:string)=>{try{const r=await searchDevicesFn({data:{query}});return r.devices??[];}catch{return []; }},[searchDevicesFn]);
