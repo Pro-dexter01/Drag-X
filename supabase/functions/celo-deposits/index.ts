@@ -113,7 +113,12 @@ async function main(req: Request): Promise<Response> {
       const amount = String(body?.amount ?? "");
       if (asset !== "USDC" && asset !== "USDT") return response({ error: "Choose a supported stablecoin." }, 400);
       const token = tokens[asset];
-      const units = toUnits(amount, token.decimals);
+      let units: bigint;
+      try {
+        units = toUnits(amount, token.decimals);
+      } catch (error) {
+        return response({ error: error instanceof Error ? error.message : "Invalid deposit amount." }, 400);
+      }
       const normalizedAmount = formatUnits(units, token.decimals);
       const { data, error } = await admin.from("wallet_deposits").insert({
         user_id: userId,
@@ -155,7 +160,7 @@ async function main(req: Request): Promise<Response> {
       if (actualChainId !== CELO_SEPOLIA_CHAIN_ID) throw new Error("Configured RPC is not connected to Celo Sepolia.");
       const receipt = await rpc<any>(rpcUrl, "eth_getTransactionReceipt", [txHash]);
       if (!receipt) return response({ error: "Transaction not found yet. Wait for it to be included, then try again." }, 202);
-      if (receipt.status !== "0x1") return response({ error: "The blockchain transaction failed." }, 400);
+      if (BigInt(receipt.status) !== 1n) return response({ error: "The blockchain transaction failed." }, 400);
 
       const latestBlock = BigInt(await rpc<string>(rpcUrl, "eth_blockNumber", []));
       const receiptBlock = BigInt(receipt.blockNumber);
