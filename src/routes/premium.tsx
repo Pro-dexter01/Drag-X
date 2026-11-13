@@ -25,10 +25,10 @@ function getPlanPaymentLink(value: string, planId: "DAILY" | "WEEKLY" | "MONTHLY
 }
 
 function buildPlanCheckoutUrl(whatsappNumber: string, messageTemplate: string, fallbackLinks: string, planId: "DAILY" | "WEEKLY" | "MONTHLY", planLabel: string, duration: string, price: string, services: string[], username: string, currency: string) {
-  const template = messageTemplate.trim() || "Hello DRAG X Admin 👋\\n\\nI would like to purchase DRAG X Premium.\\n\\nPlan: {plan} ({duration})\\nService(s): {services}\\nTotal: {price}\\nUsername: {username}\\n\\nPlease send me the payment details.\\n\\nThank you.";
+  const template = messageTemplate.trim() || "Hello DRAG X Admin 👋\n\nI would like to purchase DRAG X Premium.\n\nPlan: {plan} ({duration})\nService(s): {services}\nTotal: {price}\nUsername: {username}\n\nPlease send me the payment details.\n\nThank you.";
   const values: Record<string, string> = { plan: planLabel, duration, services: services.join(", "), price, username, currency };
-  const message = template.replace(/\\{(plan|duration|services|price|username|currency)\\}/gi, (_match, key: string) => values[key.toLowerCase()] ?? "");
-  const digits = whatsappNumber.replace(/\\D/g, "");
+  const message = template.replace(/\{(plan|duration|services|price|username|currency)\}/gi, (_match, key: string) => values[key.toLowerCase()] ?? "");
+  const digits = whatsappNumber.replace(/\D/g, "");
   if (digits) return "https://wa.me/" + digits + "?text=" + encodeURIComponent(message);
   const checkoutUrl = getPlanPaymentLink(fallbackLinks, planId);
   if (!checkoutUrl) return "";
