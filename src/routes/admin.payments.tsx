@@ -25,7 +25,7 @@ const EMPTY: Form = {
   currency: "NGN", currency_symbol: "₦", daily_price: "500", weekly_price: "2000", monthly_price: "5000",
   sensitivity_enabled: true, file_support_enabled: true,
   file_support_daily_price: "0", file_support_weekly_price: "0", file_support_monthly_price: "0",
-  payment_instructions: "", bank_details: "", payment_links: "", whatsapp_number: "", whatsapp_message_template: "Hello DRAG X Admin 👋\\n\\nI would like to purchase DRAG X Premium.\\n\\nPlan: {plan} ({duration})\\nService(s): {services}\\nTotal: {price}\\nUsername: {username}\\n\\nPlease send me the payment details.\\n\\nThank you.",
+  payment_instructions: "", bank_details: "", payment_links: "", whatsapp_number: "", whatsapp_message_template: "Hello DRAG X Admin 👋\n\nI would like to purchase DRAG X Premium.\n\nPlan: {plan} ({duration})\nService(s): {services}\nTotal: {price}\nUsername: {username}\n\nPlease send me the payment details.\n\nThank you.",
 };
 
 function PaymentsPage() {
