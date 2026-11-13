@@ -143,7 +143,7 @@ function WalletPage() {
         <section className="mt-6 grid gap-3 sm:grid-cols-2">
           {(["USDC", "USDT"] as const).map((code) => (
             <div key={code} className="rounded-2xl border border-white/10 bg-white/[.025] p-5">
-              <p className="text-[9px] font-black tracking-[.22em] text-white/40">{code} BALANCE</p>
+              <p className="text-[9px] font-black tracking-[.22em] text-white/40">{code} TEST BALANCE</p>
               <p className="mt-2 text-2xl font-semibold tabular-nums">{formatBalance(code)} <span className="text-xs text-white/35">{code}</span></p>
             </div>
           ))}
@@ -152,13 +152,13 @@ function WalletPage() {
         <section className="mt-8 rounded-3xl border border-white/10 bg-white/[.025] p-5 sm:p-7">
           <p className="text-[9px] font-black tracking-[.25em] text-primary">01 / CREATE DEPOSIT</p>
           <h2 className="display mt-2 text-2xl">ADD FUNDS.</h2>
-          <p className="mt-2 text-xs leading-5 text-white/45">Choose a test stablecoin and amount. DRAG X will create a one-time deposit request with your receiving address.</p>
+          <p className="mt-2 text-xs leading-5 text-white/45">Choose a test token and amount. DRAG X will create a one-time deposit request with your receiving address.</p>
           <form onSubmit={createDeposit} className="mt-6 space-y-4">
             <div>
               <label className="mb-2 block text-[10px] font-bold tracking-[.16em] text-white/55">ASSET</label>
               <div className="grid grid-cols-2 gap-2">
                 {(["USDC", "USDT"] as const).map((code) => (
-                  <button key={code} type="button" onClick={() => setAsset(code)} className={`rounded-xl border px-4 py-3 text-xs font-black tracking-wider transition ${asset === code ? "border-primary bg-primary/10 text-primary" : "border-white/10 bg-black/30 text-white/50"}`}>{code}</button>
+                  <button key={code} type="button" onClick={() => setAsset(code)} className={`rounded-xl border px-4 py-3 text-xs font-black tracking-wider transition ${asset === code ? "border-primary bg-primary/10 text-primary" : "border-white/10 bg-black/30 text-white/50"}`} >{code} TEST</button>
                 ))}
               </div>
             </div>
@@ -180,8 +180,8 @@ function WalletPage() {
             <div className="mt-5 space-y-4 text-xs">
               <div className="flex items-center justify-between gap-3"><span className="text-white/45">Network</span><strong>{deposit.network}</strong></div>
               <div className="flex items-center justify-between gap-3"><span className="text-white/45">Chain ID</span><strong>{deposit.chainId}</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-white/45">Asset</span><strong>{deposit.deposit.asset}</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-white/45">Exact amount</span><strong className="text-primary">{deposit.deposit.expected_amount} {deposit.deposit.asset}</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-white/45">Asset</span><strong>{deposit.deposit.asset} TEST</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-white/45">Exact amount</span><strong className="text-primary">{deposit.deposit.expected_amount} {deposit.deposit.asset} TEST</strong></div>
               <div>
                 <p className="mb-2 text-white/45">Receiving address</p>
                 <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-black/50 p-3">
