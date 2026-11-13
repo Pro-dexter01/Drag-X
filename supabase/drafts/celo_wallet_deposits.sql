@@ -1,9 +1,5 @@
 -- Draft only: apply to the dedicated DRAG X TEST Supabase project after review.
 -- Do not apply to the currently connected production project.
-create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to service_role;
-
 create table if not exists public.wallet_balances (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
