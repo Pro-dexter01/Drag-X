@@ -45,7 +45,7 @@ export const publicConfigQuery = queryOptions({
         bank_details: pay?.bank_details ?? "",
         payment_links: pay?.payment_links ?? "",
         whatsapp_number: pay?.whatsapp_number ?? "",
-        whatsapp_message_template: pay?.whatsapp_message_template ?? "Hello DRAG X Admin 👋\\n\\nI would like to purchase DRAG X Premium.\\n\\nPlan: {plan} ({duration})\\nService(s): {services}\\nTotal: {price}\\nUsername: {username}\\n\\nPlease send me the payment details.\\n\\nThank you.",
+        whatsapp_message_template: pay?.whatsapp_message_template ?? "Hello DRAG X Admin 👋\n\nI would like to purchase DRAG X Premium.\n\nPlan: {plan} ({duration})\nService(s): {services}\nTotal: {price}\nUsername: {username}\n\nPlease send me the payment details.\n\nThank you.",
       },
       app: {
         site_name: app?.site_name ?? "DRAG X",
