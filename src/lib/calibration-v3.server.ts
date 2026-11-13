@@ -99,7 +99,7 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  }
  const gfxProfile=deriveGfxKnowledge(bp??resolved.profile,isAndroid?(bridge?.rawSignals.density_dpi??input.dpi):null,bridge?.rawSignals.thermal_status??null,bridge?.rawSignals.thermal_headroom??null);
  const result=calibrate({
-   deviceLabel:deviceDisplayLabel(bp??resolved.profile,input.device),
+   deviceLabel:input.device.trim(),
    profileData:bp?{...resolved.profile,...bp,native_resolution:bp.native_resolution??resolved.profile.native_resolution??resolved.profile.resolution}:resolved.profile,
    platform:input.platform,
    ramGb:effectiveRam,
