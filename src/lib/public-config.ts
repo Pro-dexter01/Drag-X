@@ -16,6 +16,8 @@ export type PublicPricing = {
   payment_instructions: string;
   bank_details: string;
   payment_links: string;
+  whatsapp_number: string;
+  whatsapp_message_template: string;
 };
 
 export type PublicApp = { site_name: string; tagline: string; maintenance_mode: boolean; bypass_premium_enabled: boolean; free_trial_enabled: boolean; free_trial_limit: number };
@@ -24,7 +26,7 @@ export const publicConfigQuery = queryOptions({
   queryKey: ["public-config"],
   queryFn: async (): Promise<{ pricing: PublicPricing; app: PublicApp }> => {
     const [{ data: pay }, { data: app }] = await Promise.all([
-      (supabase.from("payment_settings") as any).select("currency, currency_symbol, daily_price, weekly_price, monthly_price, sensitivity_enabled, file_support_enabled, file_support_daily_price, file_support_weekly_price, file_support_monthly_price, payment_instructions, bank_details, payment_links").eq("id", true).single(),
+      (supabase.from("payment_settings") as any).select("currency, currency_symbol, daily_price, weekly_price, monthly_price, sensitivity_enabled, file_support_enabled, file_support_daily_price, file_support_weekly_price, file_support_monthly_price, payment_instructions, bank_details, payment_links, whatsapp_number, whatsapp_message_template").eq("id", true).single(),
       (supabase.from("app_settings") as any).select("site_name, tagline, maintenance_mode, bypass_premium_enabled, free_trial_enabled, free_trial_limit").eq("id", true).single(),
     ]);
     return {
@@ -42,6 +44,8 @@ export const publicConfigQuery = queryOptions({
         payment_instructions: pay?.payment_instructions ?? "",
         bank_details: pay?.bank_details ?? "",
         payment_links: pay?.payment_links ?? "",
+        whatsapp_number: pay?.whatsapp_number ?? "",
+        whatsapp_message_template: pay?.whatsapp_message_template ?? "Hello DRAG X Admin 👋\\n\\nI would like to purchase DRAG X Premium.\\n\\nPlan: {plan} ({duration})\\nService(s): {services}\\nTotal: {price}\\nUsername: {username}\\n\\nPlease send me the payment details.\\n\\nThank you.",
       },
       app: {
         site_name: app?.site_name ?? "DRAG X",
