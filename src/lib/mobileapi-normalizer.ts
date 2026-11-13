@@ -63,13 +63,22 @@ export function normalizeMobileApiPayload(payload: unknown, query: string): Devi
   const manufacturer = first(r, ["manufacturer_name", "brand_name", "manufacturer"]);
   const nested = r.brand && typeof r.brand === "object" ? first(r.brand as Record<string, unknown>, ["name"]) : null;
   const hw = hardwareParts(first(r, ["hardware"]));
-  let ram = num(first(r, ["ram", "ram_gb", "memory"])) ?? hw.ram;
+  const memory = r.memory && typeof r.memory === "object" ? r.memory as Record<string, unknown> : {};
+  const display = r.display && typeof r.display === "object" ? r.display as Record<string, unknown> : {};
+  let ram = num(first(r, ["physical_ram_gb", "ram_gb", "ram", "total_ram_gb", "installed_ram"]))
+    ?? num(first(memory, ["physical_ram_gb", "ram_gb", "total_ram_gb", "installed_ram", "total"]))
+    ?? hw.ram;
   if (ram !== null && ram > 64) ram = Math.round(ram / 1024);
-  const resolution = first(r, ["current_resolution", "screen_resolution", "display_resolution", "resolution"]);
-  const nativeResolution = first(r, ["native_resolution", "native_screen_resolution", "factory_resolution", "baseline_resolution"]);
-  const displaySizeInches = num(first(r, ["screen_size", "screen_size_inches", "display_size", "display_size_inches", "diagonal_inches", "screen_diagonal"]));
-  const refresh = num(first(r, ["refresh_rate", "refresh_hz", "screen_refresh_rate"]));
-  const touch = num(first(r, ["touch_sampling_rate", "touch_sampling_hz", "sampling_rate"]));
+  const resolution = first(r, ["current_resolution", "screen_resolution", "display_resolution", "resolution"])
+    ?? first(display, ["current_resolution", "screen_resolution", "display_resolution", "resolution", "width_height"]);
+  const nativeResolution = first(r, ["native_resolution", "native_screen_resolution", "factory_resolution", "baseline_resolution"])
+    ?? first(display, ["native_resolution", "native_screen_resolution", "factory_resolution", "baseline_resolution"]);
+  const displaySizeInches = num(first(r, ["screen_size", "screen_size_inches", "display_size", "display_size_inches", "diagonal_inches", "screen_diagonal"]))
+    ?? num(first(display, ["screen_size_inches", "display_size_inches", "diagonal_inches", "screen_diagonal"]));
+  const refresh = num(first(r, ["refresh_rate", "refresh_hz", "screen_refresh_rate"]))
+    ?? num(first(display, ["refresh_rate", "refresh_hz", "screen_refresh_rate"]));
+  const touch = num(first(r, ["touch_sampling_rate", "touch_sampling_hz", "sampling_rate"]))
+    ?? num(first(display, ["touch_sampling_rate", "touch_sampling_hz", "sampling_rate"]));
   const year = num(first(r, ["release_year", "year", "release_date", "announced"]));
   return {
     brand: manufacturer ?? nested ?? brand,
