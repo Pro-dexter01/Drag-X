@@ -16,8 +16,7 @@ export const Route = createFileRoute("/premium")({
 const FEATURES = ["Device-aware calibration", "Hardware-specific sensitivity", "Personalized recommendations", "Advanced calibration feedback", "Automatic premium expiry"];
 
 function getPlanPaymentLink(value: string, planId: "DAILY" | "WEEKLY" | "MONTHLY") {
-  const lines = value.split("
-").map((line) => line.trim()).filter(Boolean);
+  const lines = value.split("\n").map((line) => line.trim()).filter(Boolean);
   const keyed = lines.find((line) => line.toUpperCase().startsWith(planId + "=") || line.toUpperCase().startsWith(planId + ":"));
   if (keyed) return keyed.slice(keyed.search(/[:=]/) + 1).trim();
   const urls = lines.filter((line) => line.startsWith("https://") || line.startsWith("http://"));
@@ -44,8 +43,7 @@ function buildPlanCheckoutUrl(value: string, planId: "DAILY" | "WEEKLY" | "MONTH
       "Please send me the payment details.",
       "",
       "Thank you."
-    ].join("
-");
+    ].join("\n");
     url.searchParams.set("text", message);
     return url.toString();
   } catch {
