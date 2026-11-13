@@ -60,7 +60,7 @@ alter table public.wallet_transactions enable row level security;
 revoke all on public.wallet_balances, public.wallet_deposits, public.wallet_transactions from anon, authenticated;
 grant all on public.wallet_balances, public.wallet_deposits, public.wallet_transactions to service_role;
 
-create or replace function private.credit_verified_celo_deposit(
+create or replace function public.credit_verified_celo_deposit(
   p_deposit_id uuid,
   p_tx_hash text,
   p_confirmations integer
@@ -140,5 +140,5 @@ begin
 end;
 $$;
 
-revoke all on function private.credit_verified_celo_deposit(uuid, text, integer) from public, anon, authenticated;
-grant execute on function private.credit_verified_celo_deposit(uuid, text, integer) to service_role;
+revoke all on function public.credit_verified_celo_deposit(uuid, text, integer) from public, anon, authenticated;
+grant execute on function public.credit_verified_celo_deposit(uuid, text, integer) to service_role;
