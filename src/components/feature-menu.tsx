@@ -4,7 +4,7 @@ import { useState } from "react";
 
 const items = [
   { to: "/calibrate", label: "Calibration", icon: Gauge },
-  { to: "/x", label: "Drag Test", icon: Target },
+  { to: "/calibrate", label: "Drag Test", icon: Target },
   { to: "/training", label: "Training", icon: MoveUpRight },
 ] as const;
 
