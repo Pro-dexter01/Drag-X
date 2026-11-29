@@ -20,28 +20,31 @@ export const createMobileApiSession = createServerFn({ method: "POST" })
     let owner: Record<string, string>;
 
     if (data.key && data.sessionToken) {
-      const { data: access } = await db.from("access_keys")
+      const { data: access, error: accessError } = await db.from("access_keys")
         .select("id,status,max_uses,uses,expires_at")
         .eq("code", data.key)
         .maybeSingle();
+      if (accessError) throw new Error("Could not verify calibration access. Please try again.");
 
       if (!access || access.status !== "ACTIVE" || Number(access.uses) > Number(access.max_uses) ||
           (access.expires_at && new Date(access.expires_at).getTime() <= Date.now())) {
         throw new Error("Calibration access is no longer valid.");
       }
 
-      const { data: session } = await db.from("access_key_sessions")
+      const { data: session, error: sessionError } = await db.from("access_key_sessions")
         .select("id")
         .eq("access_key_id", access.id)
         .eq("session_token", data.sessionToken)
         .maybeSingle();
+      if (sessionError) throw new Error("Could not verify the calibration session. Please try again.");
 
       if (!session) throw new Error("Calibration session is invalid.");
       owner = { access_key_id: access.id, session_token_hash: await hashBridgeToken(data.sessionToken) };
     } else {
-      if (!context.userId) throw new Error("Sign in or enter an access key to connect your device.");
-      await rateLimit("device-bridge", context.userId, 20, 600);
-      owner = { owner_user_id: context.userId };
+      const userId = context?.userId;
+      if (!userId) throw new Error("Sign in or enter an access key to connect your device.");
+      await rateLimit("device-bridge", userId, 20, 600);
+      owner = { owner_user_id: userId };
     }
 
     const token = createBridgeToken();
@@ -65,14 +68,20 @@ export const getMobileApiSession = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const db = await getAdminClient();
-    const { data: row } = await db.from("device_bridge_sessions")
+    const tokenHash = await hashBridgeToken(data.token);
+    const { data: row, error: lookupError } = await db.from("device_bridge_sessions")
       .select("status,normalized_profile,expires_at,error")
-      .eq("bridge_token_hash", await hashBridgeToken(data.token))
+      .eq("bridge_token_hash", tokenHash)
       .maybeSingle();
 
+    if (lookupError) throw new Error("Could not read the device connection. Please try again.");
     if (!row) throw new Error("Bridge session not found.");
     if (row.status === "PENDING" && new Date(row.expires_at).getTime() <= Date.now()) {
-      await db.from("device_bridge_sessions").update({ status: "EXPIRED" }).eq("bridge_token_hash", await hashBridgeToken(data.token));
+      const { error: expireError } = await db.from("device_bridge_sessions")
+        .update({ status: "EXPIRED" })
+        .eq("bridge_token_hash", tokenHash)
+        .eq("status", "PENDING");
+      if (expireError) throw new Error("Could not update the device connection. Please try again.");
       return { status: "EXPIRED" as const };
     }
 
