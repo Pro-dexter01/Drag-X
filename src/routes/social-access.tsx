@@ -94,7 +94,7 @@ function SocialAccessPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo /><LanguageMenu /></header>
+      <AppHeader />
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-5">
         <section className="mx-auto max-w-3xl text-center">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.06] shadow-[0_0_55px_rgba(255,115,0,.13)]"><KeyRound className="h-7 w-7 text-primary" /></div>
