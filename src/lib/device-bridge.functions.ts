@@ -1,45 +1,58 @@
 import { createServerFn } from "@tanstack/react-start";
 import { accessKeyCodeSchema, accessSessionTokenSchema } from "./schemas";
 import { createBridgeToken, hashBridgeToken } from "./device-bridge";
-import { getAdminClient } from "./dragx.server";
+import { getAdminClient, rateLimit } from "./dragx.server";
+import { optionalSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const createMobileApiSession = createServerFn({ method: "POST" })
+  .middleware([optionalSupabaseAuth])
   .inputValidator((input: unknown) => {
     const value = input as { key?: unknown; sessionToken?: unknown };
+    // Signed-in members have no access key.
+    if (!value.key) return { key: null, sessionToken: null };
     return {
       key: accessKeyCodeSchema.parse(value.key),
       sessionToken: accessSessionTokenSchema.parse(value.sessionToken),
     };
   })
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const db = await getAdminClient();
-    const { data: access } = await db.from("access_keys")
-      .select("id,status,max_uses,uses,expires_at")
-      .eq("code", data.key)
-      .maybeSingle();
+    let owner: Record<string, string>;
 
-    if (!access || access.status !== "ACTIVE" || Number(access.uses) > Number(access.max_uses) ||
-        (access.expires_at && new Date(access.expires_at).getTime() <= Date.now())) {
-      throw new Error("Calibration access is no longer valid.");
+    if (data.key && data.sessionToken) {
+      const { data: access } = await db.from("access_keys")
+        .select("id,status,max_uses,uses,expires_at")
+        .eq("code", data.key)
+        .maybeSingle();
+
+      if (!access || access.status !== "ACTIVE" || Number(access.uses) > Number(access.max_uses) ||
+          (access.expires_at && new Date(access.expires_at).getTime() <= Date.now())) {
+        throw new Error("Calibration access is no longer valid.");
+      }
+
+      const { data: session } = await db.from("access_key_sessions")
+        .select("id")
+        .eq("access_key_id", access.id)
+        .eq("session_token", data.sessionToken)
+        .maybeSingle();
+
+      if (!session) throw new Error("Calibration session is invalid.");
+      owner = { access_key_id: access.id, session_token_hash: await hashBridgeToken(data.sessionToken) };
+    } else {
+      if (!context.userId) throw new Error("Sign in or enter an access key to connect your device.");
+      await rateLimit("device-bridge", context.userId, 20, 600);
+      owner = { owner_user_id: context.userId };
     }
-
-    const { data: session } = await db.from("access_key_sessions")
-      .select("id")
-      .eq("access_key_id", access.id)
-      .eq("session_token", data.sessionToken)
-      .maybeSingle();
-
-    if (!session) throw new Error("Calibration session is invalid.");
 
     const token = createBridgeToken();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
-    await db.from("device_bridge_sessions").insert({
-      access_key_id: access.id,
-      session_token_hash: await hashBridgeToken(data.sessionToken),
+    const { error } = await db.from("device_bridge_sessions").insert({
+      ...owner,
       bridge_token_hash: await hashBridgeToken(token),
       status: "PENDING",
       expires_at: expiresAt.toISOString(),
     });
+    if (error) throw new Error("Could not start the device connection. Please try again.");
 
     return { token, expiresAt: expiresAt.toISOString() };
   });

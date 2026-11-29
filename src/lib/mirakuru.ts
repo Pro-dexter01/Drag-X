@@ -1,0 +1,76 @@
+/** Mirakuru app premium. Prices here are the ones charged: never take a price from the browser. */
+export const MIRAKURU_PLANS = [
+  { id: "DAYS_30", label: "30 DAYS", price: 3500, days: 30 },
+  { id: "DAYS_90", label: "90 DAYS", price: 7500, days: 90 },
+  { id: "LIFETIME", label: "LIFETIME", price: 10000, days: null },
+] as const;
+
+export type MirakuruPlanId = (typeof MIRAKURU_PLANS)[number]["id"];
+export type MirakuruOrderStatus = "SELECTED" | "BUY_CLICKED" | "PAID" | "REJECTED" | "REVOKED";
+
+/** 07068088755 in the international form that wa.me needs. */
+export const MIRAKURU_WHATSAPP = "2347068088755";
+
+export const naira = (amount: number) => "₦" + amount.toLocaleString("en-NG");
+
+export function findPlan(id: unknown) {
+  return MIRAKURU_PLANS.find((plan) => plan.id === id) ?? null;
+}
+
+/** Android ID: up to 16 hexadecimal characters. */
+export function parseDeviceId(value: unknown): string | null {
+  const id = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return /^[a-f0-9]{8,32}$/.test(id) ? id : null;
+}
+
+export function createOrderReference(): string {
+  return "MK-" + crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase();
+}
+
+export function orderMessage(order: { reference: string; deviceId: string; planId: string }) {
+  const plan = findPlan(order.planId);
+  if (!plan) throw new Error("Unknown plan.");
+  return [
+    "Hello Admin 👋",
+    "",
+    "I want to buy Mirakuru Premium.",
+    "",
+    `Order: ${order.reference}`,
+    `Plan: ${plan.label}`,
+    `Price: ${naira(plan.price)}`,
+    `Device ID: ${order.deviceId}`,
+    "",
+    "Please send me the payment details.",
+  ].join("\n");
+}
+
+export function whatsappUrl(message: string) {
+  return `https://wa.me/${MIRAKURU_WHATSAPP}?text=${encodeURIComponent(message)}`;
+}
+
+type PaidOrder = { plan: string; expires_at: string | null };
+
+/** The best premium a device holds. A null expiry means lifetime. */
+export function premiumFrom(paid: PaidOrder[], now = Date.now()) {
+  const lifetime = paid.find((order) => order.expires_at === null);
+  if (lifetime) return { active: true, plan: lifetime.plan, expiresAt: null };
+  let best: PaidOrder | null = null;
+  for (const order of paid) {
+    const end = new Date(order.expires_at as string).getTime();
+    if (end > now && (!best || end > new Date(best.expires_at as string).getTime())) best = order;
+  }
+  return best
+    ? { active: true, plan: best.plan, expiresAt: best.expires_at }
+    : { active: false, plan: null, expiresAt: null };
+}
+
+/** Expiry for a newly paid order. Time still left on the device is kept. */
+export function expiryAfterPayment(planId: string, paid: PaidOrder[], now = Date.now()) {
+  const plan = findPlan(planId);
+  if (!plan) throw new Error("Unknown plan.");
+  if (plan.days === null) return null;
+  const current = premiumFrom(paid, now);
+  if (current.active && current.expiresAt === null) return null;
+  const from = current.expiresAt ? new Date(current.expiresAt).getTime() : now;
+  return new Date(from + plan.days * 86_400_000).toISOString();
+}
