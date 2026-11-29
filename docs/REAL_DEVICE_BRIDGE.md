@@ -3,7 +3,7 @@
 ## Runtime flow
 
 PHONE
-→ Drag X Mobile API companion
+→ Mirakuru app
 → /api/device-bridge
 → raw telemetry stored server-side
 → normalizer
@@ -32,11 +32,11 @@ The server normalizer converts those facts to the stable Drag X DeviceProfile. U
 
 ## Bridge security
 
-1. The website creates a short-lived one-time bridge token after validating the existing calibration access-key session.
-2. The website launches dragx://connect?... .
-3. The Android app POSTs the raw profile to /api/device-bridge.
+1. The website creates a short-lived one-time bridge token after validating the access-key session or the signed-in account.
+2. The website launches mirakuru://connect?token=... .
+3. Mirakuru POSTs the raw profile to /api/device-bridge. The app only ever sends to the Drag X address built into it.
 4. The server stores raw telemetry privately and exposes only the normalized profile back to the browser.
-5. The token expires after five minutes.
+5. The token expires after five minutes if unused. Received data can be used for 30 minutes.
 
 No Mobile API provider key is placed in the Android app.
 

@@ -34,6 +34,8 @@ export const Route = createFileRoute("/api/device-bridge")({
             raw_profile: body.profile,
             normalized_profile: normalized,
             received_at: new Date().toISOString(),
+            // Leave time to finish the form and generate after the phone has replied.
+            expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
             error: null,
           }).eq("id", row.id);
 

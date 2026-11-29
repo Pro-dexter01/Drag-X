@@ -33,6 +33,7 @@ const NAV_GROUPS = [
       { to: "/admin/premium", label: "Premium Access", icon: ShieldCheck },
       { to: "/admin/payments", label: "Payments", icon: WalletCards },
       { to: "/admin/access-keys", label: "Access Keys", icon: KeyRound },
+      { to: "/admin/mirakuru", label: "Mirakuru Orders", icon: Smartphone },
     ],
   },
   {

@@ -40,14 +40,17 @@ export async function resolveDeviceV3(raw:string){
  return{key,deviceId:null,source:"ESTIMATED" as const,profile:{...EMPTY},apiError:api.error??"No verified device data was found."};
 }
 
-async function consumeBridge(db:any, token:string, accessKeyId:string, sessionToken:string):Promise<NormalizedDeviceBridge|null>{
+async function consumeBridge(db:any, token:string, owner:{accessKeyId:string;sessionToken:string}|{userId:string}):Promise<NormalizedDeviceBridge|null>{
   const hash=await hashBridgeToken(token);
-  const sessionHash=await hashBridgeToken(sessionToken);
-  const {data:row}=await db.from("device_bridge_sessions")
+  let query=db.from("device_bridge_sessions")
     .select("id,status,expires_at,raw_profile,normalized_profile")
-    .eq("bridge_token_hash",hash).eq("access_key_id",accessKeyId).eq("session_token_hash",sessionHash).maybeSingle();
+    .eq("bridge_token_hash",hash);
+  query="userId" in owner
+    ? query.eq("owner_user_id",owner.userId)
+    : query.eq("access_key_id",owner.accessKeyId).eq("session_token_hash",await hashBridgeToken(owner.sessionToken));
+  const {data:row}=await query.maybeSingle();
   if(!row) throw new Error("Device bridge session is invalid.");
-  if(row.status!=="RECEIVED") throw new Error(row.status==="EXPIRED"?"Device bridge session expired.":"Connect the Drag X Mobile API app and wait for device data.");
+  if(row.status!=="RECEIVED") throw new Error(row.status==="EXPIRED"?"Device bridge session expired.":"Connect the Mirakuru app and wait for device data.");
   if(new Date(row.expires_at).getTime()<=Date.now()){await db.from("device_bridge_sessions").update({status:"EXPIRED"}).eq("id",row.id);throw new Error("Device bridge session expired.");}
   return row.normalized_profile as NormalizedDeviceBridge;
 }
@@ -68,7 +71,8 @@ export async function runCalibrationV3(input:{device:string;platform:"ANDROID"|"
  let usedFreeTrial = false;
 
  let bridge:NormalizedDeviceBridge|null=null;
- if(input.bridgeToken && accessRow){try{bridge=await consumeBridge(db,input.bridgeToken,accessRow.id,input.sessionToken);}catch{bridge=null;}}
+ const bridgeOwner=accessRow&&accessSession?{accessKeyId:accessRow.id as string,sessionToken:input.sessionToken}:input.ownerUserId?{userId:input.ownerUserId}:null;
+ if(input.bridgeToken && bridgeOwner){try{bridge=await consumeBridge(db,input.bridgeToken,bridgeOwner);}catch{bridge=null;}}
 
  if (input.username.trim().length >= 3) await registerPublicUsername(input.username);
  const resolved=await resolveDeviceV3(input.device);
