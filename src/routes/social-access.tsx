@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AppHeader } from "@/components/app-header";
+import { Logo } from "@/components/dx";
+import { LanguageMenu } from "@/lib/i18n";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Clock3, ExternalLink, ImagePlus, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -94,7 +96,7 @@ function SocialAccessPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppHeader />
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo /><LanguageMenu /></header>
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-5">
         <section className="mx-auto max-w-3xl text-center">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/30 bg-primary/[.06] shadow-[0_0_55px_rgba(255,115,0,.13)]"><KeyRound className="h-7 w-7 text-primary" /></div>
