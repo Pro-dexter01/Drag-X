@@ -102,6 +102,11 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
 );
 
 
+type OptionalAuthContext = {
+  userId: string | null;
+  claims: Record<string, unknown> | null;
+};
+
 // Optional authentication for endpoints that support both existing access-key
 // users and signed-in owner accounts. Invalid supplied tokens are rejected.
 export const optionalSupabaseAuth = createMiddleware({ type: 'function' }).server(
@@ -109,7 +114,8 @@ export const optionalSupabaseAuth = createMiddleware({ type: 'function' }).serve
     const request = getRequest();
     const authHeader = request?.headers?.get('authorization');
     if (!authHeader) {
-      return next({ context: { userId: null, claims: null } });
+      const context: OptionalAuthContext = { userId: null, claims: null };
+      return next({ context });
     }
     if (!authHeader.startsWith('Bearer ')) {
       throw new Error('Unauthorized: Only Bearer tokens are supported');
@@ -135,6 +141,10 @@ export const optionalSupabaseAuth = createMiddleware({ type: 'function' }).serve
     if (error || !data?.claims?.sub) {
       throw new Error('Unauthorized: Invalid token');
     }
-    return next({ context: { userId: data.claims.sub, claims: data.claims } });
+    const context: OptionalAuthContext = {
+      userId: data.claims.sub,
+      claims: data.claims as Record<string, unknown>,
+    };
+    return next({ context });
   },
 );
