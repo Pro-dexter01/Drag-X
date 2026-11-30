@@ -1337,3 +1337,38 @@ body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important
     background-size: 100% 100% !important;
   }
 }
+
+
+/* MOBILE PERFORMANCE: keep the FLUX identity, but stop the always-on full-screen animation.
+   The shared field sits fixed over every public route; animating its large layered backgrounds
+   and screen blend costs GPU time during scrolling, most noticeably on the Premium page. */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  .dx-global-flux-field {
+    opacity: .08 !important;
+    mix-blend-mode: normal !important;
+  }
+
+  .dx-global-flux-fabric {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+    background-position: center top !important;
+  }
+
+  .dx-global-flux-fabric::before,
+  .dx-global-flux-glint {
+    display: none !important;
+    animation: none !important;
+  }
+
+  .flux-appbar {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgba(8, 9, 10, .98) !important;
+  }
+
+  .flux-premium-console {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
