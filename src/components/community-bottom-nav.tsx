@@ -27,15 +27,23 @@ export function CommunityBottomNav() {
   // transforms/overflow containers, just like a native app tab bar.
   if (!mounted || pathname === "/" || pathname.startsWith("/admin") || pathname === "/premium") return null;
 
+  const calibrationNav = pathname === "/calibrate";
+
   return createPortal(
-    <nav aria-label="DRAG X main navigation" className="pointer-events-none fixed inset-x-0 bottom-0 z-[999] border-t border-white/10 bg-black/90 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] shadow-[0_-12px_36px_rgba(0,0,0,.42)] backdrop-blur-2xl supports-[backdrop-filter]:bg-black/75">
-      <div className="pointer-events-auto mx-auto grid max-w-xl grid-cols-6 items-end gap-1 px-3">
+    <nav aria-label="DRAG X main navigation" className={calibrationNav
+      ? "pointer-events-none fixed inset-x-0 bottom-0 z-[999] px-4 pb-[max(env(safe-area-inset-bottom),14px)]"
+      : "pointer-events-none fixed inset-x-0 bottom-0 z-[999] border-t border-white/10 bg-black/90 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] shadow-[0_-12px_36px_rgba(0,0,0,.42)] backdrop-blur-2xl supports-[backdrop-filter]:bg-black/75"}>
+      <div className={calibrationNav
+        ? "pointer-events-auto mx-auto grid w-full max-w-[460px] grid-cols-6 items-center gap-1 rounded-[27px] border border-[rgba(255,132,23,.28)] bg-gradient-to-b from-[#19130f]/96 via-[#100d0a]/97 to-[#080808]/98 p-2 shadow-[0_12px_38px_rgba(0,0,0,.58),inset_0_1px_0_rgba(255,180,110,.08)] backdrop-blur-xl"
+        : "pointer-events-auto mx-auto grid max-w-xl grid-cols-6 items-end gap-1 px-3"}>
         {items.map(({to,label,Icon,center}) => {
           if (to === "/chat" && !data?.community_chat_enabled) return <span key={to} />;
           if (to === "/huds" && !data?.community_hud_library_enabled) return <span key={to} />;
           const active = pathname === to || (to === "/calibrate" && pathname === "/username") || (to === "/tools" && ["/tools","/training","/weapon-stats","/skill-combos","/name-generator","/guides"].includes(pathname));
-          return <Link key={to} to={to as any} aria-current={active ? "page" : undefined} className={`group flex min-h-[58px] flex-col items-center justify-end gap-1 rounded-2xl px-1 pb-1 text-[8px] font-black tracking-[.14em] transition duration-200 ${active ? "text-primary" : "text-white/55 hover:text-white"}`}>
-            {center ? <span className="mb-0.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-black shadow-[0_5px_24px_rgba(255,119,24,.34)] transition group-hover:-translate-y-1"><Icon className="h-5 w-5 stroke-[2.8]" /></span> : <Icon className={`h-5 w-5 drop-shadow-[0_1px_5px_rgba(0,0,0,.8)] ${active ? "text-primary" : ""}`} />}
+          return <Link key={to} to={to as any} aria-current={active ? "page" : undefined} className={calibrationNav
+            ? `group flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-[19px] px-1 py-2 text-[8px] font-black tracking-[.12em] transition-all duration-200 ${active ? "bg-gradient-to-b from-[#ff922e] to-[#ed5d0b] text-[#170b03] shadow-[inset_0_1px_0_rgba(255,255,255,.24),0_3px_14px_rgba(255,111,20,.28)]" : "text-white/55 hover:bg-white/[.045] hover:text-white"}`
+            : `group flex min-h-[58px] flex-col items-center justify-end gap-1 rounded-2xl px-1 pb-1 text-[8px] font-black tracking-[.14em] transition duration-200 ${active ? "text-primary" : "text-white/55 hover:text-white"}`}>
+            {center && !calibrationNav ? <span className="mb-0.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-black shadow-[0_5px_24px_rgba(255,119,24,.34)] transition group-hover:-translate-y-1"><Icon className="h-5 w-5 stroke-[2.8]" /></span> : <Icon className={`h-5 w-5 drop-shadow-[0_1px_5px_rgba(0,0,0,.8)] ${active ? "text-primary" : ""}`} />}
             <span className="drop-shadow-[0_1px_5px_rgba(0,0,0,.95)]">{label}</span>
           </Link>;
         })}
