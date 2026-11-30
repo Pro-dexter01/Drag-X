@@ -74,9 +74,20 @@ export const buyMirakuruPlan = createServerFn({ method: "POST" })
   .inputValidator(orderInput)
   .handler(async ({ data }) => {
     const reference = await saveOrder(data.deviceId, data.planId, true);
+    // The same numbers as DRAG X checkout, so one change in Admin → Payments moves both.
+    const { getAdminClient } = await import("./dragx.server");
+    const db = await getAdminClient();
+    const { data: settings } = await db
+      .from("payment_settings")
+      .select("whatsapp_number,whatsapp_secondary_number")
+      .eq("id", true)
+      .maybeSingle();
+    const message = orderMessage({ reference, ...data });
+    const backup = String(settings?.whatsapp_secondary_number ?? "");
     return {
       reference,
-      whatsappUrl: whatsappUrl(orderMessage({ reference, ...data })),
+      whatsappUrl: whatsappUrl(message, String(settings?.whatsapp_number ?? "")),
+      backupWhatsappUrl: backup.replace(/\D/g, "") ? whatsappUrl(message, backup) : "",
     };
   });
 

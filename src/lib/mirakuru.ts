@@ -8,7 +8,7 @@ export const MIRAKURU_PLANS = [
 export type MirakuruPlanId = (typeof MIRAKURU_PLANS)[number]["id"];
 export type MirakuruOrderStatus = "SELECTED" | "BUY_CLICKED" | "PAID" | "REJECTED" | "REVOKED";
 
-/** 07068088755 in the international form that wa.me needs. */
+/** Used if Admin → Payments has no number. 07068088755 in the international form wa.me needs. */
 export const MIRAKURU_WHATSAPP = "2347068088755";
 
 export const naira = (amount: number) => "₦" + amount.toLocaleString("en-NG");
@@ -44,8 +44,9 @@ export function orderMessage(order: { reference: string; deviceId: string; planI
   ].join("\n");
 }
 
-export function whatsappUrl(message: string) {
-  return `https://wa.me/${MIRAKURU_WHATSAPP}?text=${encodeURIComponent(message)}`;
+export function whatsappUrl(message: string, number: string = MIRAKURU_WHATSAPP) {
+  const digits = number.replace(/\D/g, "") || MIRAKURU_WHATSAPP;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
 type PaidOrder = { plan: string; expires_at: string | null };
