@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  deviceIdFromClipboard,
   expiryAfterPayment,
   orderMessage,
   parseDeviceId,
@@ -15,6 +16,18 @@ describe("Mirakuru premium", () => {
     expect(parseDeviceId(" 9774D56D682E549C ")).toBe("9774d56d682e549c");
     expect(parseDeviceId("unknown")).toBeNull();
     expect(parseDeviceId("abc&text=1")).toBeNull();
+  });
+
+  it("accepts 8-character device IDs", () => {
+    expect(parseDeviceId("AB12CD34")).toBe("ab12cd34");
+    expect(parseDeviceId("ab12-d34")).toBeNull();
+  });
+
+  it("only fills from the clipboard when the text looks like an ID", () => {
+    expect(deviceIdFromClipboard(" k7m2q9xz\n")).toBe("k7m2q9xz");
+    expect(deviceIdFromClipboard("9774d56d682e549c")).toBe("9774d56d682e549c");
+    expect(deviceIdFromClipboard("password")).toBeNull();
+    expect(deviceIdFromClipboard("my code is k7m2q9xz")).toBeNull();
   });
 
   it("writes the package price into the WhatsApp message", () => {
