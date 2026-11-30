@@ -47,13 +47,13 @@ function PremiumPage() {
   const [selectedPlan, setSelectedPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("DAILY");
   const [includeSensitivity, setIncludeSensitivity] = useState(true);
   const [includeFiles, setIncludeFiles] = useState(false);
+  const [showBypassNotice, setShowBypassNotice] = useState(false);
   useEffect(() => { try { const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""; setUsername(value); window.sessionStorage.setItem("dragx.premiumIntent","1"); } catch {} }, []);
   useEffect(() => {
     if (!data?.app) return;
     if (!data.app.bypass_premium_enabled) { setShowBypassNotice(false); return; }
     try { if (!window.sessionStorage.getItem("dragx.bypassNoticeSeen")) setShowBypassNotice(true); } catch {}
   }, [data?.app?.bypass_premium_enabled]);
-  const [showBypassNotice, setShowBypassNotice] = useState(false);
   const activePlan = PLANS.find((plan) => plan.id === selectedPlan)!;
   const sensitivitySelected = Boolean(includeSensitivity && data?.pricing.sensitivity_enabled);
   const filesSelected = Boolean(includeFiles && data?.pricing.file_support_enabled && Number(data?.pricing[activePlan.fileField]) > 0);
