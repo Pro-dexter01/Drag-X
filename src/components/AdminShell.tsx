@@ -84,9 +84,10 @@ export function AdminShell({ title, children }: { title: string; children: React
   }
   if (!q.data) return null;
 
-  const activeLabel = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
-    item.to === "/admin" ? pathname === "/admin" : pathname.startsWith(item.to),
-  )?.label ?? title;
+  const activeLabel = (NAV_GROUPS as readonly { items: readonly { to: string; label: string }[] }[])
+    .flatMap((group) => group.items)
+    .find((item) => item.to === "/admin" ? pathname === "/admin" : pathname.startsWith(item.to))
+    ?.label ?? title;
 
   return (
     <div className="flux-admin relative flex min-h-screen overflow-x-clip">

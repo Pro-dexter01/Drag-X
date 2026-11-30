@@ -3,8 +3,8 @@ import { ChevronDown, Gauge, Menu, MoveUpRight, Target, Wrench, X } from "lucide
 import { useState } from "react";
 
 const items = [
-  { to: "/username", label: "Calibration", icon: Gauge },
-  { to: "/drag-test", label: "Drag Test", icon: Target },
+  { to: "/calibrate", label: "Calibration", icon: Gauge },
+  { to: "/calibrate", label: "Drag Test", icon: Target },
   { to: "/training", label: "Training", icon: MoveUpRight },
 ] as const;
 
@@ -18,7 +18,7 @@ export function FeatureMenu() {
     </button>
     <div className="hidden items-center gap-1 rounded-2xl border border-white/10 bg-black/60 p-1.5 backdrop-blur-xl sm:flex">
       {items.map(({ to, label, icon: Icon }) => {
-        const active = location.pathname === to || (to === "/username" && ["/username", "/premium", "/calibrate"].includes(location.pathname));
+        const active = location.pathname === to || (to === "/calibrate" && ["/calibrate", "/premium"].includes(location.pathname));
         return <Link key={to} to={to} className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[8px] font-bold tracking-[.16em] transition ${active ? "bg-primary/10 text-primary" : "text-white/35 hover:bg-white/[.04] hover:text-white"}`}><Icon className="h-3.5 w-3.5" />{label}</Link>;
       })}
       <Link to={"/training#tools" as never} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[8px] font-bold tracking-[.16em] text-white/35 transition hover:bg-white/[.04] hover:text-white"><Wrench className="h-3.5 w-3.5" />TOOLS<ChevronDown className="h-3 w-3" /></Link>
