@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
 import {
   MIRAKURU_PLANS,
+  deviceIdFromClipboard,
   findPlan,
   naira,
   parseDeviceId,
@@ -38,6 +39,35 @@ function MirakuruPremiumPage() {
   } | null>(null);
   const plan = findPlan(planId);
   const validId = parseDeviceId(deviceId);
+
+  // Fill in a device ID the user copied in the app. Browsers may ask permission first, or only
+  // allow this after a tap, so the paste button below stays available.
+  useEffect(() => {
+    if (fromApp) return;
+    async function fill() {
+      try {
+        const found = deviceIdFromClipboard(await navigator.clipboard.readText());
+        // Never replace an ID that is already complete.
+        if (found) setDeviceId((current) => (parseDeviceId(current) ? current : found));
+      } catch {
+        // Not allowed here: the user can paste it instead.
+      }
+    }
+    void fill();
+    // Try again when the user comes back from the app.
+    window.addEventListener("focus", fill);
+    return () => window.removeEventListener("focus", fill);
+  }, [fromApp]);
+
+  async function paste() {
+    try {
+      const found = parseDeviceId(await navigator.clipboard.readText());
+      if (found) setDeviceId(found);
+      else toast.error("Copy your Device ID in the Mirakuru app first.");
+    } catch {
+      toast.error("Your browser blocked pasting. Press and hold the box, then tap Paste.");
+    }
+  }
 
   // Every chosen package is recorded for the admin, including the one picked in the app.
   useEffect(() => {
@@ -73,7 +103,9 @@ function MirakuruPremiumPage() {
         <Panel>
           <Field
             label="DEVICE ID"
-            hint={fromApp ? "Filled in by the app" : "Copy it from Profile in the app"}
+            hint={
+              fromApp ? "Filled in by the app" : "Copy it from Profile in the app, then come back"
+            }
           >
             <input
               className={inputClass + " font-mono"}
@@ -83,6 +115,11 @@ function MirakuruPremiumPage() {
               onChange={(e) => setDeviceId(e.target.value)}
             />
           </Field>
+          {fromApp ? null : (
+            <button type="button" className="mt-2 text-xs text-primary underline" onClick={paste}>
+              Paste Device ID
+            </button>
+          )}
           <div className="mt-4 space-y-2" role="radiogroup" aria-label="Choose your package">
             {MIRAKURU_PLANS.map((item) => (
               <button

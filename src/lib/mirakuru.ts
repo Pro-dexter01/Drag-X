@@ -17,10 +17,16 @@ export function findPlan(id: unknown) {
   return MIRAKURU_PLANS.find((plan) => plan.id === id) ?? null;
 }
 
-/** Android ID: up to 16 hexadecimal characters. */
+/** A Mirakuru device ID: 8 letters or numbers, or a longer Android ID (up to 32 hex characters). */
 export function parseDeviceId(value: unknown): string | null {
   const id = typeof value === "string" ? value.trim().toLowerCase() : "";
-  return /^[a-f0-9]{8,32}$/.test(id) ? id : null;
+  return /^(?:[a-z0-9]{8}|[a-f0-9]{9,32})$/.test(id) ? id : null;
+}
+
+/** Stricter than typing: an ordinary copied word such as "password" must not fill the form. */
+export function deviceIdFromClipboard(text: unknown): string | null {
+  const id = parseDeviceId(text);
+  return id && /[0-9]/.test(id) && (id.length === 8 || id.length === 16) ? id : null;
 }
 
 export function createOrderReference(): string {

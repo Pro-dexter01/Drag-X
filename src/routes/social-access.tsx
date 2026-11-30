@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AppHeader } from "@/components/app-header";
+import { Logo } from "@/components/dx";
+import { LanguageMenu } from "@/lib/i18n";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Clock3, ExternalLink, ImagePlus, KeyRound, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";

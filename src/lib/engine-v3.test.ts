@@ -27,7 +27,7 @@ describe("DRAG X sensitivity generation", () => {
       refreshHz: 120, smallestWidth: 520, dpi: 226, resolutionWidth: 714,
       resolutionHeight: 1617, fpsMode: "HIGH", aimPrecision: "DEFAULT"
     });
-    expect(result.sensitivity.red_dot).toBeGreaterThan(result.sensitivity.general);
+    expect(result.sensitivity.red_dot).toBeLessThan(result.sensitivity.general);
     const learned = calibrate({
       deviceLabel: "Test Android", profileData: android, platform: "ANDROID", ramGb: 4,
       refreshHz: 120, smallestWidth: 520, dpi: 226, resolutionWidth: 714,

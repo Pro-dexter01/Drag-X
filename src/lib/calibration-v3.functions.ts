@@ -10,12 +10,13 @@ export const getFreeTrialStatus = createServerFn({ method: "GET" })
   .middleware([optionalSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await getAdminClient();
+    const userId = context?.userId ?? null;
     const { data: app, error: appError } = await db.from("app_settings").select("free_trial_enabled,free_trial_limit").eq("id", true).single();
     if (appError) throw new Error("Could not load free trial settings.");
-    if (!context.userId) return { signedIn: false, enabled: Boolean(app?.free_trial_enabled), limit: Number(app?.free_trial_limit ?? 1), used: 0, remaining: 0, eligible: false, premium: false };
+    if (!userId) return { signedIn: false, enabled: Boolean(app?.free_trial_enabled), limit: Number(app?.free_trial_limit ?? 1), used: 0, remaining: 0, eligible: false, premium: false };
     const [{ data: profile, error: profileError }, { data: entitlement }] = await Promise.all([
-      db.from("profiles").select("sensitivity_trials_used,status").eq("id", context.userId).maybeSingle(),
-      db.from("entitlements").select("id").eq("user_id", context.userId).eq("status", "ACTIVE").gt("expires_at", new Date().toISOString()).limit(1).maybeSingle(),
+      db.from("profiles").select("sensitivity_trials_used,status").eq("id", userId).maybeSingle(),
+      db.from("entitlements").select("id").eq("user_id", userId).eq("status", "ACTIVE").gt("expires_at", new Date().toISOString()).limit(1).maybeSingle(),
     ]);
     if (profileError || !profile) throw new Error("Could not verify your DRAG X account.");
     const used = Number(profile.sensitivity_trials_used ?? 0);
@@ -50,7 +51,7 @@ export const runCalibrationV3 = createServerFn({ method: "POST" })
       sessionToken: data.sessionToken,
       bridgeToken: data.bridgeToken,
       username: data.username,
-      ownerUserId: context.userId,
+      ownerUserId: context?.userId ?? null,
     });
   });
 

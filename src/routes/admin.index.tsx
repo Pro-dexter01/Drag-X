@@ -17,7 +17,7 @@ export const Route = createFileRoute("/admin/")({
   component: AdminOverviewPage,
 });
 
-const number = (value: unknown) => typeof value === "number" ? value.toLocaleString() : value ?? "—";
+const number = (value: unknown): string => typeof value === "number" ? value.toLocaleString() : typeof value === "string" ? value : "—";
 const percent = (value: unknown) => typeof value === "number" ? `${value}%` : "—";
 
 function Metric({ label, value, note, icon: Icon, tone = "orange" }: {
