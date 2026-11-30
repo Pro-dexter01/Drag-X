@@ -31,7 +31,9 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
   async ({ next }) => {
     const supabaseUrl = process.env['SUPABASE_URL'];
     const supabaseKey =
-      process.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_ANON_KEY'];
+      process.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ||
+      process.env['SUPABASE_PUBLISHABLE_KEY'] ||
+      process.env['SUPABASE_ANON_KEY'];
 
     if (!supabaseUrl || !supabaseKey) {
       const missing = [
@@ -126,7 +128,9 @@ export const optionalSupabaseAuth = createMiddleware({ type: 'function' }).serve
     }
     const supabaseUrl = process.env['SUPABASE_URL'];
     const supabaseKey =
-      process.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_ANON_KEY'];
+      process.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ||
+      process.env['SUPABASE_PUBLISHABLE_KEY'] ||
+      process.env['SUPABASE_ANON_KEY'];
     if (!supabaseUrl || !supabaseKey) {
       throw new Error('Supabase authentication is not configured on the server.');
     }
