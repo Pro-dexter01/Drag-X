@@ -472,6 +472,7 @@ export type Database = {
           updated_at: string
           weekly_price: number
           whatsapp_number: string
+          whatsapp_secondary_number: string
         }
         Insert: {
           bank_details?: string
@@ -486,6 +487,7 @@ export type Database = {
           updated_at?: string
           weekly_price?: number
           whatsapp_number?: string
+          whatsapp_secondary_number?: string
         }
         Update: {
           bank_details?: string
@@ -500,6 +502,7 @@ export type Database = {
           updated_at?: string
           weekly_price?: number
           whatsapp_number?: string
+          whatsapp_secondary_number?: string
         }
         Relationships: []
       }
