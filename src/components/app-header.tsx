@@ -11,8 +11,9 @@ import {
 
 // This component intentionally renders only the brand in normal document flow.
 // Main navigation is handled exclusively by the fixed bottom navigation.
+// "/calibrate" is not listed: free-trial and premium accounts have no access key, so that page
+// checks access itself and shows its own locked screen.
 const protectedPaths = new Set([
-  "/calibrate",
   "/training",
   "/tools",
   "/weapon-stats",

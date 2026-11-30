@@ -1337,3 +1337,42 @@ body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important
     background-size: 100% 100% !important;
   }
 }
+
+/* SMOOTH SCROLLING. Keep this block last. The decorative layers repainted the whole screen on
+   every frame (animated, blended, blurred), which made phones lag. They are now still images. */
+.dx-global-flux-field { opacity:.08 !important; mix-blend-mode:normal !important; isolation:auto; }
+.dx-global-flux-fabric { animation:none !important; transform:none !important; will-change:auto !important; }
+.dx-global-flux-fabric::before,
+.dx-global-flux-glint { display:none !important; }
+
+.flux-premium-nanofield::before,
+.flux-premium-nanofield::after,
+.flux-premium-nanofield > .flux-premium-silk-sheet,
+.flux-premium-nanofield > .flux-premium-silk-sheet::after,
+.flux-premium-aurora,
+.flux-premium-console::before,
+.dx-calibration .dx-calibration-card::before,
+.dx-calibration .dx-calibration-intro::after {
+  animation:none !important;
+  will-change:auto !important;
+  mix-blend-mode:normal !important;
+}
+.flux-premium-scan { display:none !important; }
+
+/* Live background blur is costly while scrolling. */
+*, *::before, *::after { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+.flux-topbar { background:rgba(7,8,9,.97); }
+
+/* Sections fade in without animating a blur. */
+.dx-reveal,
+.dx-reveal-visible,
+.flux-public .dx-reveal,
+.flux-public .dx-reveal-visible {
+  filter:none !important;
+  will-change:auto !important;
+  transition:opacity .35s ease, transform .35s ease !important;
+}
+@media (max-width:768px), (pointer:coarse) {
+  .flux-premium-aurora { display:none !important; }
+}
+

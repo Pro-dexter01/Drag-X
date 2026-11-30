@@ -281,9 +281,9 @@ export const adminFindMember = createServerFn({ method: "POST" })
     const db: any = await getAdminClient();
     const q = data.query.trim();
     const [byMember, byUsername, byEmail] = await Promise.all([
-      db.from("profiles").select("id,member_id,username,display_name,email,status,created_at").eq("member_id", q.toUpperCase()).limit(10),
-      db.from("profiles").select("id,member_id,username,display_name,email,status,created_at").ilike("username", q).limit(10),
-      db.from("profiles").select("id,member_id,username,display_name,email,status,created_at").ilike("email", q).limit(10),
+      db.from("profiles").select("id,member_id,username,display_name,email,status,created_at,sensitivity_trials_used").eq("member_id", q.toUpperCase()).limit(10),
+      db.from("profiles").select("id,member_id,username,display_name,email,status,created_at,sensitivity_trials_used").ilike("username", q).limit(10),
+      db.from("profiles").select("id,member_id,username,display_name,email,status,created_at,sensitivity_trials_used").ilike("email", q).limit(10),
     ]);
     if (byMember.error || byUsername.error || byEmail.error) throw new Error("Could not search members.");
     const rows = Array.from(new Map([...byMember.data ?? [], ...byUsername.data ?? [], ...byEmail.data ?? []].map((p) => [p.id, p])).values()).slice(0, 20);
@@ -291,10 +291,41 @@ export const adminFindMember = createServerFn({ method: "POST" })
     const { data: entitlements } = ids.length
       ? await db.from("entitlements").select("id,user_id,plan,status,expires_at").in("user_id", ids).order("expires_at", { ascending: false })
       : { data: [] };
+    const { data: app } = await db.from("app_settings").select("free_trial_limit").eq("id", true).single();
+    const limit = Number(app?.free_trial_limit ?? 1);
     return (rows ?? []).map((p) => ({
       ...p,
+      freeTrialsLeft: Math.max(0, limit - Number(p.sensitivity_trials_used ?? 0)),
       entitlements: (entitlements ?? []).filter((e) => e.user_id === p.id),
     }));
+  });
+
+/** Lets a member whose free trial is used up run one more. */
+export const adminGiveFreeTrial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const userId = String((input as { userId?: unknown })?.userId ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error("Choose a member.");
+    return { userId };
+  })
+  .handler(async ({ data, context }) => {
+    const { assertAdmin, getAdminClient, logAudit } = await import("./dragx.server");
+    await assertAdmin(context.supabase, context.userId);
+    const db: any = await getAdminClient();
+    const { data: app, error: appError } = await db.from("app_settings")
+      .select("free_trial_enabled,free_trial_limit").eq("id", true).single();
+    if (appError) throw new Error("Could not load free trial settings.");
+    const limit = Number(app?.free_trial_limit ?? 1);
+    if (!app?.free_trial_enabled || limit < 1) throw new Error("Turn on free trials in Settings first.");
+    // Only lowers a used-up count, so pressing twice never stacks trials.
+    const { data: updated, error } = await db.from("profiles")
+      .update({ sensitivity_trials_used: limit - 1, updated_at: new Date().toISOString() })
+      .eq("id", data.userId).eq("status", "ACTIVE").gte("sensitivity_trials_used", limit)
+      .select("id,username").maybeSingle();
+    if (error) throw new Error("Could not give a free trial.");
+    if (!updated) throw new Error("This member already has a free trial, or the account is not active.");
+    await logAudit(context.userId, "FREE_TRIAL_GRANTED", data.userId, { username: updated.username });
+    return { ok: true, username: updated.username as string | null };
   });
 
 export const adminGrantMemberPremium = createServerFn({ method: "POST" })

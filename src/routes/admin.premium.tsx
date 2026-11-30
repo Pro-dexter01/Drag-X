@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { AdminShell } from "@/components/AdminShell";
 import { Badge, Countdown, NeonButton, Panel } from "@/components/dx";
-import { adminActivatePremium, adminPremiumRecords, adminUpdateEntitlement, adminFindMember, adminGrantMemberPremium } from "@/lib/admin.functions";
+import { adminActivatePremium, adminPremiumRecords, adminUpdateEntitlement, adminFindMember, adminGrantMemberPremium, adminGiveFreeTrial } from "@/lib/admin.functions";
 import { adminReviewSocialTaskSubmission, adminSocialTaskSubmissions } from "@/lib/social-task.functions";
 
 export const Route = createFileRoute("/admin/premium")({
@@ -23,6 +23,7 @@ function PremiumAdminPage() {
   const reviewSocial = useServerFn(adminReviewSocialTaskSubmission);
   const findMember = useServerFn(adminFindMember);
   const grantMember = useServerFn(adminGrantMemberPremium);
+  const giveTrial = useServerFn(adminGiveFreeTrial);
   const [memberQuery, setMemberQuery] = useState("");
   const [memberResults, setMemberResults] = useState<any[]>([]);
   const [grantPlan, setGrantPlan] = useState<"DAILY" | "WEEKLY" | "MONTHLY">("MONTHLY");
@@ -71,6 +72,11 @@ function PremiumAdminPage() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Member search failed."); }
     finally { setSearchingMembers(false); }
   };
+  const trialM = useMutation({
+    mutationFn: (userId: string) => giveTrial({ data: { userId } }),
+    onSuccess: (result) => { toast.success(`Free trial given to @${result.username || "player"}.`); void searchMembers(); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not give a free trial."),
+  });
   const grantM = useMutation({
     mutationFn: (memberId: string) => grantMember({ data: { memberId, plan: grantPlan, features: grantFeatures } }),
     onSuccess: (result) => { toast.success(`${result.plan} premium granted to @${result.username}.`); void qc.invalidateQueries({ queryKey: ["admin-premium"] }); void searchMembers(); },
@@ -107,7 +113,9 @@ function PremiumAdminPage() {
                   <p className="mt-1 break-all text-xs text-muted-foreground">{member.email || "No email"} · {member.status || "UNKNOWN"}</p>
                   <button type="button" onClick={() => { void navigator.clipboard.writeText(member.member_id); toast.success("Member ID copied."); }} className="mt-2 rounded border border-primary/30 px-2 py-1 font-mono text-[11px] text-primary">{member.member_id} · COPY ID</button>
                   <p className="mt-2 text-[10px] text-muted-foreground">{active ? `ACTIVE ${active.plan} · expires ${new Date(active.expires_at).toLocaleString()}` : "NO ACTIVE PREMIUM"}</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">FREE TRIALS LEFT: {member.freeTrialsLeft}</p>
                 </div>
+                <NeonButton variant="outline" disabled={trialM.isPending || member.status !== "ACTIVE" || member.freeTrialsLeft > 0} onClick={() => trialM.mutate(member.id)}>GIVE FREE TRIAL</NeonButton>
                 <NeonButton disabled={grantM.isPending || member.status !== "ACTIVE" || (!grantFeatures.sensitivity && !grantFeatures.file_support)} onClick={() => grantM.mutate(member.member_id)}>GRANT {grantPlan}</NeonButton>
               </div>
             </div>;
