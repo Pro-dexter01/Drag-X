@@ -31,7 +31,11 @@ function MirakuruPremiumPage() {
     () => findPlan(query.get("plan"))?.id ?? null,
   );
   const [busy, setBusy] = useState(false);
-  const [order, setOrder] = useState<{ reference: string; whatsappUrl: string } | null>(null);
+  const [order, setOrder] = useState<{
+    reference: string;
+    whatsappUrl: string;
+    backupWhatsappUrl: string;
+  } | null>(null);
   const plan = findPlan(planId);
   const validId = parseDeviceId(deviceId);
 
@@ -119,6 +123,16 @@ function MirakuruPremiumPage() {
                 Open WhatsApp
               </a>{" "}
               and send the message. Premium starts after the admin confirms your payment.
+              {order.backupWhatsappUrl ? (
+                <>
+                  {" "}
+                  No reply?{" "}
+                  <a className="text-primary underline" href={order.backupWhatsappUrl}>
+                    Use the backup number
+                  </a>
+                  .
+                </>
+              ) : null}
             </p>
           ) : (
             <p className="mt-3 text-xs leading-5 text-muted-foreground">
