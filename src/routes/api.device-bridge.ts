@@ -1,59 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { getAdminClient } from "@/lib/dragx.server";
+import { rawProfileSchema } from "@/lib/device-bridge-schema";
 import { hashBridgeToken, normalizeDeviceBridge, type RawDeviceProfile } from "@/lib/device-bridge";
-
-const nullableString = z.string().nullable();
-const nullableNumber = z.number().finite().nullable();
-const rawProfileSchema = z.object({
-  schemaVersion: z.literal(1),
-  collectedAt: z.string().min(1),
-  device: z.object({
-    manufacturer: nullableString,
-    model: nullableString,
-    brand: nullableString,
-    androidVersion: nullableString,
-    sdkInt: nullableNumber,
-    buildFingerprint: nullableString,
-    supportedAbis: z.array(z.string()),
-  }),
-  memory: z.object({
-    totalRamBytes: nullableNumber,
-    availableRamBytes: nullableNumber,
-    lowMemory: z.boolean().nullable(),
-  }),
-  cpu: z.object({
-    hardware: nullableString,
-    cores: nullableNumber,
-    supportedAbis: z.array(z.string()),
-    cpuInfo: nullableString,
-  }),
-  gpu: z.object({
-    renderer: nullableString,
-    vendor: nullableString,
-    glVersion: nullableString,
-  }),
-  display: z.object({
-    widthPx: nullableNumber,
-    heightPx: nullableNumber,
-    nativeWidthPx: nullableNumber,
-    nativeHeightPx: nullableNumber,
-    densityDpi: nullableNumber,
-    density: nullableNumber,
-    refreshRateHz: nullableNumber,
-    supportedRefreshRatesHz: z.array(z.number().finite()),
-    smallestScreenWidthDp: nullableNumber,
-    pixelRatio: nullableNumber,
-  }),
-  performance: z.object({
-    thermalStatus: nullableNumber,
-    thermalStatusName: nullableString,
-    thermalHeadroom: nullableNumber,
-    sustainedPerformanceMode: z.boolean().nullable(),
-    appRequestedGameMode: nullableNumber,
-  }),
-  capabilities: z.record(z.string(), z.boolean()),
-}).strict();
 
 const bodySchema = z.object({
   token: z.string().min(20).max(200),
