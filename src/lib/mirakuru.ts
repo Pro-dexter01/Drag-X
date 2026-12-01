@@ -1,8 +1,11 @@
-/** Mirakuru app premium. Prices here are the ones charged: never take a price from the browser. */
+/**
+ * Mirakuru app premium. `price` is the one charged: never take a price from the browser.
+ * `was` is the earlier price, shown crossed out on the payment page.
+ */
 export const MIRAKURU_PLANS = [
-  { id: "DAYS_30", label: "30 DAYS", price: 3500, days: 30 },
-  { id: "DAYS_90", label: "90 DAYS", price: 7500, days: 90 },
-  { id: "LIFETIME", label: "LIFETIME", price: 10000, days: null },
+  { id: "DAYS_30", label: "30 DAYS", price: 2560, was: 3500, days: 30 },
+  { id: "DAYS_90", label: "90 DAYS", price: 5800, was: 7500, days: 90 },
+  { id: "LIFETIME", label: "LIFETIME", price: 8000, was: 10000, days: null },
 ] as const;
 
 export type MirakuruPlanId = (typeof MIRAKURU_PLANS)[number]["id"];
@@ -12,6 +15,11 @@ export type MirakuruOrderStatus = "SELECTED" | "BUY_CLICKED" | "PAID" | "REJECTE
 export const MIRAKURU_WHATSAPP = "2347068088755";
 
 export const naira = (amount: number) => "₦" + amount.toLocaleString("en-NG");
+
+/** Whole percent taken off, rounded down so the page never promises more than is given. */
+export function discountPercent(plan: { price: number; was: number }) {
+  return plan.was > plan.price ? Math.floor(((plan.was - plan.price) / plan.was) * 100) : 0;
+}
 
 export function findPlan(id: unknown) {
   return MIRAKURU_PLANS.find((plan) => plan.id === id) ?? null;

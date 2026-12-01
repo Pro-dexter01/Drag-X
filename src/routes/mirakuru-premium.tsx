@@ -7,6 +7,7 @@ import { Field, NeonButton, Panel, inputClass } from "@/components/dx";
 import {
   MIRAKURU_PLANS,
   deviceIdFromClipboard,
+  discountPercent,
   findPlan,
   naira,
   parseDeviceId,
@@ -133,8 +134,22 @@ function MirakuruPremiumPage() {
                   planId === item.id ? "border-primary bg-primary/10" : "border-border"
                 }`}
               >
-                <span className="text-sm font-bold tracking-widest">{item.label}</span>
-                <span className="text-lg font-black text-primary">{naira(item.price)}</span>
+                <span>
+                  <span className="block text-sm font-bold tracking-widest">{item.label}</span>
+                  <span className="mt-1 inline-block rounded-full bg-primary px-2 py-0.5 text-[10px] font-black tracking-wider text-primary-foreground">
+                    {discountPercent(item)}% OFF
+                  </span>
+                </span>
+                <span className="text-right">
+                  <del className="block text-sm text-muted-foreground">
+                    <span className="sr-only">Old price </span>
+                    {naira(item.was)}
+                  </del>
+                  <span className="block text-lg font-black text-primary">
+                    <span className="sr-only">New price </span>
+                    {naira(item.price)}
+                  </span>
+                </span>
               </button>
             ))}
           </div>

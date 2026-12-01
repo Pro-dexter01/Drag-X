@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  MIRAKURU_PLANS,
   deviceIdFromClipboard,
+  discountPercent,
   expiryAfterPayment,
   orderMessage,
   parseDeviceId,
@@ -36,10 +38,15 @@ describe("Mirakuru premium", () => {
       deviceId: "9774d56d682e549c",
       planId: "DAYS_90",
     });
-    expect(message).toContain("Price: ₦7,500");
+    expect(message).toContain("Price: ₦5,800");
     expect(decodeURIComponent(whatsappUrl(message))).toContain(
       "wa.me/2347068088755?text=Hello Admin",
     );
+  });
+
+  it("charges the discounted prices", () => {
+    expect(MIRAKURU_PLANS.map((plan) => plan.price)).toEqual([2560, 5800, 8000]);
+    expect(MIRAKURU_PLANS.map(discountPercent)).toEqual([26, 22, 20]);
   });
 
   it("adds new time after the time still left", () => {
