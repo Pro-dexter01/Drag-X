@@ -63,16 +63,16 @@ export function SupportUsBar() {
       <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 px-5 py-8 backdrop-blur-sm"
         role="dialog" aria-modal="true" aria-labelledby="support-us-title">
         <section className="relative w-full max-w-sm overflow-hidden rounded-[26px] border border-primary/30 bg-[#090909] px-6 pb-5 pt-7 text-center shadow-[0_20px_90px_rgba(0,0,0,.8),0_0_45px_rgba(255,115,0,.12)]">
+          <button type="button" aria-label="Close support notification" onClick={() => setPresentation("bar")}
+            className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[.04] text-white/65 transition hover:border-primary/40 hover:bg-primary/10 hover:text-white">
+            <X className="h-4 w-4" />
+          </button>
           <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/15 to-transparent" />
           <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-2xl font-black italic text-primary shadow-[0_0_28px_rgba(255,115,0,.12)]">D</div>
           <p className="relative mt-5 text-[10px] font-black tracking-[.28em] text-primary">DRAG X COMMUNITY</p>
           <h2 id="support-us-title" className="relative mt-2 text-2xl font-black tracking-tight text-white">SUPPORT US!</h2>
           <p className="relative mx-auto mt-2 max-w-[260px] text-sm leading-6 text-white/60">Join our official channels for updates, announcements and more.</p>
           <div className="relative mt-6"><SocialLinks links={links} /></div>
-          <button type="button" onClick={() => setPresentation("bar")}
-            className="relative mt-7 flex h-12 w-full items-center justify-center rounded-xl bg-primary px-5 text-xs font-black tracking-[.16em] text-black shadow-[0_5px_22px_rgba(255,115,0,.2)] transition hover:brightness-110 active:scale-[.98]">
-            CANCEL
-          </button>
         </section>
       </div>
     ) : (
