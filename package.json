@@ -14,9 +14,6 @@
     "lint": "eslint .",
     "format": "prettier --write ."
   },
-  "overrides": {
-    "rolldown": "1.2.1"
-  },
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
