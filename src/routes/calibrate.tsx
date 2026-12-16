@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Apple, Check, Gauge, ScanLine, Smartphone, Zap, X, Sparkles, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,7 +13,6 @@ import type { CalibrationResult, DevicePlatform, TouchProfile } from "@/lib/engi
 import { DragMotionCapture } from "@/components/drag-motion-capture";
 import { detectDevice } from "@/lib/device-detection";
 import { AppHeader } from "@/components/app-header";
-import { publicConfigQuery } from "@/lib/public-config";
 
 // Display input accepts both compact native values and the human-friendly Mobile API format, e.g. 6.77", 1080 x 2392 pixels.
 export const Route = createFileRoute("/calibrate")({ ssr:false, head:()=>({meta:[{title:"DRAG X Calibration Engine"},{name:"description",content:"Hardware-aware Free Fire sensitivity calibration."}]}), component:CalibratePage });
@@ -35,7 +33,6 @@ type FormProps={dragMethod:DragMethod;setDragMethod:(v:DragMethod)=>void;bridgeS
 
 function CalibratePage(){
  const check=useServerFn(checkAccessKey),trialStatus=useServerFn(getFreeTrialStatus),calibrate=useServerFn(runCalibrationV3),feedback=useServerFn(submitCalibrationFeedback),recommended=useServerFn(publicRecommendedSettings),download=useServerFn(downloadExternalSettings),searchDevicesFn=useServerFn(searchDeviceProfiles),createDeviceSession=useServerFn(createMobileApiSession);
- const { data: publicConfig } = useQuery(publicConfigQuery);
  const [showTrialNotice,setShowTrialNotice]=useState(false);
  const searchDevices=useCallback(async(query:string)=>{try{const r=await searchDevicesFn({data:{query}});return r.devices??[];}catch{return []; }},[searchDevicesFn]);
  const storedAccess = typeof window!=="undefined" && Boolean(getStoredAccessKey() && getStoredAccessSession());
