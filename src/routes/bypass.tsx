@@ -1,10 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AppHeader } from "@/components/app-header";
 import { ArrowRight, KeyRound, ShieldCheck, Users } from "lucide-react";
-import { useEffect } from "react";
 import { NeonButton, Panel } from "@/components/dx";
-import { publicConfigQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/bypass")({
   ssr: false,
@@ -19,27 +16,6 @@ export const Route = createFileRoute("/bypass")({
 
 function BypassPage() {
   const navigate = useNavigate();
-  const { data: config, isLoading } = useQuery(publicConfigQuery);
-
-  useEffect(() => {
-    if (!isLoading && config && !config.app.bypass_premium_enabled) {
-      void navigate({ to: "/premium", replace: true });
-    }
-  }, [config, isLoading, navigate]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <AppHeader />
-        <main className="mx-auto max-w-2xl px-4 py-24 text-center">
-          <p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING ACCESS</p>
-        </main>
-      </div>
-    );
-  }
-
-  if (!config?.app.bypass_premium_enabled) return null;
-
   return (
     <div className="min-h-screen bg-background">
       <AppHeader />
@@ -52,7 +28,7 @@ function BypassPage() {
             <p className="mt-7 text-[10px] font-bold tracking-[.38em] text-primary">DRAG X · FREE TRIAL ACCESS</p>
             <h1 className="display mt-3 text-3xl tracking-[.12em] text-white sm:text-5xl">GET A NEW FREE TRIAL</h1>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground">
-              Choose the existing DRAG X social-access route, or enter an access code if you already have one.
+              Continue through the social-access steps, then enter your DRAG X access code.
             </p>
           </div>
 
@@ -82,10 +58,10 @@ function BypassPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-bold tracking-[.28em] text-primary">OPTION 02</p>
                   <h2 className="mt-1 text-lg font-bold text-white">Have an access code?</h2>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Already have a DRAG X access code? Enter it here to continue directly to verification.</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">Continue to the social tasks first, or skip them and enter your access code on the next screen.</p>
                 </div>
               </div>
-              <NeonButton className="mt-5 w-full" onClick={() => navigate({ to: "/access-key" })}>
+              <NeonButton className="mt-5 w-full" onClick={() => navigate({ to: "/social-access" })}>
                 ENTER ACCESS CODE
                 <ArrowRight className="h-4 w-4" />
               </NeonButton>
