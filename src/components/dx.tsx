@@ -6,7 +6,7 @@ export function Logo({ className, showName = true }: { className?: string; showN
   return (
     <Link
       to="/"
-      className={cn("group inline-flex items-center gap-1 select-none", className)}
+      className={cn("group inline-flex items-center gap-0 select-none", className)}
       aria-label="DragX"
     >
       <img
@@ -16,7 +16,7 @@ export function Logo({ className, showName = true }: { className?: string; showN
         className="h-20 w-28 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105"
       />
       {showName ? (
-        <span className="display flex items-baseline text-foreground font-black tracking-[0.04em]">
+        <span className="display -ml-1 flex items-baseline text-foreground font-black tracking-[0.04em]">
           <span className="text-[32px] leading-none">D</span>
           <span className="text-[22px] font-extrabold leading-none tracking-[0.01em]">ʀᴀɢ</span>
           <span className="text-[32px] leading-none text-primary">X</span>
