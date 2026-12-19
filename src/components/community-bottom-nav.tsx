@@ -36,42 +36,60 @@ export function CommunityBottomNav() {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => setMounted(true), []);
+  useEffect(() => setOpen(false), [location.pathname]);
 
   if (!mounted || location.pathname.startsWith("/admin")) return null;
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[1000] flex justify-start px-4 pt-[max(env(safe-area-inset-top),12px)] sm:px-8">
-      <div className="pointer-events-auto relative">
+    <>
+      <div className="pointer-events-none fixed left-0 top-0 z-[1000] px-4 pt-[max(env(safe-area-inset-top),12px)] sm:px-8">
         <button type="button" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-expanded={open} aria-controls="dragx-global-menu"
           onClick={() => setOpen(value => !value)}
-          className={"flex h-11 w-11 items-center justify-center rounded-xl border shadow-[0_8px_28px_rgba(0,0,0,.4)] backdrop-blur-xl transition " + (open ? "border-primary/50 bg-[#090909] text-primary" : "border-white/15 bg-black/75 text-white hover:border-primary/40 hover:text-primary")}>
+          className={"pointer-events-auto flex h-11 w-11 items-center justify-center rounded-xl border shadow-[0_8px_28px_rgba(0,0,0,.4)] backdrop-blur-xl transition " + (open ? "border-primary/50 bg-[#090909] text-primary" : "border-white/15 bg-black/75 text-white hover:border-primary/40 hover:text-primary")}>
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
-        {open ? <>
-          <button type="button" aria-label="Close menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
-          <nav id="dragx-global-menu" aria-label="DRAG X site navigation" className="absolute left-0 top-[calc(100%+10px)] z-50 max-h-[min(78vh,680px)] w-[min(88vw,340px)] overflow-y-auto rounded-2xl border border-white/10 bg-[#090909]/[.98] p-3 shadow-[0_24px_80px_rgba(0,0,0,.75)] backdrop-blur-2xl">
-            <div className="mb-3 flex items-center justify-between border-b border-white/[.07] px-2 pb-3">
-              <div><p className="text-[9px] font-black tracking-[.25em] text-primary">DRAG X</p><p className="mt-1 text-xs text-white/45">Navigation</p></div>
-              <span className="rounded-md border border-primary/20 bg-primary/[.07] px-2 py-1 text-[8px] font-bold tracking-widest text-primary">MENU</span>
+      </div>
+      {open ? <>
+        <button type="button" aria-label="Close navigation overlay" className="fixed inset-0 z-[998] bg-black/75 backdrop-blur-sm" onClick={() => setOpen(false)} />
+        <aside id="dragx-global-menu" aria-label="DRAG X site navigation" className="flux-sidebar fixed inset-y-0 left-0 z-[999] flex w-[min(86vw,282px)] flex-col border-r border-white/10 shadow-[20px_0_70px_rgba(0,0,0,.55)]">
+          <div className="flex items-center justify-between px-5 pb-5 pt-[max(calc(env(safe-area-inset-top)+18px),30px)]">
+            <div>
+              <p className="text-[11px] font-black tracking-[.28em] text-primary">DRAG X</p>
+              <p className="mt-1 text-[9px] tracking-[.2em] text-white/35">FLUX NAVIGATION</p>
             </div>
-            {groups.map(group => <section key={group.title} className="mb-3 last:mb-0">
-              <p className="px-2 pb-1.5 pt-2 text-[8px] font-black tracking-[.22em] text-white/30">{group.title}</p>
-              <div className="grid gap-1">
+            <button className="flux-icon-button" onClick={() => setOpen(false)} aria-label="Close navigation"><X className="h-4 w-4" /></button>
+          </div>
+          <div className="mx-4 mb-5 flex items-center gap-3 rounded-2xl border border-primary/15 bg-primary/[.045] p-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/20 bg-primary/[.08]"><Menu className="h-4 w-4 text-primary" /></div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-semibold tracking-[.22em] text-white">SITE NAVIGATION</p>
+              <p className="mt-1 truncate text-[9px] text-white/35">Explore DRAG X</p>
+            </div>
+          </div>
+          <nav className="flux-nav flex-1 space-y-6 overflow-y-auto px-3 pb-6">
+            {groups.map(group => <section key={group.title}>
+              <p className="mb-2 px-3 text-[9px] font-semibold tracking-[.26em] text-white/30">{group.title}</p>
+              <div className="space-y-1">
                 {group.items.map(item => {
                   if ("feature" in item && item.feature === "chat" && !data?.community_chat_enabled) return null;
                   if ("feature" in item && item.feature === "huds" && !data?.community_hud_library_enabled) return null;
-                  const active = location.pathname === item.to;
+                  const active = location.pathname === item.to || (item.to !== "/calibrate" && location.pathname.startsWith(item.to + "/"));
                   return <Link key={item.to} to={item.to as any} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
-                    className={"flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition " + (active ? "bg-primary/[.10] text-primary" : "text-white/65 hover:bg-white/[.05] hover:text-white")}>
-                    <item.Icon className="h-4 w-4 shrink-0" /><span className="flex-1">{item.label}</span><ChevronRight className="h-3.5 w-3.5 text-white/20" />
+                    className={"flux-nav-item group flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs transition-all duration-200 " + (active ? "is-active" : "")}>
+                    <item.Icon className="h-4 w-4 shrink-0" /><span className="flex-1">{item.label}</span>
+                    {active ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5 opacity-25" />}
                   </Link>;
                 })}
               </div>
             </section>)}
           </nav>
-        </> : null}
-      </div>
-    </div>,
+          <div className="mx-4 mb-4 rounded-2xl border border-white/[.07] bg-white/[.025] p-3">
+            <p className="text-[9px] tracking-[.18em] text-white/35">DRAG X / FLUX EXPERIENCE</p>
+            <p className="mt-1 text-[9px] text-white/25">Navigation menu</p>
+          </div>
+        </aside>
+      </> : null}
+    </>,
     document.body
   );
 }
