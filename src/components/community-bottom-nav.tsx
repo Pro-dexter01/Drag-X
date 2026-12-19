@@ -42,7 +42,7 @@ export function CommunityBottomNav() {
 
   return createPortal(
     <>
-      <div style={{ position: "fixed", top: "max(env(safe-area-inset-top), 12px)", left: "12px", right: "auto", bottom: "auto", zIndex: 2147483647, transform: "none" }} className="!pointer-events-none !fixed !left-3 !top-0 !bottom-auto !right-auto !z-[2147483647] px-4 pt-[max(env(safe-area-inset-top),12px)] sm:px-8">
+      <div style={{ position: "fixed", top: "calc(env(safe-area-inset-top) + 68px)", left: "12px", right: "auto", bottom: "auto", zIndex: 2147483647, transform: "none" }} className="!pointer-events-none !fixed !left-3 !top-[calc(env(safe-area-inset-top)+68px)] !bottom-auto !right-auto !z-[2147483647] px-4 sm:px-8">
         <button type="button" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-expanded={open} aria-controls="dragx-global-menu"
           onClick={() => setOpen(value => !value)}
           className={"pointer-events-auto flex h-11 w-11 items-center justify-center rounded-xl border shadow-[0_8px_28px_rgba(0,0,0,.4)] backdrop-blur-xl transition " + (open ? "border-primary/50 bg-[#090909] text-primary" : "border-white/15 bg-black/75 text-white hover:border-primary/40 hover:text-primary")}>
