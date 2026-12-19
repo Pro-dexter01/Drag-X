@@ -71,7 +71,7 @@ export function AppHeader() {
   ]);
 
   return (
-    <div className="w-full px-1 pt-1 sm:px-1">
+    <div className="w-full px-0 pt-1 sm:px-0">
       <Logo />
     </div>
   );
