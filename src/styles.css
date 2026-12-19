@@ -1376,3 +1376,105 @@ body:not(:has(.theme-admin)) > .dx-global-flux-field { position:fixed !important
   .flux-premium-aurora { display:none !important; }
 }
 
+
+/* DRAG X GLOBAL PREMIUM ORANGE SYSTEM — shared by every public and admin page. */
+:root {
+  --dx-premium-950:#100804;
+  --dx-premium-900:#1a0b05;
+  --dx-premium-850:#211006;
+  --dx-premium-800:#2a1408;
+  --dx-premium-700:#3a1b0a;
+  --dx-premium-orange:#f47718;
+  --dx-premium-orange-bright:#ff8f32;
+  --dx-premium-orange-light:#ffb66f;
+  --dx-premium-orange-pale:#ffd3a5;
+  --dx-premium-line:rgba(255,145,65,.18);
+  --dx-premium-glow:rgba(244,119,24,.14);
+}
+html { color-scheme:dark; background:var(--dx-premium-950); }
+body {
+  color:#f8eee5;
+  background:
+    radial-gradient(ellipse at 82% -12%,rgba(255,125,35,.19),transparent 38%),
+    radial-gradient(ellipse at -12% 42%,rgba(166,65,12,.15),transparent 38%),
+    linear-gradient(145deg,var(--dx-premium-950),#180b05 54%,#0d0704) !important;
+}
+body::before {
+  background:linear-gradient(115deg,transparent 15%,rgba(255,146,67,.025) 48%,transparent 78%);
+}
+::selection { color:#1a0b05; background:#ffb66f; }
+a { text-decoration-color:rgba(255,166,98,.35); }
+:where(button,[role="button"],input,select,textarea):focus-visible {
+  outline:2px solid var(--dx-premium-orange-light);
+  outline-offset:3px;
+}
+:where(.panel,.card,[class*="rounded-2xl"][class*="border"],[class*="rounded-3xl"][class*="border"]) {
+  border-color:var(--dx-premium-line);
+}
+:where(.panel) {
+  background:linear-gradient(145deg,rgba(48,25,12,.84),rgba(23,12,7,.91));
+  box-shadow:0 20px 65px rgba(0,0,0,.24),inset 0 1px rgba(255,190,130,.035);
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) {
+  color:#fff4e9;
+  border-color:rgba(255,160,91,.19);
+  background-color:rgba(40,20,9,.62);
+}
+:where(input,select,textarea)::placeholder { color:rgba(255,220,193,.36); }
+:where(input,select,textarea):focus {
+  border-color:rgba(255,151,70,.72) !important;
+  box-shadow:0 0 0 3px rgba(255,128,39,.12) !important;
+}
+:where(button,a).bg-primary,
+:where(button,a)[class*="bg-primary"] {
+  color:#1b0b04;
+  background-image:linear-gradient(120deg,#e96d12,#ffad5c 58%,#ffd09b);
+}
+:where(button,a)[class*="border-primary"] { border-color:rgba(255,157,83,.52); }
+:where(.text-primary) { color:var(--dx-premium-orange-light) !important; }
+:where(.bg-background) { background-color:var(--dx-premium-950); }
+:where(.border-border,.border-input) { border-color:var(--dx-premium-line); }
+:where(.text-muted-foreground) { color:rgba(255,225,201,.48); }
+:where(.flux-admin-main .panel,.dx-calibration .panel) {
+  border-color:rgba(255,151,73,.17);
+  background:linear-gradient(145deg,rgba(48,25,12,.84),rgba(20,11,7,.94));
+}
+:where(.flux-sidebar,.flux-topbar) {
+  background-color:rgba(20,10,5,.94);
+  border-color:rgba(255,151,73,.13);
+}
+:where(.flux-nav-item.is-active) {
+  color:#ffd0a0;
+  border-color:rgba(255,145,65,.28);
+  background:linear-gradient(100deg,rgba(244,119,24,.19),rgba(244,119,24,.055));
+  box-shadow:inset 2px 0 var(--dx-premium-orange-bright),0 8px 30px rgba(0,0,0,.16);
+}
+:where(.flux-icon-button,.flux-brand-mark) {
+  color:var(--dx-premium-orange-light);
+  border-color:rgba(255,151,73,.24);
+  background:linear-gradient(145deg,rgba(244,119,24,.15),rgba(244,119,24,.035));
+}
+:where(.flux-premium) {
+  background:
+    radial-gradient(ellipse at 50% -5%,rgba(255,115,0,.18),transparent 38%),
+    linear-gradient(145deg,#100804,#1b0c05 58%,#0d0704) !important;
+}
+:where(.flux-premium-console,.flux-premium-pricing .flux-console-stat) {
+  border-color:rgba(255,151,73,.2);
+  background:linear-gradient(145deg,rgba(58,29,13,.75),rgba(22,11,6,.9));
+}
+:where(.flux-premium-primary) {
+  color:#1b0b04 !important;
+  background:linear-gradient(115deg,#e96d12,#ff9c43 62%,#ffd09b) !important;
+  box-shadow:0 12px 35px rgba(220,91,13,.18);
+}
+:where(.flux-premium-primary:hover) { filter:brightness(1.08); }
+:where(.flux-premium .flux-premium-title span) {
+  background:linear-gradient(100deg,#ff8b2e,#ffc184 58%,#fff0dc);
+  color:transparent;
+  background-clip:text;
+  -webkit-background-clip:text;
+}
+@media(prefers-reduced-motion:reduce) {
+  body::before { animation:none !important; }
+}
