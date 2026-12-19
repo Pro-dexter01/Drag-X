@@ -6,7 +6,7 @@ export function Logo({ className, showName = true }: { className?: string; showN
   return (
     <Link
       to="/"
-      className={cn("group inline-flex items-center gap-2.5 select-none", className)}
+      className={cn("group inline-flex items-center gap-1 select-none", className)}
       aria-label="DragX"
     >
       <img
