@@ -13,13 +13,13 @@ export function Logo({ className, showName = true }: { className?: string; showN
         src="/drag-x-logo.webp?v=6"
         alt=""
         aria-hidden="true"
-        className="h-14 w-20 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105"
+        className="h-20 w-28 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105"
       />
       {showName ? (
         <span className="display flex items-baseline text-foreground font-black tracking-[0.04em]">
-          <span className="text-[25px] leading-none">D</span>
-          <span className="text-[17px] font-extrabold leading-none tracking-[0.01em]">ʀᴀɢ</span>
-          <span className="text-[25px] leading-none text-primary">X</span>
+          <span className="text-[32px] leading-none">D</span>
+          <span className="text-[22px] font-extrabold leading-none tracking-[0.01em]">ʀᴀɢ</span>
+          <span className="text-[32px] leading-none text-primary">X</span>
         </span>
       ) : null}
     </Link>
