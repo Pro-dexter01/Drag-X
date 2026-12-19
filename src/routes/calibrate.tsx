@@ -105,7 +105,12 @@ function CalibrationForm(p:FormProps){
      <button type="button" onClick={p.autoDetect} disabled={p.autoDetecting} className="cal-v2-secondary-btn"><ScanLine className="h-4 w-4"/>{p.autoDetecting?"CHECKING…":"AUTO DETECT HARDWARE"}</button>
     </div>
     {p.detectionMessage?<div className="cal-v2-feedback">{p.detectionMessage}</div>:<p className="cal-v2-hint">Enter your device model. DRAG X uses matched specifications when available; you can edit missing values yourself. Mirakuru connection is optional.</p>}
-    <div className="cal-v2-field-block"><Field label="OPERATING SYSTEM" hint="Automatically detected"><input className={inputClass} value={p.platform==="IPHONE"?"iOS / iPhone":"Android"} readOnly aria-readonly="true"/></Field></div>
+    <div className="cal-v2-field-block">
+     <p className="mb-2 text-[9px] font-bold tracking-[.25em] text-muted-foreground">OPERATING SYSTEM</p>
+     <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/30 p-1.5" role="group" aria-label="Choose operating system">
+      {(["ANDROID","IPHONE"] as const).map(option=><button key={option} type="button" aria-pressed={p.platform===option} onClick={()=>p.setPlatform(option)} className={`rounded-lg px-3 py-3 text-xs font-bold transition ${p.platform===option?"bg-primary text-black shadow-[0_4px_18px_rgba(255,115,0,.18)]":"text-muted-foreground hover:bg-white/[.05] hover:text-white"}`}>{option==="ANDROID"?"Android":"iOS / iPhone"}</button>)}
+     </div>
+    </div>
     <div className="cal-v2-field-block"><Field label="PHYSICAL RAM" hint="GB · optional"><input className={inputClass} type="number" min="0.5" max="64" step="0.5" value={p.ram} onChange={e=>p.setRam(e.target.value)} placeholder="Enter RAM if known" /></Field></div>
     {p.platform==="ANDROID"?<div className="cal-v2-bridge"><div className="cal-v2-bridge-copy"><span className={p.bridgeStatus==="RECEIVED"?"is-connected":""}><Zap className="h-4 w-4"/></span><div><b>{p.bridgeStatus==="RECEIVED"?"Device connected":p.bridgeStatus==="WAITING"?"Waiting for device…":"Live device connection"}</b><small>{p.bridgeStatus==="RECEIVED"?"Supported device details imported from Mirakuru.":p.bridgeStatus==="FAILED"?"No app connection was received. You can continue with manual or matched device details.":"Optional: import supported device details from Mirakuru. You can use DRAG X without connecting."}</small></div></div><button type="button" onClick={p.connectBridge} disabled={p.bridgeBusy} className="cal-v2-connect-btn">{p.bridgeBusy?"OPENING…":p.bridgeStatus==="RECEIVED"?"CONNECTED":p.bridgeStatus==="FAILED"?"TRY AGAIN":"CONNECT APP"}</button></div>:null}
    </section>
