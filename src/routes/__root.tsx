@@ -6,7 +6,6 @@ import { AudioProvider } from "@/lib/audio";
 import { Toaster } from "@/components/ui/sonner";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
-import { CommunityBottomNav } from "@/components/community-bottom-nav";
 import { SupportUsBar } from "@/components/support-us-bar";
 
 function NotFoundComponent() {
@@ -150,5 +149,5 @@ function NexusVersionGuard() {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext(); const router = useRouter();
   useEffect(() => { if (!isSupabaseConfigured()) return; const { data } = supabase.auth.onAuthStateChange((event) => { if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return; router.invalidate(); if (event !== "SIGNED_OUT") queryClient.invalidateQueries(); }); return () => data.subscription.unsubscribe(); }, [router, queryClient]);
-  return <QueryClientProvider client={queryClient}><I18nProvider><AudioProvider><Outlet /><CommunityBottomNav /><SupportUsBar /></AudioProvider></I18nProvider><Toaster position="bottom-right" /><NexusVersionGuard /></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><AudioProvider><Outlet /><SupportUsBar /></AudioProvider></I18nProvider><Toaster position="bottom-right" /><NexusVersionGuard /></QueryClientProvider>;
 }
