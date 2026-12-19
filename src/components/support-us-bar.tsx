@@ -57,7 +57,7 @@ export function SupportUsBar() {
   if (!mounted || dismissed || pathname.startsWith("/admin")) return null;
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[2147483000] flex justify-center px-4 pt-[calc(env(safe-area-inset-top)+14px)]"
+    <div className="pointer-events-none fixed inset-0 z-[2147483000] flex items-center justify-center px-5 py-6"
       role="region" aria-label="DRAG X community notification">
       <section className="pointer-events-auto relative w-full max-w-[420px] overflow-hidden rounded-2xl border border-primary/25 bg-[#080808]/95 px-5 pb-5 pt-5 text-center shadow-[0_18px_65px_rgba(0,0,0,.72),0_0_35px_rgba(255,115,0,.10)] backdrop-blur-2xl sm:px-7 sm:pb-6 sm:pt-6">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-primary/[.13] via-primary/[.04] to-transparent" />
