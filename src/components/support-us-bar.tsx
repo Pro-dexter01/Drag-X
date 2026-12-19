@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -18,23 +18,23 @@ function SocialBrandMark({ platform }: { platform: string }) {
   };
   const icon = icons[platform.toUpperCase()];
   if (!icon) return <span className="text-[10px] font-black">{platform.slice(0, 2)}</span>;
-  return <img src={`https://cdn.simpleicons.org/${icon.slug}/${icon.color}`} alt="" aria-hidden="true" className="h-6 w-6 object-contain" loading="lazy" decoding="async" />;
+  return <img src={`https://cdn.simpleicons.org/${icon.slug}/${icon.color}`} alt="" aria-hidden="true" className="h-5 w-5 object-contain" loading="lazy" decoding="async" />;
 }
 
-function SocialLinks({ links, compact = false }: { links: any[]; compact?: boolean }) {
+function SocialLinks({ links }: { links: any[] }) {
   const colors: Record<string, string> = {
     WHATSAPP: "#25D366", TIKTOK: "#ffffff", INSTAGRAM: "#E4405F",
     YOUTUBE: "#FF0033", FACEBOOK: "#1877F2", TELEGRAM: "#229ED9",
     X: "#ffffff", DISCORD: "#5865F2",
   };
   return (
-    <div className={`flex items-center ${compact ? "gap-1.5" : "flex-wrap justify-center gap-3"}`}>
+    <div className="flex flex-wrap items-center justify-center gap-2.5">
       {links.map((item) => {
         const platform = item.platform.toUpperCase();
         return (
           <a key={item.id} href={item.url} target="_blank" rel="noreferrer"
             aria-label={item.label || platform} title={item.label || platform}
-            className={`flex items-center justify-center rounded-xl border border-white/10 bg-white/[.04] transition hover:-translate-y-0.5 hover:border-primary/50 ${compact ? "h-8 w-8" : "h-12 w-12"}`}
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[.04] transition hover:-translate-y-0.5 hover:border-primary/50 hover:bg-primary/10"
             style={{ color: colors[platform] || "#f97316" }}>
             <SocialBrandMark platform={platform} />
           </a>
@@ -48,45 +48,53 @@ export function SupportUsBar() {
   const location = useLocation();
   const { data: links = [] } = useQuery(socialLinksQuery);
   const [mounted, setMounted] = useState(false);
-  // Each fresh site load starts with the centered OPay-style prompt.
-  // Cancel changes it into the persistent bottom support bar for this visit.
-  const [presentation, setPresentation] = useState<"prompt" | "bar">("prompt");
+  const [dismissed, setDismissed] = useState(false);
+  const [showChannels, setShowChannels] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
   const pathname = location.pathname;
-  if (!mounted || pathname.startsWith("/admin")) return null;
+  if (!mounted || dismissed || pathname.startsWith("/admin")) return null;
 
-  const hasBottomNav = pathname !== "/" && pathname !== "/premium";
   return createPortal(
-    presentation === "prompt" ? (
-      <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 px-5 py-8 backdrop-blur-sm"
-        role="dialog" aria-modal="true" aria-labelledby="support-us-title">
-        <section className="relative w-full max-w-sm overflow-hidden rounded-[26px] border border-primary/30 bg-[#090909] px-6 pb-5 pt-7 text-center shadow-[0_20px_90px_rgba(0,0,0,.8),0_0_45px_rgba(255,115,0,.12)]">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/15 to-transparent" />
-          <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-2xl font-black italic text-primary shadow-[0_0_28px_rgba(255,115,0,.12)]">D</div>
-          <p className="relative mt-5 text-[10px] font-black tracking-[.28em] text-primary">DRAG X COMMUNITY</p>
-          <h2 id="support-us-title" className="relative mt-2 text-2xl font-black tracking-tight text-white">SUPPORT US!</h2>
-          <p className="relative mx-auto mt-2 max-w-[260px] text-sm leading-6 text-white/60">Join our official channels for updates, announcements and more.</p>
-          <div className="relative mt-6"><SocialLinks links={links} /></div>
-          <button type="button" onClick={() => setPresentation("bar")}
-            className="relative mt-7 flex h-12 w-full items-center justify-center rounded-xl bg-primary px-5 text-xs font-black tracking-[.16em] text-black shadow-[0_5px_22px_rgba(255,115,0,.2)] transition hover:brightness-110 active:scale-[.98]">
-            CANCEL
-          </button>
-        </section>
-      </div>
-    ) : (
-      <aside aria-label="Support DRAG X and join our official channels"
-        className={`pointer-events-none fixed inset-x-0 z-[1001] px-2 ${hasBottomNav ? "bottom-[calc(78px+env(safe-area-inset-bottom))]" : "bottom-2"}`}>
-        <div className="pointer-events-auto mx-auto flex max-w-xl items-center gap-2 rounded-2xl border border-primary/25 bg-[#090909]/95 px-3 py-2 shadow-[0_10px_36px_rgba(0,0,0,.6)] backdrop-blur-xl">
-          <div className="min-w-0 flex-1">
-            <p className="text-[9px] font-black tracking-[.2em] text-primary">SUPPORT US!</p>
-            <p className="mt-0.5 truncate text-[10px] text-white/55">Join official channels for more updates</p>
-          </div>
-          <SocialLinks links={links} compact />
+    <div className="fixed inset-0 z-[2147483000] flex items-center justify-center overflow-y-auto bg-black/80 px-5 py-8 backdrop-blur-[5px]"
+      role="dialog" aria-modal="true" aria-labelledby="support-us-title">
+      <section className="relative my-auto w-full max-w-[440px] overflow-hidden rounded-[28px] border border-primary/25 bg-[#080808] px-6 pb-6 pt-8 text-center shadow-[0_24px_100px_rgba(0,0,0,.85),0_0_55px_rgba(255,115,0,.10)] sm:px-9 sm:pb-8 sm:pt-9">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-primary/[.13] via-primary/[.04] to-transparent" />
+        <button type="button" onClick={() => setDismissed(true)} aria-label="Close support notification"
+          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-white/45 transition hover:bg-white/[.07] hover:text-white">
+          <X className="h-5 w-5" />
+        </button>
+
+        <div className="relative mx-auto flex h-[76px] w-[76px] items-center justify-center">
+          <div className="absolute inset-0 rounded-full bg-primary/20 blur-2xl" />
+          <img src="/drag-x-logo.webp" alt="DRAG X" className="relative h-[70px] w-[70px] object-contain drop-shadow-[0_0_18px_rgba(255,115,0,.45)]" />
         </div>
-      </aside>
-    ),
+
+        <p className="relative mt-5 text-[10px] font-black tracking-[.28em] text-primary">DRAG X COMMUNITY</p>
+        <h2 id="support-us-title" className="relative mt-3 text-[26px] font-black leading-tight tracking-[-.04em] text-white sm:text-[30px]">
+          Stay connected with DRAG X.
+        </h2>
+        <p className="relative mx-auto mt-3 max-w-[330px] text-sm leading-6 text-white/55">
+          Get the latest updates, announcements, tips and community news from our official channels.
+        </p>
+
+        <button type="button" onClick={() => setShowChannels((value) => !value)}
+          className="relative mt-7 flex h-[58px] w-full items-center justify-center gap-3 rounded-xl bg-primary px-5 text-[13px] font-black tracking-[.12em] text-black shadow-[0_7px_28px_rgba(255,115,0,.2)] transition hover:brightness-110 active:scale-[.985]">
+          {showChannels ? "HIDE CHANNELS" : "JOIN OUR COMMUNITY"}
+          <ArrowRight className={`h-5 w-5 transition-transform ${showChannels ? "rotate-90" : ""}`} />
+        </button>
+
+        {showChannels && (
+          <div className="relative mt-5 border-t border-white/[.08] pt-5">
+            <p className="mb-4 text-[10px] font-bold tracking-[.2em] text-white/45">FOLLOW OUR OFFICIAL CHANNELS</p>
+            {links.length > 0 ? <SocialLinks links={links} /> : (
+              <p className="text-xs text-white/45">Official community links are currently unavailable.</p>
+            )}
+          </div>
+        )}
+      </section>
+    </div>,
     document.body
   );
 }
