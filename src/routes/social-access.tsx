@@ -5,11 +5,11 @@ import { Logo } from "@/components/dx";
 import { LanguageMenu } from "@/lib/i18n";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Clock3, ExternalLink, ImagePlus, KeyRound, ShieldCheck } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { getSocialTaskStatus, submitSocialTaskEvidence } from "@/lib/social-task.functions";
-import { publicConfigQuery, socialLinksQuery } from "@/lib/public-config";
+import { socialLinksQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/social-access")({
   ssr: false,
@@ -51,7 +51,6 @@ function SocialAccessPage() {
   const [sessionToken] = useState(getOrCreateSessionToken);
   const [opened, setOpened] = useState<Platform[]>([]);
   const [previews, setPreviews] = useState<Partial<Record<Platform, string>>>({});
-  const { data: config, isLoading: configLoading } = useQuery(publicConfigQuery);
   const { data: links, isLoading: linksLoading } = useQuery(socialLinksQuery);
   const statusQuery = useQuery({
     queryKey: ["social-task-status", sessionToken],
@@ -74,10 +73,6 @@ function SocialAccessPage() {
     onError: (error) => toast.error(error instanceof Error ? error.message : "Screenshot submission failed."),
   });
 
-  useEffect(() => {
-    if (!configLoading && config && !config.app.bypass_premium_enabled) navigate({ to: "/premium", replace: true });
-  }, [config, configLoading, navigate]);
-
   const taskLinks = useMemo(() => (["WHATSAPP", "TIKTOK"] as Platform[]).map((platform) => (links ?? []).find((link) => link.platform.toUpperCase() === platform)).filter((link): link is NonNullable<typeof link> => Boolean(link)), [links]);
   const statusRows = statusQuery.data?.tasks ?? [];
   const statusFor = (platform: Platform) => statusRows.find((row) => row.platform === platform);
@@ -89,11 +84,9 @@ function SocialAccessPage() {
     setOpened((current) => current.includes(platform) ? current : [...current, platform]);
   }
 
-  if (configLoading || linksLoading) {
+  if (linksLoading) {
     return <div className="min-h-screen bg-background"><AppHeader/><main className="mx-auto max-w-3xl px-4 py-24 text-center"><p className="text-xs font-medium tracking-[.3em] text-muted-foreground">LOADING SOCIAL TASKS</p></main></div>;
   }
-  if (!config?.app.bypass_premium_enabled) return null;
-
   return (
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5"><Logo /><LanguageMenu /></header>
@@ -143,7 +136,13 @@ function SocialAccessPage() {
           <p className="mt-2 text-right text-[10px] tracking-wider text-muted-foreground">{verifiedCount * 50}% VERIFIED</p>
           {complete ? <div className="mt-5 rounded-xl border border-primary/30 bg-primary/[.06] p-5"><div className="flex items-center gap-2 text-primary"><CheckCircle2 className="h-5 w-5" /><p className="text-sm font-bold">BOTH TASKS VERIFIED</p></div><p className="mt-2 text-xs leading-6 text-white/65">Your social tasks are verified. Check the official DRAG X WhatsApp channel or TikTok account below for the access key that DRAG X publishes. This website does not generate or automatically send access keys.</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{taskLinks.map((link) => <a key={link.platform} href={link.url} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 rounded-lg border border-primary/30 px-4 py-3 text-xs font-bold text-primary transition hover:bg-primary/10"><ExternalLink className="h-4 w-4" /> CHECK {link.platform === "WHATSAPP" ? "WHATSAPP CHANNEL" : "TIKTOK ACCOUNT"}</a>)}</div></div> : <p className="mt-4 text-xs leading-5 text-muted-foreground">After both screenshots are verified, check the configured DRAG X WhatsApp channel or TikTok account for the access key published by the owner. No key is generated or delivered automatically. If either task needs review, the status will update here.</p>}
         </section>
-        <div className="mt-6 flex justify-center"><button type="button" onClick={() => navigate({ to: "/bypass" })} className="text-xs text-muted-foreground transition hover:text-white">Back to bypass options</button></div>
+        <section className="mx-auto mt-6 max-w-4xl rounded-2xl border border-primary/20 bg-black/30 p-5 sm:p-6">
+          <p className="text-center text-xs leading-6 text-muted-foreground">When you have followed the channels and submitted your screenshots, tap Done. If you prefer not to complete the social tasks, you can skip this step.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <button type="button" onClick={() => navigate({ to: "/access-key" })} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-xs font-black tracking-widest text-black transition hover:brightness-110">DONE — CONTINUE <KeyRound className="h-4 w-4" /></button>
+            <button type="button" onClick={() => navigate({ to: "/access-key" })} className="flex h-12 items-center justify-center rounded-xl border border-white/15 bg-white/[.035] px-5 text-xs font-bold tracking-widest text-white transition hover:border-primary/30 hover:text-primary">SKIP SOCIAL TASKS</button>
+          </div>
+        </section>
       </main>
     </div>
   );
