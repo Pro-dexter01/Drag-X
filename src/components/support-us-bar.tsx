@@ -57,9 +57,9 @@ export function SupportUsBar() {
   if (!mounted || dismissed || pathname.startsWith("/admin")) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[2147483000] flex items-center justify-center overflow-y-auto bg-black/80 px-5 py-8 backdrop-blur-[5px]"
-      role="dialog" aria-modal="true" aria-labelledby="support-us-title">
-      <section className="relative my-auto w-full max-w-[440px] overflow-hidden rounded-[28px] border border-primary/25 bg-[#080808] px-6 pb-6 pt-8 text-center shadow-[0_24px_100px_rgba(0,0,0,.85),0_0_55px_rgba(255,115,0,.10)] sm:px-9 sm:pb-8 sm:pt-9">
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[2147483000] flex justify-center px-4 pt-[calc(env(safe-area-inset-top)+14px)]"
+      role="region" aria-label="DRAG X community notification">
+      <section className="pointer-events-auto relative w-full max-w-[420px] overflow-hidden rounded-2xl border border-primary/25 bg-[#080808]/95 px-5 pb-5 pt-5 text-center shadow-[0_18px_65px_rgba(0,0,0,.72),0_0_35px_rgba(255,115,0,.10)] backdrop-blur-2xl sm:px-7 sm:pb-6 sm:pt-6">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-primary/[.13] via-primary/[.04] to-transparent" />
         <button type="button" onClick={() => setDismissed(true)} aria-label="Close support notification"
           className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-white/45 transition hover:bg-white/[.07] hover:text-white">
@@ -71,8 +71,8 @@ export function SupportUsBar() {
           <img src="/drag-x-logo.webp" alt="DRAG X" className="relative h-[70px] w-[70px] object-contain drop-shadow-[0_0_18px_rgba(255,115,0,.45)]" />
         </div>
 
-        <p className="relative mt-5 text-[10px] font-black tracking-[.28em] text-primary">DRAG X COMMUNITY</p>
-        <h2 id="support-us-title" className="relative mt-3 text-[26px] font-black leading-tight tracking-[-.04em] text-white sm:text-[30px]">
+        <p className="relative mt-3 text-[10px] font-black tracking-[.28em] text-primary">DRAG X COMMUNITY</p>
+        <h2 id="support-us-title" className="relative mt-3 text-[21px] font-black leading-tight tracking-[-.04em] text-white sm:text-[24px]">
           Stay connected with DRAG X.
         </h2>
         <p className="relative mx-auto mt-3 max-w-[330px] text-sm leading-6 text-white/55">
@@ -80,7 +80,7 @@ export function SupportUsBar() {
         </p>
 
         <button type="button" onClick={() => setShowChannels((value) => !value)}
-          className="relative mt-7 flex h-[58px] w-full items-center justify-center gap-3 rounded-xl bg-primary px-5 text-[13px] font-black tracking-[.12em] text-black shadow-[0_7px_28px_rgba(255,115,0,.2)] transition hover:brightness-110 active:scale-[.985]">
+          className="relative mt-5 flex h-[50px] w-full items-center justify-center gap-3 rounded-xl bg-primary px-5 text-[13px] font-black tracking-[.12em] text-black shadow-[0_7px_28px_rgba(255,115,0,.2)] transition hover:brightness-110 active:scale-[.985]">
           {showChannels ? "HIDE CHANNELS" : "JOIN OUR COMMUNITY"}
           <ArrowRight className={`h-5 w-5 transition-transform ${showChannels ? "rotate-90" : ""}`} />
         </button>
