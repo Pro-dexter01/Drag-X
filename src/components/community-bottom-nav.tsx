@@ -40,7 +40,7 @@ export function CommunityBottomNav() {
   if (!mounted || location.pathname.startsWith("/admin")) return null;
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[1000] flex justify-end px-4 pt-[max(env(safe-area-inset-top),12px)] sm:px-8">
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[1000] flex justify-start px-4 pt-[max(env(safe-area-inset-top),12px)] sm:px-8">
       <div className="pointer-events-auto relative">
         <button type="button" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-expanded={open} aria-controls="dragx-global-menu"
           onClick={() => setOpen(value => !value)}
@@ -49,7 +49,7 @@ export function CommunityBottomNav() {
         </button>
         {open ? <>
           <button type="button" aria-label="Close menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
-          <nav id="dragx-global-menu" aria-label="DRAG X site navigation" className="absolute right-0 top-[calc(100%+10px)] z-50 max-h-[min(78vh,680px)] w-[min(88vw,340px)] overflow-y-auto rounded-2xl border border-white/10 bg-[#090909]/[.98] p-3 shadow-[0_24px_80px_rgba(0,0,0,.75)] backdrop-blur-2xl">
+          <nav id="dragx-global-menu" aria-label="DRAG X site navigation" className="absolute left-0 top-[calc(100%+10px)] z-50 max-h-[min(78vh,680px)] w-[min(88vw,340px)] overflow-y-auto rounded-2xl border border-white/10 bg-[#090909]/[.98] p-3 shadow-[0_24px_80px_rgba(0,0,0,.75)] backdrop-blur-2xl">
             <div className="mb-3 flex items-center justify-between border-b border-white/[.07] px-2 pb-3">
               <div><p className="text-[9px] font-black tracking-[.25em] text-primary">DRAG X</p><p className="mt-1 text-xs text-white/45">Navigation</p></div>
               <span className="rounded-md border border-primary/20 bg-primary/[.07] px-2 py-1 text-[8px] font-bold tracking-widest text-primary">MENU</span>
