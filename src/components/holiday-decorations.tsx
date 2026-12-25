@@ -34,15 +34,15 @@ export function SantaHat({ className = "" }: { className?: string }) {
   );
 }
 
-const flakes = Array.from({ length: 28 }, (_, index) => {
+const flakes = Array.from({ length: 42 }, (_, index) => {
   const seed = index + 1;
   return {
     left: (seed * 37 + 9) % 100,
     delay: -((seed * 3) % 18),
-    duration: 12 + ((seed * 7) % 13),
+    duration: 16 + ((seed * 7) % 13),
     drift: ((seed * 29) % 75) - 37,
-    size: 7 + ((seed * 5) % 5),
-    opacity: 0.3 + ((seed * 7) % 5) * 0.1,
+    size: 10 + ((seed * 5) % 6),
+    opacity: 0.48 + ((seed * 7) % 4) * 0.12,
   };
 });
 
