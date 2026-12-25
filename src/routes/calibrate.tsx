@@ -127,7 +127,7 @@ function CalibrationForm(p:FormProps){
     <div className="cal-v2-method-grid" role="group" aria-label="Choose your drag method">
      {([
       ["HALF_MOON","Half Moon Drag","From your view, start lower-right, sweep in a broad upward arc, and stop at upper-right (shown on screen from lower-left to upper-left)",<svg viewBox="0 0 36 36" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 29C20 33 32 24 29 15C27 9 18 6 5 6"/><path d="M11 3L5 6L11 9"/></svg>],
-      ["MOON","Moon Drag","A broad upward arc from lower-left toward upper-right","◡"],
+      ["MOON","Moon Drag","A broad upward arc from lower-left toward upper-right",<svg viewBox="0 0 320 178" preserveAspectRatio="none" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M75 145 C115 45 205 22 250 38"/><path d="M232 30 L250 38 L237 50"/></svg>],
       ["CHEST_LEVEL","Chest Level Drag","Begin at upper-torso height, then make a shorter lift","↑"],
       ["LEG_LEVEL","Leg Level Drag","Begin lower; the finger travels farther to reach head level","↟"],
       ["DIAGONAL","Diagonal Drag","Move upward-right to follow a target crossing your aim","↗"],
