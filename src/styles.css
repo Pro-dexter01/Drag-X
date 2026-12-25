@@ -1492,3 +1492,32 @@ a { text-decoration-color:rgba(255,166,98,.35); }
   body::before { animation:none !important; }
 }
 
+
+
+/* Keep every orange action on the signup selector's warm orange-to-cream theme. */
+:where(button,a)[class~="bg-primary"],
+:where(button,a)[class*="bg-linear-to-r"] {
+  color:#1b0b04 !important;
+  border-color:rgba(255,186,123,.58);
+  background-color:#ffad5c;
+  background-image:linear-gradient(120deg,#e96d12,#ffad5c 58%,#ffd09b) !important;
+  box-shadow:0 8px 26px rgba(244,119,24,.16),inset 0 1px rgba(255,243,228,.28);
+}
+:where(button,a)[class~="bg-primary"]:hover:not(:disabled),
+:where(button,a)[class*="bg-linear-to-r"]:hover:not(:disabled) {
+  filter:brightness(1.06) saturate(1.04);
+  box-shadow:0 11px 30px rgba(244,119,24,.22),inset 0 1px rgba(255,243,228,.34);
+}
+:where(button[role="switch"][aria-checked="true"] > span:first-child,[role="switch"][data-state="checked"]) {
+  border-color:rgba(255,190,130,.68) !important;
+  background-color:#ffad5c !important;
+  background-image:linear-gradient(120deg,#e96d12,#ffad5c 58%,#ffd09b) !important;
+  box-shadow:0 0 14px rgba(244,119,24,.24),inset 0 1px rgba(255,243,228,.3);
+}
+:where([role="checkbox"][data-state="checked"],[role="radio"][data-state="checked"]) {
+  color:#1b0b04 !important;
+  background-image:linear-gradient(120deg,#e96d12,#ffad5c 58%,#ffd09b) !important;
+}
+:where(input[type="checkbox"],input[type="radio"]) {
+  accent-color:var(--dx-premium-orange-bright);
+}
