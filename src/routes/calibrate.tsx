@@ -126,7 +126,7 @@ function CalibrationForm(p:FormProps){
     <div className="cal-v2-method-heading"><div><span className="cal-v2-index">03 / PLAYSTYLE INPUT</span><h3>Drag Method</h3><p>Choose your technique, then trace it three times. DRAG X compares its path, travel and speed consistency before making a small General/Red Dot adjustment; hardware and display data remain primary.</p></div><span className="cal-v2-card-icon">↗</span></div>
     <div className="cal-v2-method-grid" role="group" aria-label="Choose your drag method">
      {([
-      ["HALF_MOON","Half Moon Drag","A broad upward arc from lower-left toward a high upper-right",<svg viewBox="0 0 36 36" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6C24 5 33 15 29 25C25 35 12 34 5 29"/><path d="M5 6C15 11 20 18 17 24C15 28 10 30 5 29"/><path d="M10 4L5 6L10 9"/></svg>],
+      ["HALF_MOON","Half Moon Drag","A broad upward arc from lower-left toward a high upper-right",<svg viewBox="0 0 36 36" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 29C20 33 32 24 29 15C27 9 18 6 5 6"/><path d="M11 3L5 6L11 9"/></svg>],
       ["MOON","Moon Drag","A broad upward arc from lower-left toward upper-right","◡"],
       ["CHEST_LEVEL","Chest Level Drag","Begin at upper-torso height, then make a shorter lift","↑"],
       ["LEG_LEVEL","Leg Level Drag","Begin lower; the finger travels farther to reach head level","↟"],
