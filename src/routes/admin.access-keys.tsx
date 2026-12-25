@@ -27,7 +27,6 @@ function AccessKeysPage() {
     durationHours: 24,
     durationUnit: "HOURS" as "HOURS" | "DAYS",
     durationValue: 24,
-    maxUses: 1,
     quantity: 1,
     note: "",
     code: "",
@@ -42,7 +41,6 @@ function AccessKeysPage() {
         data: {
           plan: form.plan,
           durationHours: form.durationUnit === "DAYS" ? form.durationValue * 24 : form.durationValue,
-          maxUses: form.maxUses,
           quantity: form.quantity,
           note: form.note.trim() || null,
           ...(form.code.trim() ? { code: form.code.trim().toUpperCase() } : {}),
@@ -57,7 +55,7 @@ function AccessKeysPage() {
   });
 
   const update = useMutation({
-    mutationFn: (v: { id: string; action: "CANCEL" | "REACTIVATE" | "DELETE" | "EXTEND"; extendHours?: number }) =>
+    mutationFn: (v: { id: string; action: "CANCEL" | "REACTIVATE" | "DELETE" | "EXTEND" | "UNLIMIT"; extendHours?: number }) =>
       updateFn({ data: v }),
     onSuccess: () => {
       toast.success("Access key updated.");
@@ -119,14 +117,8 @@ function AccessKeysPage() {
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Max uses">
-                <input
-                  className={inputClass}
-                  type="number"
-                  min={1}
-                  value={form.maxUses}
-                  onChange={(e) => setForm({ ...form, maxUses: Number(e.target.value) })}
-                />
+              <Field label="Access period">
+                <div className={inputClass + " flex items-center"}>Unlimited until expiry</div>
               </Field>
               <Field label="Quantity">
                 <input
@@ -168,7 +160,7 @@ function AccessKeysPage() {
                     {expired && k.status === "ACTIVE" ? "EXPIRED" : k.status}
                   </Badge>
                   <span className="text-[11px] text-muted-foreground">
-                    {k.plan} · {k.uses ?? 0}/{k.max_uses} uses
+                    {k.plan} · {Number(k.max_uses) >= 2147483647 ? "Unlimited until expiry" : `${k.uses ?? 0}/${k.max_uses} uses`}
                     {k.expires_at ? ` · until ${new Date(k.expires_at).toLocaleString()}` : ""}
                   </span>
                   <div className="ml-auto flex flex-wrap gap-2">
@@ -181,6 +173,11 @@ function AccessKeysPage() {
                     >
                       Copy
                     </NeonButton>
+                    {Number(k.max_uses) < 2147483647 ? (
+                      <NeonButton variant="outline" onClick={() => update.mutate({ id: k.id, action: "UNLIMIT" })}>
+                        Remove use limit
+                      </NeonButton>
+                    ) : null}
                     <NeonButton variant="outline" onClick={() => update.mutate({ id: k.id, action: "EXTEND", extendHours: 24 })}>
                       +24h
                     </NeonButton>
