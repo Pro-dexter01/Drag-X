@@ -31,7 +31,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell, component: RootComponent, notFoundComponent: NotFoundComponent, errorComponent: ErrorComponent,
 });
 
-function RootShell({ children }: { children: ReactNode }) { return <html lang="en"><head><HeadContent /></head><body><div className="dx-global-flux-field" aria-hidden="true"><div className="dx-global-flux-fabric" /><div className="dx-global-flux-glint" /></div>{children}<Scripts /></body></html>; }
+function RootShell({ children }: { children: ReactNode }) { return <html lang="en"><head><HeadContent /></head><body><div className="dx-global-flux-field" aria-hidden="true"><div className="dx-global-flux-fabric" /><div className="dx-global-flux-glint" /></div>{children}<HolidaySnowfall /><Scripts /></body></html>; }
 
 function NexusVersionGuard() {
   const isNexusRoute = typeof window !== "undefined" && window.location.pathname === "/nexus-v-lab";
@@ -151,5 +151,5 @@ function NexusVersionGuard() {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext(); const router = useRouter();
   useEffect(() => { if (!isSupabaseConfigured()) return; const { data } = supabase.auth.onAuthStateChange((event) => { if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return; router.invalidate(); if (event !== "SIGNED_OUT") queryClient.invalidateQueries(); }); return () => data.subscription.unsubscribe(); }, [router, queryClient]);
-  return <QueryClientProvider client={queryClient}><I18nProvider><AudioProvider><Outlet /><CommunityBottomNav /><SupportUsBar /><HolidaySnowfall /></AudioProvider></I18nProvider><Toaster position="bottom-right" /><NexusVersionGuard /></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><AudioProvider><Outlet /><CommunityBottomNav /><SupportUsBar /></AudioProvider></I18nProvider><Toaster position="bottom-right" /><NexusVersionGuard /></QueryClientProvider>;
 }
