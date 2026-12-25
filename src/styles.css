@@ -1496,7 +1496,8 @@ a { text-decoration-color:rgba(255,166,98,.35); }
 
 /* Keep every orange action on the signup selector's warm orange-to-cream theme. */
 :where(button,a)[class~="bg-primary"],
-:where(button,a)[class*="bg-linear-to-r"] {
+:where(button,a)[class*="bg-linear-to-r"],
+:where(button,a).flux-premium-primary {
   color:#1b0b04 !important;
   border-color:rgba(255,186,123,.58);
   background-color:#ffad5c;
@@ -1504,7 +1505,8 @@ a { text-decoration-color:rgba(255,166,98,.35); }
   box-shadow:0 8px 26px rgba(244,119,24,.16),inset 0 1px rgba(255,243,228,.28);
 }
 :where(button,a)[class~="bg-primary"]:hover:not(:disabled),
-:where(button,a)[class*="bg-linear-to-r"]:hover:not(:disabled) {
+:where(button,a)[class*="bg-linear-to-r"]:hover:not(:disabled),
+:where(button,a).flux-premium-primary:hover:not(:disabled) {
   filter:brightness(1.06) saturate(1.04);
   box-shadow:0 11px 30px rgba(244,119,24,.22),inset 0 1px rgba(255,243,228,.34);
 }
