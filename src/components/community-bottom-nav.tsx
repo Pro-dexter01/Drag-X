@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { BookOpen, ChevronRight, Crown, Download, Gamepad2, GraduationCap, Home, KeyRound, LockKeyhole, LogOut, Menu, MessageCircle, Plus, Sparkles, Target, UserRound, Wrench, X } from "lucide-react";
+import { BookOpen, ChevronRight, Crown, Download, Gamepad2, GraduationCap, Home, KeyRound, LockKeyhole, LogOut, Menu, Plus, Sparkles, Target, UserRound, Wrench, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -14,7 +14,6 @@ import { supabase } from "@/integrations/supabase/client";
 const groups = [
   { title: "MAIN", items: [
     { to: "/calibrate", label: "Home", Icon: Home },
-    { to: "/chat", label: "Community chat", Icon: MessageCircle, feature: "chat" },
     { to: "/huds", label: "HUD library", Icon: Plus, feature: "huds" },
     { to: "/downloads", label: "Downloads", Icon: Download },
     { to: "/profile", label: "Profile", Icon: UserRound },
@@ -141,7 +140,6 @@ export function CommunityBottomNav() {
               <p className="mb-2 px-3 text-[9px] font-semibold tracking-[.26em] text-white/30">{group.title}</p>
               <div className="space-y-1">
                 {group.items.map(item => {
-                  if ("feature" in item && item.feature === "chat" && !data?.community_chat_enabled) return null;
                   if ("feature" in item && item.feature === "huds" && !data?.community_hud_library_enabled) return null;
                   const active = location.pathname === item.to || (item.to !== "/calibrate" && location.pathname.startsWith(item.to + "/"));
                   return <Link key={item.to} to={item.to as any} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
