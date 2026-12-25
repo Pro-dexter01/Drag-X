@@ -119,7 +119,7 @@ function CalibrationForm(p:FormProps){
     {p.platform==="ANDROID"?<>
      <div className="cal-v2-fields-grid"><Field label="REFRESH RATE" hint="Hz · optional"><input className={inputClass} type="number" min="30" max="240" step="1" value={p.refresh} onChange={e=>p.setRefresh(e.target.value)} placeholder="e.g. 90 or 120" /></Field><Field label="SMALLEST WIDTH" hint="dp · optional"><input className={inputClass} type="number" min="240" max="3000" step="1" value={p.smallestWidth} onChange={e=>p.setSmallestWidth(e.target.value)} placeholder="Enter if known" /></Field></div>
      <div className="cal-v2-fields-stack"><Field label="NATIVE / MAX RESOLUTION" hint="Optional · e.g. 1080 x 2400"><input className={inputClass} value={p.nativeResolution} onChange={e=>p.setNativeResolution(e.target.value)} placeholder="Enter if known" /></Field><Field label="CURRENT RESOLUTION" hint="Optional · e.g. 720 x 1600"><input className={inputClass} value={p.resolution} onChange={e=>p.setResolution(e.target.value)} placeholder="Enter if known" /></Field></div>
-    </>:<div className="cal-v2-ios-note"><Apple className="h-6 w-6"/><b>iOS device profile</b><p>DRAG X will use the available iPhone model data. Android-only display inputs are hidden.</p><IOSGlidingCursor/></div>}
+    </>:<IOSGlidingCursor/>}
     <div className="cal-v2-profile-note"><span><Gauge className="h-4 w-4"/></span><div><b>Smart profile matching</b><small>Unknown values stay optional. The engine will not invent verified hardware data.</small></div></div>
    </section>
    <section className="cal-v2-drag-card cal-v2-method-card">
