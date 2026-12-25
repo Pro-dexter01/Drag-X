@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 const HOLIDAY_END = Date.UTC(2027, 0, 2);
 
@@ -48,9 +49,13 @@ const flakes = Array.from({ length: 42 }, (_, index) => {
 
 export function HolidaySnowfall() {
   const active = useHolidayActive();
-  if (!active) return null;
+  const [mounted, setMounted] = useState(false);
 
-  return (
+  useEffect(() => setMounted(true), []);
+
+  if (!active || !mounted) return null;
+
+  return createPortal(
     <div className="dx-snowfall pointer-events-none fixed inset-0 z-[2147482000] overflow-hidden select-none" aria-hidden="true">
       {flakes.map((flake, index) => (
         <span
@@ -68,6 +73,7 @@ export function HolidaySnowfall() {
           ❄
         </span>
       ))}
-    </div>
+    </div>,
+    document.body
   );
 }
