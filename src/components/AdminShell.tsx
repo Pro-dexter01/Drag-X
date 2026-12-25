@@ -74,6 +74,7 @@ export function AdminShell({ title, children }: { title: string; children: React
   const navigate = useNavigate();
   const me = useServerFn(adminMe);
   const [open, setOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const q = useQuery({
     queryKey: ["admin-me"],
@@ -167,12 +168,24 @@ export function AdminShell({ title, children }: { title: string; children: React
           </div>
           <button
             className="mt-3 flex w-full items-center gap-2 rounded-lg border border-white/[.07] px-3 py-2 text-[10px] tracking-[.16em] text-white/45 transition-colors hover:border-primary/25 hover:text-primary"
-            onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/admin/login", replace: true }); }}
+            onClick={() => setLogoutConfirmOpen(true)}
           >
             <LogOut className="h-3.5 w-3.5" /> END SECURE SESSION
           </button>
         </div>
       </aside>
+
+      {logoutConfirmOpen ? <div className="fixed inset-0 z-[2147483647] flex items-center justify-center bg-black/80 p-5 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="admin-logout-title" onClick={() => setLogoutConfirmOpen(false)}>
+        <div className="w-full max-w-sm rounded-2xl border border-red-400/20 bg-[#101010] p-6 shadow-[0_24px_90px_rgba(0,0,0,.7)]" onClick={event => event.stopPropagation()}>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-red-400/20 bg-red-400/[.08] text-red-300"><LogOut className="h-4 w-4" /></div>
+          <h2 id="admin-logout-title" className="mt-4 text-base font-semibold text-white">End secure session?</h2>
+          <p className="mt-2 text-sm leading-6 text-white/50">Are you sure you want to end your administrator session?</p>
+          <div className="mt-6 flex justify-end gap-2">
+            <button type="button" onClick={() => setLogoutConfirmOpen(false)} className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-semibold text-white/65 transition hover:bg-white/[.05]">Cancel</button>
+            <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) return; setLogoutConfirmOpen(false); navigate({ to: "/admin/login", replace: true }); }} className="rounded-xl border border-red-400/25 bg-red-500/15 px-4 py-2.5 text-xs font-semibold text-red-300 transition hover:bg-red-500/25">End session</button>
+          </div>
+        </div>
+      </div> : null}
 
       {open ? <button className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm lg:hidden" onClick={() => setOpen(false)} aria-label="Close navigation overlay" /> : null}
 
