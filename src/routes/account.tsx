@@ -9,12 +9,16 @@ import { registerUsernameAccount, signInUsernameAccount } from "@/lib/account.fu
 
 export const Route = createFileRoute("/account")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>) => ({
+    next: search.next === "/premium" ? "/premium" as const : undefined,
+  }),
   head: () => ({ meta: [{ title: "DRAG X — Sign in or create an account" }] }),
   component: AccountPage,
 });
 
 function AccountPage() {
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -51,7 +55,8 @@ function AccountPage() {
       localStorage.setItem("dragx.last-active", String(Date.now()));
       try { sessionStorage.removeItem("dragx.freeTrialNoticeSeen"); } catch {}
       toast.success(mode === "signup" ? "Your DRAG X account is ready." : "Welcome back.");
-      await navigate({ to: "/calibrate" });
+      if (next === "/premium") await navigate({ to: "/premium" });
+      else await navigate({ to: "/calibrate" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not complete your account request.");
     } finally {
