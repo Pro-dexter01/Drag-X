@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { SantaHat } from "@/components/holiday-decorations";
 import { cn } from "@/lib/utils";
 
 export function Logo({ className, showName = true }: { className?: string; showName?: boolean }) {
@@ -12,7 +11,6 @@ export function Logo({ className, showName = true }: { className?: string; showN
     >
       <span className="relative inline-block h-20 w-28 shrink-0 transition-transform duration-300 group-hover:scale-105">
         <img src="/drag-x-logo.webp?v=6" alt="" aria-hidden="true" className="h-full w-full object-contain" />
-        <SantaHat className="left-[42px] top-0" />
       </span>
       {showName ? (
         <span className="display -ml-1 flex items-baseline text-foreground font-black tracking-[0.04em]">
