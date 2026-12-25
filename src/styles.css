@@ -1491,3 +1491,17 @@ a { text-decoration-color:rgba(255,166,98,.35); }
 @media(prefers-reduced-motion:reduce) {
   body::before { animation:none !important; }
 }
+
+
+/* Temporary holiday decoration on the unchanged DRAG X logo asset. */
+.dx-santa-hat {
+  transform-origin: 64% 78%;
+  animation: dx-santa-hat-sway 2.8s ease-in-out infinite alternate;
+}
+@keyframes dx-santa-hat-sway {
+  from { transform: rotate(-8deg) translateY(0); }
+  to { transform: rotate(-14deg) translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dx-santa-hat { animation: none; transform: rotate(-11deg); }
+}
