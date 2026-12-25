@@ -4,7 +4,6 @@ import { useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { socialLinksQuery } from "@/lib/public-config";
-import { SantaHat } from "@/components/holiday-decorations";
 
 function SocialBrandMark({ platform }: { platform: string }) {
   const icons: Record<string, { slug: string; color: string }> = {
@@ -78,7 +77,6 @@ export function SupportUsBar() {
         <div className="relative mx-auto flex h-[76px] w-[76px] items-center justify-center">
           <div className="absolute inset-0 rounded-full bg-primary/20 blur-2xl" />
           <img src="/drag-x-logo.webp" alt="DRAG X" className="relative h-[70px] w-[70px] object-contain drop-shadow-[0_0_18px_rgba(255,115,0,.45)]" />
-          <SantaHat className="left-[36px] top-[2px] h-9 w-10" />
         </div>
 
         <p className="relative mt-3 text-[10px] font-black tracking-[.28em] text-primary">DRAG X COMMUNITY</p>
