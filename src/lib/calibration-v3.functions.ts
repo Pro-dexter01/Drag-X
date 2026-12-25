@@ -26,6 +26,75 @@ export const getFreeTrialStatus = createServerFn({ method: "GET" })
     return { signedIn: true, enabled, limit, used, remaining: Math.max(0, limit - used), eligible: enabled && !premium && used < limit, premium };
   });
 
+export const submitCalibrationV3Feedback = createServerFn({ method: "POST" })
+  .middleware([optionalSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({
+    calibrationId: z.string().uuid(),
+    aim: z.enum(["TOO LOW", "GOOD", "TOO HIGH"]).nullable().default(null),
+    headshot: z.enum(["WORSE", "SAME", "BETTER"]).nullable().default(null),
+    comment: z.string().trim().max(500).nullable().default(null),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const userId = context?.userId ?? null;
+    if (!userId) throw new Error("Sign in to save calibration feedback.");
+    const db = await getAdminClient();
+    const { data: calibration, error: lookupError } = await db
+      .from("calibrations")
+      .select("user_id,normalized_key,play_style,result,drs")
+      .eq("id", data.calibrationId)
+      .maybeSingle();
+    if (lookupError || !calibration || calibration.user_id !== userId) {
+      throw new Error("This calibration does not belong to your account.");
+    }
+    const { error } = await db.from("feedback").insert({
+      calibration_id: data.calibrationId,
+      user_id: userId,
+      access_key_id: null,
+      aim_feel: data.aim,
+      headshot: data.headshot,
+      comment: data.comment,
+    });
+    if (error) throw new Error("Could not save your feedback.");
+
+    if (data.aim === "GOOD" && data.headshot !== "WORSE" && calibration.normalized_key) {
+      const result = calibration.result as { sensitivity?: Record<string, number> } | null;
+      const sensitivity = result?.sensitivity;
+      if (sensitivity) {
+        const { data: existing } = await db.from("device_patterns")
+          .select("id,samples,sensitivity")
+          .eq("normalized_key", calibration.normalized_key)
+          .eq("play_style", calibration.play_style)
+          .maybeSingle();
+        if (existing) {
+          const samples = Number(existing.samples ?? 0);
+          const previous = (existing.sensitivity ?? {}) as Record<string, number>;
+          const merged: Record<string, number> = {};
+          for (const key of Object.keys(sensitivity)) {
+            const current = Number(sensitivity[key]);
+            if (Number.isFinite(current)) {
+              merged[key] = Math.round(((Number(previous[key]) || current) * samples + current) / (samples + 1));
+            }
+          }
+          await db.from("device_patterns").update({
+            samples: samples + 1,
+            sensitivity: merged,
+            drs: calibration.drs ?? null,
+            updated_at: new Date().toISOString(),
+          }).eq("id", existing.id);
+        } else {
+          await db.from("device_patterns").insert({
+            normalized_key: calibration.normalized_key,
+            play_style: calibration.play_style,
+            samples: 1,
+            sensitivity,
+            drs: calibration.drs ?? null,
+          });
+        }
+      }
+    }
+    return { ok: true };
+  });
+
 export const runCalibrationV3 = createServerFn({ method: "POST" })
   .middleware([optionalSupabaseAuth])
   .inputValidator((input: unknown) => calibrateV3Schema.parse(input))
