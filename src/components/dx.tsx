@@ -1,9 +1,18 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function Logo({ className, showName = true }: { className?: string; showName?: boolean }) {
-  const showHolidayHat = Date.now() < Date.UTC(2027, 0, 2);
+  const [showHolidayHat, setShowHolidayHat] = useState(() => Date.now() < Date.UTC(2027, 0, 2));
+  useEffect(() => {
+    const remaining = Date.UTC(2027, 0, 2) - Date.now();
+    if (remaining <= 0) {
+      setShowHolidayHat(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setShowHolidayHat(false), remaining);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <Link
       to="/"
