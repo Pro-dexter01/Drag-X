@@ -1,10 +1,15 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import { BookOpen, ChevronRight, Crown, Download, Gamepad2, GraduationCap, Home, KeyRound, Menu, MessageCircle, Plus, Sparkles, Target, UserRound, Wrench, X } from "lucide-react";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { BookOpen, ChevronRight, Crown, Download, Gamepad2, GraduationCap, Home, KeyRound, LockKeyhole, LogOut, Menu, MessageCircle, Plus, Sparkles, Target, UserRound, Wrench, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { getCommunityConfig } from "@/lib/community.functions";
+import { checkAccessKey } from "@/lib/access.functions";
+import { getFreeTrialStatus } from "@/lib/calibration-v3.functions";
+import { getStoredAccessKey, getStoredAccessSession } from "@/lib/access-client";
+import { supabase } from "@/integrations/supabase/client";
 
 const groups = [
   { title: "MAIN", items: [
@@ -22,21 +27,74 @@ const groups = [
     { to: "/name-generator", label: "Name generator", Icon: Sparkles },
     { to: "/guides", label: "Guides", Icon: BookOpen },
   ] },
-  { title: "ACCESS", items: [
-    { to: "/premium", label: "Premium plans", Icon: Crown },
-    { to: "/bypass", label: "Enter access code", Icon: KeyRound },
-    { to: "/account", label: "Sign in / Account", Icon: UserRound },
-  ] },
 ] as const;
 
 export function CommunityBottomNav() {
   const location = useLocation();
+  const navigate = useNavigate();
   const getConfig = useServerFn(getCommunityConfig);
+  const verifyKey = useServerFn(checkAccessKey);
+  const getTrialStatus = useServerFn(getFreeTrialStatus);
   const { data } = useQuery({ queryKey: ["community-config"], queryFn: () => getConfig({}), staleTime: 30_000 });
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const [accessReady, setAccessReady] = useState(false);
+  const [hasAccess, setHasAccess] = useState(false);
+  const [hasPremium, setHasPremium] = useState(false);
+  const [hasValidKey, setHasValidKey] = useState(false);
+  const [trialAvailable, setTrialAvailable] = useState(false);
+
   useEffect(() => setMounted(true), []);
   useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadAccess() {
+      try {
+        const key = getStoredAccessKey();
+        const session = getStoredAccessSession();
+        let validKey = false;
+        if (key && session) {
+          try {
+            const result = await verifyKey({ data: { key, sessionToken: session } });
+            validKey = result.active;
+          } catch {}
+        }
+        const trial = await getTrialStatus({});
+        if (!cancelled) {
+          const premium = Boolean(trial.premium);
+          const eligibleTrial = Boolean(trial.eligible && trial.enabled);
+          setHasValidKey(validKey);
+          setHasPremium(premium);
+          setTrialAvailable(eligibleTrial);
+          setHasAccess(validKey || premium || eligibleTrial);
+          setAccessReady(true);
+        }
+      } catch {
+        if (!cancelled) setAccessReady(true);
+      }
+    }
+    void loadAccess();
+    return () => { cancelled = true; };
+  }, [getTrialStatus, verifyKey]);
+
+  async function logout() {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error("Could not log out. Please try again.");
+      return;
+    }
+    try {
+      localStorage.removeItem("dragx.username");
+      sessionStorage.removeItem("dragx.username");
+    } catch {}
+    setHasPremium(false);
+    setHasValidKey(false);
+    setHasAccess(false);
+    setTrialAvailable(false);
+    setOpen(false);
+    toast.success("You have been logged out.");
+    await navigate({ to: "/account" });
+  }
 
   if (!mounted || location.pathname.startsWith("/admin")) return null;
 
@@ -63,11 +121,22 @@ export function CommunityBottomNav() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/20 bg-primary/[.08]"><Menu className="h-4 w-4 text-primary" /></div>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-semibold tracking-[.22em] text-white">SITE NAVIGATION</p>
-              <p className="mt-1 truncate text-[9px] text-white/35">Explore DRAG X</p>
+              <p className="mt-1 truncate text-[9px] text-white/35">{hasAccess ? "Access active" : "Unlock to explore DRAG X"}</p>
             </div>
           </div>
           <nav className="flux-nav flex-1 space-y-6 overflow-y-auto px-3 pb-6">
-            {groups.map(group => <section key={group.title}>
+            {!accessReady ? <p className="px-3 py-4 text-xs text-white/40">Checking your access…</p> : !hasAccess ? <section className="px-1">
+              <div className="mb-3 flex items-center gap-2 px-2 text-primary"><LockKeyhole className="h-4 w-4" /><p className="text-[10px] font-bold tracking-[.2em]">NAVIGATION LOCKED</p></div>
+              <p className="px-2 text-xs leading-5 text-white/45">Unlock the menu with Premium, an access code, or your available free trial.</p>
+              <div className="mt-4 space-y-2">
+                <Link to="/premium" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl border border-primary/25 bg-primary/[.06] px-3 py-3 text-xs font-semibold text-primary"><Crown className="h-4 w-4" /> Buy Premium <ChevronRight className="ml-auto h-3.5 w-3.5" /></Link>
+                <Link to="/bypass" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.025] px-3 py-3 text-xs text-white/75"><KeyRound className="h-4 w-4" /> Enter access code <ChevronRight className="ml-auto h-3.5 w-3.5 opacity-40" /></Link>
+                {trialAvailable ? <Link to="/calibrate" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.025] px-3 py-3 text-xs text-white/75"><Sparkles className="h-4 w-4" /> Use free trial <ChevronRight className="ml-auto h-3.5 w-3.5 opacity-40" /></Link> : null}
+              </div>
+              <div className="mt-5 space-y-1 border-t border-white/[.07] pt-4">
+                {groups.flatMap(group => group.items).map(item => <div key={item.to} aria-disabled="true" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-white/25"><item.Icon className="h-4 w-4 shrink-0" /><span className="flex-1">{item.label}</span><LockKeyhole className="h-3.5 w-3.5 opacity-50" /></div>)}
+              </div>
+            </section> : groups.map(group => <section key={group.title}>
               <p className="mb-2 px-3 text-[9px] font-semibold tracking-[.26em] text-white/30">{group.title}</p>
               <div className="space-y-1">
                 {group.items.map(item => {
@@ -82,6 +151,14 @@ export function CommunityBottomNav() {
                 })}
               </div>
             </section>)}
+            {accessReady && hasAccess ? <section>
+              <p className="mb-2 mt-7 px-3 text-[9px] font-semibold tracking-[.26em] text-white/30">ACCESS</p>
+              <div className="space-y-1">
+                {!hasPremium ? <Link to="/premium" onClick={() => setOpen(false)} className="flux-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-white/70"><Crown className="h-4 w-4 shrink-0" /><span className="flex-1">Premium plans</span><ChevronRight className="h-3.5 w-3.5 opacity-25" /></Link> : null}
+                {!hasValidKey && !hasPremium ? <Link to="/bypass" onClick={() => setOpen(false)} className="flux-nav-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-white/70"><KeyRound className="h-4 w-4 shrink-0" /><span className="flex-1">Enter access code</span><ChevronRight className="h-3.5 w-3.5 opacity-25" /></Link> : null}
+              </div>
+            </section> : null}
+            {accessReady && hasAccess ? <button type="button" onClick={() => void logout()} className="mx-1 mt-8 flex w-[calc(100%-8px)] items-center gap-3 rounded-xl border border-red-500/15 bg-red-500/[.06] px-3 py-3 text-left text-xs font-semibold text-red-400 transition hover:border-red-500/30 hover:bg-red-500/[.10]"><LogOut className="h-4 w-4 shrink-0" /><span className="flex-1">Logout</span><ChevronRight className="h-3.5 w-3.5 opacity-50" /></button> : null}
           </nav>
           <div className="mx-4 mb-4 rounded-2xl border border-white/[.07] bg-white/[.025] p-3">
             <p className="text-[9px] tracking-[.18em] text-white/35">DRAG X / FLUX EXPERIENCE</p>
