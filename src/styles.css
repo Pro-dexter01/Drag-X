@@ -1522,5 +1522,5 @@ a { text-decoration-color:rgba(255,166,98,.35); }
   to { transform: translate3d(var(--dx-snow-drift,0px),110vh,0) rotate(360deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dx-snowflake { animation: none; visibility: hidden; }
+  .dx-snowflake { animation-duration: 36s !important; }
 }
