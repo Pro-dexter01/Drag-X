@@ -1492,35 +1492,3 @@ a { text-decoration-color:rgba(255,166,98,.35); }
   body::before { animation:none !important; }
 }
 
-
-/* Temporary holiday decoration on the unchanged DRAG X logo asset. */
-.dx-santa-hat {
-  transform-origin: 64% 78%;
-  animation: dx-santa-hat-sway 2.8s ease-in-out infinite alternate;
-}
-@keyframes dx-santa-hat-sway {
-  from { transform: rotate(-8deg) translateY(0); }
-  to { transform: rotate(-14deg) translateY(-2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dx-santa-hat { animation: none; transform: rotate(-11deg); }
-}
-
-
-.dx-snowfall { contain: layout paint; }
-.dx-snowflake {
-  color: rgba(255,255,255,.88);
-  line-height: 1;
-  text-shadow: 0 0 8px rgba(255,255,255,.75);
-  animation-name: dx-snowfall-drift;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
-}
-@keyframes dx-snowfall-drift {
-  from { transform: translate3d(0,-8vh,0) rotate(0deg); }
-  to { transform: translate3d(var(--dx-snow-drift,0px),110vh,0) rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dx-snowflake { animation-duration: 36s !important; }
-}
