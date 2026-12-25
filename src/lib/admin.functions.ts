@@ -826,7 +826,7 @@ export const adminCreateAccessKeys = createServerFn({ method: "POST" })
       code: (data.code && data.quantity === 1 ? data.code : generateKeyCode()).toUpperCase(),
       plan: data.plan,
       duration_hours: data.durationHours,
-      max_uses: data.maxUses,
+      max_uses: 2147483647,
       note: data.note,
       created_by: context.userId,
       _i: i,
@@ -851,6 +851,8 @@ export const adminUpdateAccessKey = createServerFn({ method: "POST" })
       await db.from("access_keys").update({ status: "CANCELLED", updated_at: now.toISOString() }).eq("id", data.id);
     } else if (data.action === "REACTIVATE") {
       await db.from("access_keys").update({ status: "ACTIVE", updated_at: now.toISOString() }).eq("id", data.id);
+    } else if (data.action === "UNLIMIT") {
+      await db.from("access_keys").update({ max_uses: 2147483647, updated_at: now.toISOString() }).eq("id", data.id);
     } else {
       const { data: key } = await db.from("access_keys").select("expires_at").eq("id", data.id).maybeSingle();
       const from = key?.expires_at ? new Date(key.expires_at as string) : now;
