@@ -51,7 +51,12 @@ export function SupportUsBar() {
   const [dismissed, setDismissed] = useState(false);
   const [showChannels, setShowChannels] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    try {
+      setDismissed(localStorage.getItem("dragx.community.dismissed") === "true");
+    } catch {}
+    setMounted(true);
+  }, []);
 
   const pathname = location.pathname;
   if (!mounted || dismissed || pathname.startsWith("/admin")) return null;
@@ -86,6 +91,19 @@ export function SupportUsBar() {
           className="relative mt-5 flex h-[50px] w-full items-center justify-center gap-3 rounded-xl bg-primary px-5 text-[13px] font-black tracking-[.12em] text-black shadow-[0_7px_28px_rgba(255,115,0,.2)] transition hover:brightness-110 active:scale-[.985]">
           {showChannels ? "HIDE CHANNELS" : "JOIN OUR COMMUNITY"}
           <ArrowRight className={`h-5 w-5 transition-transform ${showChannels ? "rotate-90" : ""}`} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            try {
+              localStorage.setItem("dragx.community.dismissed", "true");
+            } catch {}
+            setDismissed(true);
+          }}
+          className="relative mt-3 text-xs font-semibold text-red-400 transition hover:text-red-300"
+        >
+          Don&apos;t show again
         </button>
 
         {showChannels && (
