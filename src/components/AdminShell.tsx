@@ -51,6 +51,25 @@ const NAV_GROUPS = [
   },
 ] as const;
 
+const MODULE_COPY: Record<string, string> = {
+  "Calibration Lab": "Test and tune the calibration engine against real device profiles.",
+  "Device Data": "Review the device intelligence that powers DRAG X recommendations.",
+  "Mobile API": "Monitor the external device service and adjust its connection settings.",
+  "Recommended Files": "Manage the files and settings surfaced to players after calibration.",
+  "Premium Access": "Review member access, trials, expiry and account entitlements.",
+  Payments: "Configure payment details and review purchase activity.",
+  "Access Keys": "Create and manage access codes for DRAG X players.",
+  "Mirakuru Orders": "Track incoming orders and connected service requests.",
+  "Audio Environment": "Manage the audio assets available across the DRAG X experience.",
+  "Asset Vault": "Upload and maintain files used by the calibration system.",
+  "Download Manager": "Publish and organize player facing downloads.",
+  "Gaming Video Lab": "Manage the gaming videos shown across the site.",
+  "HUD Library": "Review, edit and publish player HUD presets.",
+  "Social Channels": "Manage the official channels connected to DRAG X.",
+  "System Settings": "Configure shared site behavior and free trial availability.",
+  "Admin Identity": "Review your administrator profile and secure access.",
+};
+
 export function AdminShell({ title, children }: { title: string; children: ReactNode }) {
   const navigate = useNavigate();
   const me = useServerFn(adminMe);
@@ -88,6 +107,11 @@ export function AdminShell({ title, children }: { title: string; children: React
     .flatMap((group) => group.items)
     .find((item) => item.to === "/admin" ? pathname === "/admin" : pathname.startsWith(item.to))
     ?.label ?? title;
+  const isOverview = pathname === "/admin" || pathname === "/admin/";
+  const ModuleIcon = (NAV_GROUPS as readonly { items: readonly { to: string; label: string; icon: typeof LayoutDashboard }[] }[])
+    .flatMap((group) => group.items)
+    .find((item) => item.to === "/admin" ? isOverview : pathname.startsWith(item.to))
+    ?.icon ?? Command;
 
   return (
     <div className="flux-admin relative flex min-h-screen overflow-x-clip">
@@ -169,7 +193,27 @@ export function AdminShell({ title, children }: { title: string; children: React
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/20 bg-primary/[.07]"><ShieldCheck className="h-4 w-4 text-primary" /></div>
           </div>
         </header>
-        <main className="flux-admin-main relative mx-auto w-full max-w-[1800px] p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flux-admin-main relative mx-auto w-full max-w-[1800px] p-4 sm:p-6 lg:p-8">
+          {!isOverview ? <section className="relative isolate mb-7 overflow-hidden rounded-[26px] border border-orange-400/20 bg-[#111012] p-5 sm:p-7 lg:p-8">
+            <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_20%,rgba(249,115,22,.15),transparent_42%),linear-gradient(120deg,rgba(255,255,255,.025),transparent_55%)]" />
+            <div className="pointer-events-none absolute right-[29%] top-0 hidden h-full w-px bg-gradient-to-b from-transparent via-orange-400/20 to-transparent md:block" />
+            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <div className="inline-flex items-center gap-2 rounded-full border border-orange-400/20 bg-orange-400/[.07] px-3 py-1.5 text-[9px] font-semibold tracking-[.2em] text-orange-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-orange-400 shadow-[0_0_10px_rgba(249,115,22,.8)]" />
+                  FLUX OPERATIONS / {activeLabel.toUpperCase()}
+                </div>
+                <h2 className="mt-5 text-2xl font-semibold tracking-tight text-white sm:text-4xl">{activeLabel}<span className="text-orange-300">.</span></h2>
+                <p className="mt-3 max-w-xl text-sm leading-6 text-white/50">{MODULE_COPY[activeLabel] ?? "Manage this part of the DRAG X platform from one clear control surface."}</p>
+              </div>
+              <div className="flex min-w-[190px] items-center gap-3 rounded-2xl border border-white/[.08] bg-black/20 p-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-400/20 bg-orange-400/[.08] text-orange-300"><ModuleIcon className="h-4 w-4" /></div>
+                <div><p className="text-[9px] tracking-[.18em] text-white/35">OPERATOR</p><p className="mt-1 max-w-[130px] truncate text-xs font-semibold text-white">{q.data.profile?.display_name ?? "Authorized"}</p><p className="mt-1 flex items-center gap-1.5 text-[9px] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> SECURE SESSION</p></div>
+              </div>
+            </div>
+          </section> : null}
+          {children}
+        </main>
         <footer className="relative mx-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[.06] px-2 py-5 text-[9px] tracking-[.16em] text-white/25 sm:mx-6 lg:mx-8">
           <span>DRAG X / FLUX OPERATIONS LAYER</span><span className="flex items-center gap-2"><span className="flux-live-dot" /> PRIVATE ADMIN ENVIRONMENT</span>
         </footer>
