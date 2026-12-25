@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, ExternalLink, Gauge, KeyRound, LockKeyhole, ShieldCheck, Sparkles, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/dx";
@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PLANS, formatPrice, publicConfigQuery } from "@/lib/public-config";
 
 export const Route = createFileRoute("/premium")({
+  ssr: false,
   head: () => ({ meta: [{ title: "Premium — DRAG X" }, { name: "description", content: "Unlock advanced DRAG X Free Fire sensitivity calibration." }] }),
   component: PremiumPage,
 });
@@ -42,7 +43,32 @@ function buildPlanCheckoutUrl(whatsappNumber: string, messageTemplate: string, f
   } catch { return checkoutUrl; }
 }
 function PremiumPage() {
-  const { data, isLoading } = useQuery(publicConfigQuery);
+  const navigate = useNavigate();
+  const [authState, setAuthState] = useState<"checking" | "authenticated" | "signed-out">("checking");
+  useEffect(() => {
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setAuthState(session ? "authenticated" : "signed-out");
+    });
+    void supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        if (active) setAuthState(session ? "authenticated" : "signed-out");
+      })
+      .catch(() => {
+        if (active) setAuthState("signed-out");
+      });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+  useEffect(() => {
+    if (authState === "signed-out") {
+      void navigate({ to: "/account", search: { next: "/premium" }, replace: true });
+    }
+  }, [authState, navigate]);
+
+  const { data, isLoading } = useQuery({ ...publicConfigQuery, enabled: authState === "authenticated" });
   const [username, setUsername] = useState("");
   // Set only after the purchase is recorded, so the backup number never skips the admin record.
   const [backupUrl, setBackupUrl] = useState("");
@@ -50,7 +76,14 @@ function PremiumPage() {
   const [includeSensitivity, setIncludeSensitivity] = useState(true);
   const [includeFiles, setIncludeFiles] = useState(false);
   const [showBypassNotice, setShowBypassNotice] = useState(false);
-  useEffect(() => { try { const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? ""; setUsername(value); window.sessionStorage.setItem("dragx.premiumIntent","1"); } catch {} }, []);
+  useEffect(() => {
+    if (authState !== "authenticated") return;
+    try {
+      const value = window.localStorage.getItem("dragx.username") ?? window.sessionStorage.getItem("dragx.username") ?? "";
+      setUsername(value);
+      window.sessionStorage.setItem("dragx.premiumIntent", "1");
+    } catch {}
+  }, [authState]);
   useEffect(() => {
     if (!data?.app) return;
     if (!data.app.bypass_premium_enabled) { setShowBypassNotice(false); return; }
@@ -60,6 +93,9 @@ function PremiumPage() {
   const sensitivitySelected = Boolean(includeSensitivity && data?.pricing.sensitivity_enabled);
   const filesSelected = Boolean(includeFiles && data?.pricing.file_support_enabled && Number(data?.pricing[activePlan.fileField]) > 0);
   const totalPrice = data ? (sensitivitySelected ? Number(data.pricing[activePlan.field]) : 0) + (filesSelected ? Number(data.pricing[activePlan.fileField]) : 0) : 0;
+  if (authState !== "authenticated") {
+    return <div className="min-h-screen bg-[#050505] text-white"><AppHeader /><main className="mx-auto flex min-h-[70vh] max-w-6xl items-center justify-center px-5"><p className="text-sm text-white/50">Checking account access…</p></main></div>;
+  }
   return (
     <div className="flux-premium relative min-h-screen overflow-hidden bg-[#050505] text-white">
       <div className="flux-premium-nanofield pointer-events-none fixed inset-0" aria-hidden="true"><div className="flux-premium-silk-sheet" /><div className="flux-premium-aurora flux-premium-aurora-one" /><div className="flux-premium-aurora flux-premium-aurora-two" /><div className="flux-premium-scan" /></div>
