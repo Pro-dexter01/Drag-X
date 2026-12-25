@@ -126,7 +126,7 @@ function CalibrationForm(p:FormProps){
     <div className="cal-v2-method-heading"><div><span className="cal-v2-index">03 / PLAYSTYLE INPUT</span><h3>Drag Method</h3><p>Choose your technique, then trace it three times. DRAG X compares its path, travel and speed consistency before making a small General/Red Dot adjustment; hardware and display data remain primary.</p></div><span className="cal-v2-card-icon">↗</span></div>
     <div className="cal-v2-method-grid" role="group" aria-label="Choose your drag method">
      {([
-      ["HALF_MOON","Half Moon Drag","Start lower-left, sweep in a crescent arc toward the upper-right, and finish high-right","🌙"],
+      ["HALF_MOON","Half Moon Drag","Start lower-left, sweep in a crescent arc toward the upper-right, and finish high-right",<svg viewBox="0 0 36 36" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 29C8 19 14 11 27 6"/><path d="m20 6 7-1-1 7"/></svg>],
       ["MOON","Moon Drag","A broad upward arc from lower-left toward upper-right","◡"],
       ["CHEST_LEVEL","Chest Level Drag","Begin at upper-torso height, then make a shorter lift","↑"],
       ["LEG_LEVEL","Leg Level Drag","Begin lower; the finger travels farther to reach head level","↟"],
