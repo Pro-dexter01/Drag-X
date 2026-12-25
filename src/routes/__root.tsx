@@ -8,7 +8,6 @@ import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
 import { SupportUsBar } from "@/components/support-us-bar";
 import { CommunityBottomNav } from "@/components/community-bottom-nav";
-import { HolidaySnowfall } from "@/components/holiday-decorations";
 
 function NotFoundComponent() {
   return <div className="flex min-h-screen items-center justify-center bg-background px-4"><div className="max-w-md text-center"><h1 className="text-7xl font-bold text-foreground">404</h1><h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2><p className="mt-2 text-sm text-muted-foreground">The page you're looking for doesn't exist or has been moved.</p><div className="mt-6"><Link to="/" className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">Go home</Link></div></div></div>;
@@ -31,7 +30,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell, component: RootComponent, notFoundComponent: NotFoundComponent, errorComponent: ErrorComponent,
 });
 
-function RootShell({ children }: { children: ReactNode }) { return <html lang="en"><head><HeadContent /></head><body><div className="dx-global-flux-field" aria-hidden="true"><div className="dx-global-flux-fabric" /><div className="dx-global-flux-glint" /></div>{children}<HolidaySnowfall /><Scripts /></body></html>; }
+function RootShell({ children }: { children: ReactNode }) { return <html lang="en"><head><HeadContent /></head><body><div className="dx-global-flux-field" aria-hidden="true"><div className="dx-global-flux-fabric" /><div className="dx-global-flux-glint" /></div>{children}<Scripts /></body></html>; }
 
 function NexusVersionGuard() {
   const isNexusRoute = typeof window !== "undefined" && window.location.pathname === "/nexus-v-lab";
