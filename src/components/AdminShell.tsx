@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Activity, ArrowUpRight, AudioLines, Blocks, ChevronRight, Command, Database, Image,
+  Activity, ArrowUpRight, Blocks, ChevronRight, Command, Database, Image,
   FileSliders, Gauge, KeyRound, LayoutDashboard, LogOut, Menu, Settings2, Download,
   ShieldCheck, Smartphone, Users, WalletCards, X, Zap, Share2,
 } from "lucide-react";
@@ -39,7 +39,6 @@ const NAV_GROUPS = [
   {
     label: "CONTENT & SYSTEM",
     items: [
-      { to: "/admin/music", label: "Audio Environment", icon: AudioLines },
       { to: "/admin/files", label: "Asset Vault", icon: Database },
       { to: "/admin/downloads", label: "Download Manager", icon: Download },
       { to: "/admin/gaming-videos", label: "Gaming Video Lab", icon: Blocks },
@@ -60,7 +59,6 @@ const MODULE_COPY: Record<string, string> = {
   Payments: "Configure payment details and review purchase activity.",
   "Access Keys": "Create and manage access codes for DRAG X players.",
   "Mirakuru Orders": "Track incoming orders and connected service requests.",
-  "Audio Environment": "Manage the audio assets available across the DRAG X experience.",
   "Asset Vault": "Upload and maintain files used by the calibration system.",
   "Download Manager": "Publish and organize player facing downloads.",
   "Gaming Video Lab": "Manage the gaming videos shown across the site.",
