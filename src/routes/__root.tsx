@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Outlet, Link, createRootRouteWithContext, useRouter, HeadContent, Scripts } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { I18nProvider } from "@/lib/i18n";
-import { AudioProvider } from "@/lib/audio";
 import { Toaster } from "@/components/ui/sonner";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
@@ -150,5 +149,5 @@ function NexusVersionGuard() {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext(); const router = useRouter();
   useEffect(() => { if (!isSupabaseConfigured()) return; const { data } = supabase.auth.onAuthStateChange((event) => { if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return; router.invalidate(); if (event !== "SIGNED_OUT") queryClient.invalidateQueries(); }); return () => data.subscription.unsubscribe(); }, [router, queryClient]);
-  return <QueryClientProvider client={queryClient}><I18nProvider><AudioProvider><Outlet /><CommunityBottomNav /><SupportUsBar /></AudioProvider></I18nProvider><Toaster position="bottom-right" /><NexusVersionGuard /></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><Outlet /><CommunityBottomNav /><SupportUsBar /></I18nProvider><Toaster position="bottom-right" /><NexusVersionGuard /></QueryClientProvider>;
 }
